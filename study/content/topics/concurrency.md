@@ -61,11 +61,11 @@ In short, each thread keeps its own call stack, while the threads of one process
 
 A **thread** is the basic unit of execution on the processor. It contains:
 
-- **a program counter,** the task to run,
+- **a program counter (`pc`),** the address of the next line of the task's code to run,
 - **registers,** the state of the processor while it runs the task's code,
-- **a stack,** the relevant memory: the variables needed to run the current code.
+- **a stack,** the relevant memory: the variables needed to run the current code. The stack pointer (`sp`) holds the address of the top of this thread's stack.
 
-Switching from one thread to another, from one task to another on the same processor, comes down to swapping only these three. That is easy compared with the heavy switch from one process to another.
+These are the same `pc` and `sp` registers from [The memory model](topic:memory-model), except that now each thread has its own copy. Switching from one thread to another, from one task to another on the same processor, comes down to swapping only these three. That is easy compared with the heavy switch from one process to another.
 
 :::definition id=def-thread title="Thread" source="materials/lectures/Chapter 8 - Concurrency.pptx"
 A thread is the basic unit of execution inside a process.
@@ -156,10 +156,25 @@ class Test {
 | 300 | the `Thread` for the task at 100 |
 | 400 | the `Thread` for the task at 200 |
 
-Following these requests, the run-time environment creates two new threads, one for the `taskHello` task and one for the `taskGoodbye` task.
+`main` runs on the program's first thread, T0. Its stack holds the four local variables, each a reference to an object on the heap:
 
-- **Each thread gets a stack of its own.** `main`'s thread, T0, holds the four local variables, and the new threads T1 and T2 start with empty stacks.
-- **The `pc` field of each thread** points at the first line of the `run` method of its task.
+| Stack address (T0) | Value | Variable |
+| --- | --- | --- |
+| 10000 | 100 | `taskHello` |
+| 9992 | 200 | `taskGoodbye` |
+| 9984 | 300 | `threadHello` |
+| 9976 | 400 | `threadGoodbye` |
+
+Following these requests, the run-time environment creates two new threads, T1 for the `taskHello` task and T2 for the `taskGoodbye` task. Each thread has its own `pc`, its own `sp`, and its own stack:
+
+| Thread | Runs | `pc` points at | Stack |
+| --- | --- | --- | --- |
+| T0 | `main` | the next line of `main` | the four variables above |
+| T1 | the task at 100 | the first line of its `run` | empty, `sp` at its base |
+| T2 | the task at 200 | the first line of its `run` | empty, `sp` at its base |
+
+- **Each thread gets a stack of its own.** T0's stack holds `main`'s variables, and the new threads T1 and T2 start with empty stacks.
+- **The `pc` of each new thread** points at the first line of the `run` method of its task.
 - **Moving from one thread to the other on the same processor** means swapping the `pc`, the `sp`, and the contents of the processor's registers.
 
 What will the program print? In a serial run there is one output: `Hello Goodbye`. In a concurrent run, several outputs are possible, according to the scheduling policies of the environment.
