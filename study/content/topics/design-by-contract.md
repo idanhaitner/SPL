@@ -252,12 +252,12 @@ interface Stack<T> {
 `push`:
 
 - **Precondition:** the parameter `obj` cannot be `null` (`@param obj != null`), and the stack cannot be full (`!isFull()`).
-- **Postcondition:** the stack is not empty (`!isEmpty()`). The contents of the stack from the start of the method did not change: ??? (there are no "pure" queries that do not change the stack that could describe it). The object passed as a parameter is at the top of the stack: ??? (it cannot be described with a "pure" query that does not change the stack).
+- **Postcondition:** the stack is not empty (`!isEmpty()`). The contents of the stack from the start of the method did not change, except that the new object is added on top: the old elements are still there, in the same order, below it (there are no "pure" queries that do not change the stack that could describe it). The object passed as a parameter is at the top of the stack: the next `pop()` returns it (it cannot be described with a "pure" query that does not change the stack).
 
 `pop`:
 
 - **Precondition:** the stack cannot be empty (`!isEmpty()`).
-- **Postcondition:** the stack is not full (`!isFull()`). The contents of the stack from the start of the method did not change, except for the last element: ??? The object returned was at the top of the stack, the last object pushed: ???
+- **Postcondition:** the stack is not full (`!isFull()`). The contents of the stack from the start of the method did not change, except that the last element is removed: the remaining elements are still there, in the same order. The object returned was at the top of the stack, the last object pushed: it is the top element as it was before the call.
 
 **Design principles.** Sometimes you must extend the existing interface, so that the preconditions, postconditions, and invariant can be defined more exactly. Build a basic infrastructure for defining the conditions.
 
@@ -353,6 +353,8 @@ The lecture slides present the same three clauses as a contract that also says w
 - **Postcondition:** what the method guarantees about the object's state and its return value when it returns, provided the precondition held.
 - **A broken postcondition:** the bug belongs to the method's implementation.
 :::
+
+`crop` is a method of an image class. It cuts the image down to one rectangle: it keeps the pixels inside the rectangle that starts at (`x`, `y`) and has width `w` and height `h`, and discards the rest. The figure shows its three clauses, which are worked out in the example below.
 
 ![The contract of crop, in the order a call meets it: precondition, invariant, postcondition](../../web/public/figures/contract-clauses.svg)
 
