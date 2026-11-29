@@ -2,12 +2,21 @@ import { codeToHtml, codeToTokens, createCssVariablesTheme } from "shiki";
 import type { CodeToken } from "@/lib/types";
 
 // Syntax colors come from the --code-* tokens in globals.css.
-const theme = createCssVariablesTheme({
+const stock = createCssVariablesTheme({
   name: "study",
   variablePrefix: "--code-",
   variableDefaults: {},
   fontStyle: true,
 });
+
+// The stock theme colors whole call scopes, so arguments like `taskHello` in `new Thread(taskHello)` took the function color.
+const CALL_SCOPES = new Set(["meta.function-call", "meta.instance.constructor"]);
+const theme = {
+  ...stock,
+  tokenColors: stock.tokenColors?.map((rule) =>
+    Array.isArray(rule.scope) ? { ...rule, scope: rule.scope.filter((scope) => !CALL_SCOPES.has(scope)) } : rule,
+  ),
+};
 
 const SUPPORTED = new Set(["cpp", "c", "java", "sql", "python", "bash", "text"]);
 
