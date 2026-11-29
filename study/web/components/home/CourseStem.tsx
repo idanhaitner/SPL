@@ -113,22 +113,48 @@ function PartLabel({ label, leaf, leaves, berries, first, delay, locked }: { lab
   );
 }
 
+// The widest a line of a plate's text may be. A longer name wraps, so the plate never reaches across the headline beside the plant.
+const TITLE_LINE_MAX = 280;
+const TITLE_LINE_HEIGHT = 28;
+
+// Breaks a title into lines no wider than `max`, by measuring prefixes of the one text element that holds the whole title.
+function wrapTitle(measure: SVGTextElement, title: string, max: number) {
+  const lines: { text: string; width: number }[] = [];
+  let start = 0;
+  while (start < title.length) {
+    let end = title.length;
+    while (measure.getSubStringLength(start, end - start) > max) {
+      const space = title.lastIndexOf(" ", end - 1);
+      if (space <= start) break;
+      end = space;
+    }
+    lines.push({ text: title.slice(start, end), width: measure.getSubStringLength(start, end - start) });
+    start = end + 1;
+  }
+  return lines;
+}
+
 // A chapter's name on a small plate, measured so the plate fits it exactly.
 function LeafTitle({ title, leaf, size, delay }: { title: string; leaf: Leaf; size: number; delay?: string }) {
-  const text = useRef<SVGTextElement>(null);
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => setWidth(text.current?.getComputedTextLength() ?? 0), [title]);
+  const measure = useRef<SVGTextElement>(null);
+  const [lines, setLines] = useState<{ text: string; width: number }[]>([]);
+  useLayoutEffect(() => setLines(measure.current ? wrapTitle(measure.current, title, TITLE_LINE_MAX) : []), [title]);
   const radians = (leaf.angle * Math.PI) / 180;
   const tipX = leaf.x + Math.cos(radians) * size;
   const tipY = leaf.y + Math.sin(radians) * size;
-  const plate = width + 36;
+  const plate = Math.max(0, ...lines.map((line) => line.width)) + 36;
+  const height = 20 + TITLE_LINE_HEIGHT * Math.max(lines.length, 1);
   // The plate sits past the leaf's tip, on the side it points to, so it never covers the leaf it names.
   const toLeft = Math.cos(radians) < 0 || tipX + 14 + plate > 1430;
   const left = toLeft ? Math.min(leaf.x, tipX) - 14 - plate : tipX + 14;
+  const top = tipY - height / 2;
   return (
-    <g className="gh-leaf-title" aria-hidden="true" style={{ visibility: width ? "visible" : "hidden", "--title-at": delay } as React.CSSProperties}>
-      <rect x={left} y={tipY - 24} width={plate} height={48} rx={24} />
-      <text ref={text} x={left + 18} y={tipY + 8}>{title}</text>
+    <g className="gh-leaf-title" aria-hidden="true" style={{ visibility: lines.length ? "visible" : "hidden", "--title-at": delay } as React.CSSProperties}>
+      <rect x={left} y={top} width={plate} height={height} rx={24} />
+      <text ref={measure} visibility="hidden" x={left + 18} y={top + 32}>{title}</text>
+      <text x={left + 18} y={top + 32}>
+        {lines.map((line, i) => <tspan key={i} x={left + 18} dy={i === 0 ? 0 : TITLE_LINE_HEIGHT}>{line.text}</tspan>)}
+      </text>
     </g>
   );
 }
