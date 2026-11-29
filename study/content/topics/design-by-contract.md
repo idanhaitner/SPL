@@ -156,6 +156,53 @@ The tools for that, locks among them, are the subject of [Synchronization](topic
 
 **The goal:** to describe formally the problems in scenarios such as advancing an even number from 0 to 3. Define the idea of a "preserved property", the invariant, and of "preconditions" and "postconditions".
 
+### What a contract is for
+
+To say that a run is wrong, we first need to say what "right" means, before we look at any run. A **contract** is that statement: a short, precise description of a class and its methods, made of three kinds of clause.
+
+- **The invariant** says what is true about an object whenever none of its methods is running.
+- **A precondition** says what must be true before a method is called. The caller has to make it true.
+- **A postcondition** says what will be true when the method returns. The method has to make it true.
+
+A vending machine works the same way. The precondition of "buy" is that you inserted enough money and the item is in stock. The postcondition is that you get the item and the right change. The invariant is that the stock count is never negative. If you did not pay enough and got nothing, the fault is yours. If you paid enough and got nothing, the machine is at fault.
+
+**Do we really write these in code?** In this course they are comments, tagged `@INV`, `@PRE`, and `@POST`. Java does not read them, so the compiler and the running program ignore them. The tags are this course's notation, not a language feature. A few languages and tools check contracts automatically (Eiffel, and the JML tool for Java), but ordinary Java does not.
+
+**Then why write them?** There are three reasons:
+
+1. **For the caller:** the preconditions are a list of what you must check before you call. If you break one, the bug is yours.
+2. **For the implementer:** the invariant and the postconditions are a list of what your code must deliver. If one fails, the bug is in the class.
+3. **For concurrency:** a run is wrong only if it breaks something. Once the invariant is written down, "this run reached 3" is no longer an opinion: `get() % 2 == 0` is false. The definitions of safety and correctness later in this chapter are built on these clauses.
+
+**How does a comment become real code?** You can turn a clause into a check that runs. A precondition on a parameter becomes an exception. A postcondition or an invariant becomes an assertion that runs while you test:
+
+```java
+public void push(T obj) {
+    // @PRE: obj != null
+    if (obj == null) throw new IllegalArgumentException("obj must not be null");
+    // ...
+}
+
+// In class Even:
+// @INV:  get() % 2 == 0
+// @PRE:  none
+// @POST: get() == @PRE(get()) + 2
+public void next() {
+    int before = val;
+    val += 2;
+    assert val == before + 2;   // the postcondition
+    assert val % 2 == 0;        // the invariant
+}
+```
+
+Java's `assert` is off unless you start the program with `java -ea`. So assertions find bugs while you test, but they do not protect a program that runs without that flag. An exception, as in `push`, stays on. None of these checks make `next` thread-safe: two threads can still interleave. They only tell you when a run broke the contract.
+
+**Will we learn how to make the code obey its contract?** Yes. This chapter defines what a legal state is, and how to recognize an illegal one. [Synchronization](topic:synchronization) and [Waiting and liveness](topic:waiting-and-liveness) show the tools (locks, `wait`, and `notify`) that make the steps of a method run as one, so that no other thread can see an object in the middle of an update.
+
+**An invariant may be false inside a method.** After the first `val++` in `next`, `val` is odd. With one thread that is fine: nobody looks until `next` returns, and by then `val` is even again. With two threads, another thread may read or write in the middle. That is exactly how Schedule 2 above reached 3.
+
+### The three clauses
+
 **The invariant** (אינווריאנטה). Given an interface, define the preserved property as the set of conditions on the values returned by the interface's queries (its getters) that an instance of it may be in. You can think of the invariant as defining the legal states of the object.
 
 **For example, the `Even` interface:**
@@ -259,7 +306,7 @@ interface Stack<T> {
 - **Precondition:** the stack cannot be empty (`!isEmpty()`).
 - **Postcondition:** the stack is not full (`!isFull()`). The contents of the stack from the start of the method did not change, except that the last element is removed: the remaining elements are still there, in the same order. The object returned was at the top of the stack, the last object pushed: it is the top element as it was before the call.
 
-**Design principles.** Sometimes you must extend the existing interface, so that the preconditions, postconditions, and invariant can be defined more exactly. Build a basic infrastructure for defining the conditions.
+**Design principles.** A contract is written with queries, the methods that only read the object. The `Stack` above has too few of them, and `pop` both changes the stack and returns a value, so using it inside a condition would change the very thing the condition describes. So we extend the interface with read-only methods, until the preconditions, postconditions, and invariant can be stated exactly.
 
 - **Separate the interface's queries, which do not change the object, from its commands, which change the object but do not return anything.** In the basic version of the `Stack` interface you cannot separate them, because `pop` changes the object and also returns something. This is called command-query separation (CQS).
 - **Separate basic queries and commands from derived ones,** which are specific uses of basic queries and commands.
@@ -468,7 +515,7 @@ Which change would fix the lost update?
 :::
 
 :::problem id=ps5-stack-contract title="The contract for Stack" source="materials/sessions/SPL_PS5.pptx" kind=exercise solution_origin=source
-`Stack` has `push`, `top`, `isEmpty`, and `size`. `push` rejects null. `top` returns the last element that was pushed and does not remove it. `size` is never negative, and an empty stack has size 0.
+`Stack` has `push`, `top`, `isEmpty`, and `size`. `push` rejects null. `top` returns the last element that was pushed and does not remove it. `size` is never negative, and an empty stack has size 0. In a postcondition, `size()@pre` means the value that `size()` had when the method was entered, before it changed anything. Decide which clauses are the invariant, which are preconditions, and which are postconditions.
 
 ```java
 interface Stack<T> {
@@ -603,7 +650,7 @@ Thread A prints `Hello` and thread B prints `Goodbye`, one letter at a time, and
 :::
 
 :::problem id=exam-18a-q2 title="A bounded stack" source="materials/exams/18-a.pdf" kind=exam solution_origin=derived
-`Stack<T>` is bounded. `push` may store null. `pop` removes an element. `size` is the current number of elements. `capacity` is the maximum.
+`Stack<T>` is bounded. `push` may store null. `pop` removes an element. `size` is the current number of elements. `capacity` is the maximum, and it never changes. `size()@pre` means the value that `size()` had when the method was entered. Decide which clauses are the invariant, which are preconditions, and which are postconditions.
 
 ```java
 interface Stack<T> {
@@ -645,7 +692,20 @@ Which implementation breaks the postcondition even when only one thread calls it
 :::
 
 :::problem id=exam-19a-q2 title="The invariant of a tree" source="materials/exams/19-a.pdf" kind=exam solution_origin=derived
-`SortedBinaryTree<T extends Comparable<T>>` has `getData`, `getLeft`, `getRight`, and `insert`. The invariant describes the tree when no method is running on it.
+A sorted binary tree stores values so that a value can be found quickly. Each object of the interface is one node together with everything below it. A node holds one value, and has a left child and a right child, each of which is again a `SortedBinaryTree`, or `null` when that side is empty. Smaller values go to the left of a node, and larger values go to the right.
+
+```java
+interface SortedBinaryTree<T extends Comparable<T>> {
+    T getData();                       // the value stored at this node
+    SortedBinaryTree<T> getLeft();     // the left child, or null if there is none
+    SortedBinaryTree<T> getRight();    // the right child, or null if there is none
+    void insert(T value);              // adds value; if the tree already holds it, nothing changes
+}
+```
+
+Two facts about the interface are part of the problem. A value is never stored twice, because `insert` does nothing when the value is already in the tree. And `a.compareTo(b)` is negative when `a` is smaller than `b`, zero when they are equal, and positive when `a` is larger.
+
+The invariant describes the tree when no method is running on it, so it may use only the queries `getData`, `getLeft`, and `getRight`. In each question, decide what must always be true of a legal tree, what the caller must provide, or who is at fault.
 
 :::check id=exam-19a-q2-q1
 Which claims belong to the invariant of `SortedBinaryTree`?
@@ -655,7 +715,7 @@ Which claims belong to the invariant of `SortedBinaryTree`?
 - [x] If `getLeft()` is not null, `getData().compareTo(getLeft().getData()) > 0`, and the left child satisfies the same invariant
 - [x] If `getRight()` is not null, `getData().compareTo(getRight().getData()) < 0`, and the right child satisfies the same invariant
 
-- **No duplicates:** `insert` does not add a value that is already present, so no child holds a value equal to its parent's.
+- **No duplicates:** the interface says `insert` does nothing when the value is already present, so no child can hold a value equal to its parent's.
 - **Recursive invariant:** every subtree must satisfy the same invariant, not just the root.
 :::
 
@@ -670,7 +730,7 @@ Two threads call `insert` on the same tree at the same time, and the tree ends u
 
 - [ ] The invariant, because it says nothing about threads
 - [x] The implementation, because its several field updates inside `insert` can interleave with another thread's
-- [ ] Nothing, because the invariant only has to hold while `insert` is running
+- [ ] Nothing, because the invariant does not have to hold after `insert` returns
 
 - **The invariant describes the tree when no method is running,** so it does not need to mention threads.
 - **The implementation is at fault:** `insert` updates several fields, and another thread can run between those updates and break the invariant.
@@ -680,7 +740,7 @@ Two threads call `insert` on the same tree at the same time, and the tree ends u
 :::check id=exam-19a-q2-q4
 Which postcondition does `insert` establish?
 
-- [ ] The three field writes are one atomic update
+- [ ] All the field writes inside `insert` are one atomic update
 - [ ] An equal key is stored under both children
 - [x] The value is in the tree, the tree is still sorted, and a value that was already present is still present once
 
