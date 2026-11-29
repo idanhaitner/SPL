@@ -74,8 +74,8 @@ function splitSetup(statement: Block[]) {
   if (first <= 0) return null;
   const setup = statement.slice(0, first);
   const questions = statement.slice(first);
-  const checks = questions.filter((block) => block.type === "directive" && block.name === "check").length;
-  if (checks < 2 && !setup.some((block) => block.type === "code")) return null;
+  // Only a setup with code is worth pinning beside the questions; prose alone leaves the left column empty.
+  if (!setup.some((block) => block.type === "code")) return null;
   return { setup, questions };
 }
 
