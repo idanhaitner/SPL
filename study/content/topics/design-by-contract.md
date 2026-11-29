@@ -28,12 +28,12 @@ A concurrent run of a program can produce many different results. This chapter a
 
 ## What can go wrong
 
-We saw that a concurrent run of the program that prints `Hello` and `Goodbye` on two tasks can produce many outputs.
+Take a program with two tasks. A task is a `Runnable` whose `run` method prints one word: one task prints `Hello`, the other prints `Goodbye`. Each task runs on its own thread. A concurrent run of the two tasks can produce many outputs.
 
 ```text
 Hello Goodbye
 Goodbye Hello
-HelGoodlobye
+HelGoodbyelo
 ...
 
 ```
@@ -232,12 +232,12 @@ interface Stack<T> {
 
 - **`isEmpty`:** a stack can be empty or not, so there is no constraint on the boolean value `isEmpty()` returns (if we wanted to define a stack that is never empty, we would put `isEmpty() == false` in the invariant).
 - **`isFull`:** likewise, a stack can be full or not, so there is no constraint.
-- **`pop`:** what does the object returned by `pop` mean? It is the last object pushed onto the stack, the method's return value. Is there a general constraint on the type of the object returned (beyond its being of the stack's type `T`)? Can it return `null`, in other words, can the stack hold objects that are not defined? Assume that `null` cannot be stored in the stack: `pop() != null`.
+- **`pop`:** what does the object returned by `pop` mean? It is the last object pushed onto the stack, the method's return value. Is there a general constraint on the type of the object returned (beyond its being of the stack's type `T`)? Can it return `null`, in other words, can the stack hold objects that are not defined? Assume that `null` cannot be stored in the stack. This is stated later, with the basic queries, as "no slot in use holds `null`".
 - **`isEmpty` and `isFull` together:** can the stack be both empty and full? Assume not: `!(isEmpty() && isFull())`.
 
 ```java
 interface Stack<T> {
-    // @INV: !(isEmpty() && isFull()) && pop() != null
+    // @INV: !(isEmpty() && isFull())
 
     void push(T obj);
     T pop();
@@ -287,7 +287,7 @@ void remove();
 
 ```text
 top()     ≡  itemAt(size() - 1)
-pop()     ≡  top() && remove()
+pop()     ≡  top(), then remove()
 isEmpty() ≡  size() == 0
 isFull()  ≡  size() == capacity()
 
@@ -424,7 +424,7 @@ So the run that reached 3 is neither safe nor correct, and the run that reached 
 ## Practice
 
 :::problem id=ps6-counter-race title="A counter without a lock" source="materials/sessions/PS6-2026-1.pptx" kind=exercise solution_origin=source
-Two threads each call `cnt.increment()` once on the same object of this class. The constructor starts `count` at 0.
+Two threads each run a `Runnable` whose `run` method calls `cnt.increment()` once, and both threads share the same `Counter` object `cnt`. The constructor starts `count` at 0. The body of a method is the code that runs when it is called.
 
 ```java
 public class Counter {
@@ -448,7 +448,7 @@ Which results can two completed calls to `increment` leave in `count`?
 :::
 
 :::check id=ps6-counter-race-q2
-The body is {{=read count into a register|start a new thread|call join}}, then {{=add 1 to that register|call sleep|call join}}, then {{=write the register back to count|delete count|allocate a new counter}}.
+The body of `increment` is {{=read count into a register|start a new thread|call join}}, then {{=add 1 to that register|call sleep|call join}}, then {{=write the register back to count|delete count|allocate a new counter}}.
 
 Those are the three steps of `count++`: read `count` into a register, add 1 to the register, and write the register back to `count`.
 :::
