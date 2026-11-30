@@ -19,6 +19,7 @@ export default function LeaderboardPage() {
       <Leaderboard
         courseId={course.id}
         total={leaves.length}
+        reviewTotal={nav.chapters.length - leaves.length}
         marks={solvedMarks(nav.chapters)}
         partStarts={stemParts(nav)}
         labels={labels}

@@ -98,6 +98,11 @@ html:has(.board-join[open]) { overflow-y: clip; }
 .board-plant .gh-stem-reveal { animation: gh-draw 900ms var(--ease-out) calc(var(--p) * 90ms + 120ms) backwards; }
 .board-plant .gh-leaf-body { animation: gh-unfurl 560ms cubic-bezier(0.3, 1.35, 0.5, 1) calc(var(--p) * 90ms + 420ms + var(--i) * 45ms) backwards; }
 .board-plant figcaption { animation: board-rise 320ms var(--ease-out) calc(var(--p) * 90ms + 200ms) backwards; }
+/* A flower whose student did every review shines: a warm glow that breathes, and sparkles that twinkle in turn. */
+.board-radiant-flower { filter: drop-shadow(0 0 3px rgb(255 236 170 / 0.95)) drop-shadow(0 0 10px rgb(255 214 120 / 0.7)); animation: board-shine 2.8s ease-in-out infinite alternate; }
+.board-sparkle { fill: #FFF6D6; transform-box: fill-box; transform-origin: center; animation: board-twinkle 2.4s ease-in-out calc(var(--p) * 90ms + 1300ms + var(--k) * 0.6s) infinite backwards; }
+@keyframes board-shine { from { filter: drop-shadow(0 0 2px rgb(255 236 170 / 0.8)) drop-shadow(0 0 6px rgb(255 214 120 / 0.45)); } to { filter: drop-shadow(0 0 4px rgb(255 236 170 / 1)) drop-shadow(0 0 14px rgb(255 214 120 / 0.85)); } }
+@keyframes board-twinkle { 0%, 100% { opacity: 0; scale: 0.3; } 45% { opacity: 1; scale: 1; } 60% { opacity: 0.9; scale: 0.85; rotate: 20deg; } }
 
 /* The pale room below the field. */
 .board-body { max-width: 1120px; margin: 0 auto; padding: 40px var(--gh-gutter) 96px; }
@@ -148,7 +153,8 @@ html:has(.board-join[open]) { overflow-y: clip; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .board-plant .gh-stem-reveal, .board-plant .gh-leaf-body, .board-plant figcaption, .board-plant.is-leader::before { animation: none; }
+  .board-plant .gh-stem-reveal, .board-plant .gh-leaf-body, .board-plant figcaption, .board-plant.is-leader::before, .board-radiant-flower { animation: none; }
+  .board-sparkle { animation: none; opacity: 0.85; }
   .board-row { animation: gh-fade 160ms linear backwards; }
   .board-plant svg { transition: none; }
 }

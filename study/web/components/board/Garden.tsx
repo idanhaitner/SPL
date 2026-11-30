@@ -15,11 +15,34 @@ function shape(total: number) {
 }
 
 // One flower crowns each plant, at its growing tip. It stays a closed bud until the first review is done, and opens wider with each one.
-// The leader's is the pale bloom that glows.
-function Crown({ at, reviews, leader, index }: { at: { x: number; y: number; angle: number }; reviews: number; leader: boolean; index: number }) {
+// The leader's is the pale bloom that glows. Once every review is done the flower shines, with a few sparkles twinkling around it.
+const SPARKLES = [
+  { turn: -50, reach: 0.62, size: 4.2 },
+  { turn: 40, reach: 0.7, size: 3.2 },
+  { turn: 150, reach: 0.6, size: 3.6 },
+  { turn: -140, reach: 0.68, size: 2.8 },
+];
+
+function Crown({ at, reviews, reviewTotal, leader, index }: { at: { x: number; y: number; angle: number }; reviews: number; reviewTotal: number; leader: boolean; index: number }) {
   const state = reviews === 0 ? "locked" : leader ? "here" : "done";
   const size = reviews === 0 ? 18 : 22 + Math.min(reviews, 6) * 3;
-  return <Flower spot={{ x: at.x, y: at.y, heading: at.angle, angle: at.angle, side: 1, along: 0 }} size={size} state={state} index={index} delay={0} />;
+  const flower = <Flower spot={{ x: at.x, y: at.y, heading: at.angle, angle: at.angle, side: 1, along: 0 }} size={size} state={state} index={index} delay={0} />;
+  if (reviews === 0 || reviews < reviewTotal) return flower;
+  // The flower's middle sits this far out along the stalk (see Flower).
+  const rad = (at.angle * Math.PI) / 180;
+  const middle = { x: at.x + Math.cos(rad) * size * 0.59, y: at.y + Math.sin(rad) * size * 0.59 };
+  return (
+    <g className="board-radiant">
+      <g className="board-radiant-flower">{flower}</g>
+      {SPARKLES.map(({ turn, reach, size: s }, k) => {
+        const a = ((at.angle + turn) * Math.PI) / 180;
+        const x = Math.round((middle.x + Math.cos(a) * size * reach) * 100) / 100;
+        const y = Math.round((middle.y + Math.sin(a) * size * reach) * 100) / 100;
+        const w = s * 0.28;
+        return <path key={k} className="board-sparkle" style={{ "--k": k } as CSSProperties} transform={`translate(${x} ${y})`} d={`M0 ${-s}L${w} ${-w}L${s} 0L${w} ${w}L0 ${s}L${-w} ${w}L${-s} 0L${-w} ${-w}Z`} />;
+      })}
+    </g>
+  );
 }
 
 // How far up the stem `solved` questions reach. A chapter's leaf is reached once its questions and every one before it are solved,
@@ -31,7 +54,7 @@ function reach(leaves: Leaf[], marks: number[], solved: number) {
   return below >= leaves.length ? anchor(leaves.length) : anchor(below) + (anchor(below + 1) - anchor(below)) * (at - below);
 }
 
-function Plant({ row, index, total, marks, leader, you, geometry }: { row: RankedRow; index: number; total: number; marks: number[]; leader: boolean; you: boolean; geometry: ReturnType<typeof shape> }) {
+function Plant({ row, index, total, reviewTotal, marks, leader, you, geometry }: { row: RankedRow; index: number; total: number; reviewTotal: number; marks: number[]; leader: boolean; you: boolean; geometry: ReturnType<typeof shape> }) {
   const { leaves } = geometry;
   const grown = Math.min(row.chapters, total);
   const finished = grown >= total || (marks.length > 0 && row.solved >= marks[marks.length - 1]);
@@ -46,7 +69,7 @@ function Plant({ row, index, total, marks, leader, you, geometry }: { row: Ranke
         {leaves.slice(0, grown).map((leaf, i) => (
           <LeafShape key={i} leaf={leaf} size={LEAF} state="done" num={0} numSize={0} index={i} delay={0} halo={`${id}-halo`} />
         ))}
-        <Crown at={alive === undefined ? stemTip(PLANT_STEM) : pointAlong(PLANT_STEM, alive)} reviews={row.reviews} leader={leader} index={grown} />
+        <Crown at={alive === undefined ? stemTip(PLANT_STEM) : pointAlong(PLANT_STEM, alive)} reviews={row.reviews} reviewTotal={reviewTotal} leader={leader} index={grown} />
       </svg>
       <figcaption>
         <span className="board-plaque">{ordinal(row.place)}</span>
@@ -58,7 +81,7 @@ function Plant({ row, index, total, marks, leader, you, geometry }: { row: Ranke
 }
 
 // The bed: the leaders' plants side by side, most chapters first, each as tall as the questions its student solved, with the four parts marked across them at the heights where they begin.
-export function Garden({ rows, you, total, marks, partStarts }: { rows: RankedRow[]; you: string | null; total: number; marks: number[]; partStarts: { label: string; num: number }[] }) {
+export function Garden({ rows, you, total, reviewTotal, marks, partStarts }: { rows: RankedRow[]; you: string | null; total: number; reviewTotal: number; marks: number[]; partStarts: { label: string; num: number }[] }) {
   const shown = rows.filter((row) => !row.stale).slice(0, GARDEN_MAX);
   if (shown.length === 0) return null;
   const geometry = shape(total);
@@ -76,7 +99,7 @@ export function Garden({ rows, you, total, marks, partStarts }: { rows: RankedRo
             <i key={line.label} className="board-garden-line" style={{ "--at": line.at } as CSSProperties} aria-hidden="true" />
           ))}
           {shown.map((row, index) => (
-            <Plant key={row.id} row={row} index={index} total={total} marks={marks} leader={row.place === 1} you={row.id === you} geometry={geometry} />
+            <Plant key={row.id} row={row} index={index} total={total} reviewTotal={reviewTotal} marks={marks} leader={row.place === 1} you={row.id === you} geometry={geometry} />
           ))}
         </div>
       </div>
