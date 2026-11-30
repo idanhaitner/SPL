@@ -668,7 +668,9 @@ delete arry;
 :::check id=ps2-delete-2d-q2
 Each `arry[i]` is an array on the {{=heap|stack|code region}} and is released with {{=delete[]|delete|no delete}}. The array of pointers is released with {{=delete[]|delete|no delete}}. `delete` releases {{=one object|an array|the stack frame}}.
 
-Each `arry[i]` came from `new int[colCount]`, which is an array on the heap, so it is released with `delete[]`. The pointer array came from `new int*[rowCount]`, so it is also released with `delete[]`. Plain `delete` is only for a single object.
+- Each `arry[i]` came from `new int[colCount]`: release with `delete[]`.
+- The pointer array came from `new int*[rowCount]`: also `delete[]`.
+- Plain `delete` is only for a single object.
 :::
 
 :::check id=ps2-delete-2d-q3
@@ -678,7 +680,9 @@ What follows from releasing the pointer array first?
 - [ ] `delete[] arry` releases every row as well as the pointer array.
 - [x] The only copies of the row addresses are dropped, and every row is a memory leak.
 
-The pointer array held the only copies of the row addresses. Once it is released, those addresses can no longer be read safely, so the rows can never be released, and every row becomes a memory leak.
+- The pointer array held the only copies of the row addresses.
+- Once it's released, those addresses can't be read safely.
+- So the rows can never be released: every row leaks.
 :::
 :::
 

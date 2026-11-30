@@ -31,7 +31,9 @@ Finish the class `Pump`, which moves water between two tanks. It has to hold bot
 :::
 
 :::hint
-In `transfer`, call `lockOrder(from, to)` and nest two blocks: `synchronized (order[0]) { synchronized (order[1]) { ... } }`. The order of the locks comes from `lockOrder`. The direction of the water still comes from `from` and `to`.
+- In `transfer`, call `lockOrder(from, to)`.
+- Nest two blocks: `synchronized (order[0]) { synchronized (order[1]) { ... } }`.
+- Lock order comes from `lockOrder`. Water direction still comes from `from` and `to`.
 :::
 
 :::hint

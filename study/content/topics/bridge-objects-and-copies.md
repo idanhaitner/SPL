@@ -68,7 +68,10 @@ The fields `_size` and `_cards` of the deck that `b` points at live on the {{=he
 
 The five `int`s of that deck live {{=on the heap, in a block of their own|inside the Deck object|in main's stack frame}}.
 
-Each `Deck` is two fields. `a` is a local, so its fields are in the frame. `new Deck(5)` puts the other deck's fields on the heap. In both, the constructor's `new int[size]` makes a second, separate heap block for the cards.
+- Each `Deck` is two fields.
+- `a` is a local: its fields are in the frame.
+- `new Deck(5)`: that deck's fields are on the heap.
+- In both, `new int[size]` makes a second, separate heap block for the cards.
 :::
 
 :::check id=br2-two-decks-q2
@@ -191,7 +194,10 @@ After that, `a._cards` {{=holds the address of a released block|is nullptr|still
 
 When `main` returns, `~Deck` runs for `a` and {{=releases the same block a second time|releases nothing|releases a different block}}.
 
-`d` lives in `top`'s frame, so its destructor runs when that frame is popped. The destructor cannot know that another object shares the array. It releases it, and `a` is left with a dangling pointer. The second `delete[]` on the same address is undefined behavior.
+- `d` lives in `top`'s frame, so its destructor runs when that frame is popped.
+- The destructor can't know another object shares the array, so it releases it.
+- `a` is left with a dangling pointer.
+- The second `delete[]` on the same address: undefined behavior.
 :::
 
 :::check id=br2-by-value-trap-q3

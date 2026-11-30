@@ -657,7 +657,9 @@ Why can an ordinary pool start R2 before R1?
 :::check id=ps11-actor-order-q2
 An actor pool keeps a {{=queue for that client|single queue for every client|lock inside select}} and will not start R2 while R1 is still running for the same {{=actor|selector|port}}.
 
-An actor pool keeps a separate queue for each client, which the pool calls an actor. It never starts R2 while R1 is still running for the same actor, so each client's messages are handled one at a time, in order.
+- An actor pool keeps a separate queue per client, called an actor.
+- It never starts R2 while R1 still runs for the same actor.
+- So each client's messages run one at a time, in order.
 :::
 
 :::check id=ps11-actor-order-q3
@@ -707,7 +709,9 @@ When is `OP_WRITE` set again?
 - [x] When a protocol reply has been queued and `write` did not accept every byte
 - [ ] On every channel, for the whole life of the connection
 
-Turn `OP_WRITE` on only when there is something left to send: a reply has been queued, and `write` could not send all of it at once. The selector will then report when the channel can take more.
+- Turn `OP_WRITE` on only when something is left to send.
+- That is: a reply is queued, and `write` couldn't send it all at once.
+- The selector then reports when the channel can take more.
 :::
 
 :::check id=ps11-write-interest-q4
@@ -764,7 +768,9 @@ How does the client leave before closing the socket when it wants a receipt?
 - [ ] It sends `UNSUBSCRIBE` and waits for another `CONNECTED`
 - [ ] It closes the socket, and the server answers `ERROR`
 
-To leave politely, the client sends `DISCONNECT` with a `receipt` header. The server answers with a `RECEIPT` frame, which confirms it has processed everything the client sent, and only then does the client close the socket.
+- To leave politely, the client sends `DISCONNECT` with a `receipt` header.
+- The server answers with `RECEIPT`: everything the client sent is processed.
+- Only then does the client close the socket.
 :::
 :::
 
@@ -802,7 +808,13 @@ public class LineMessageEncoderDecoder implements MessageEncoderDecoder<String> 
 ```
 
 :::check id=prac-reactor-encdec-q1
-The client sends the five bytes `h`, `i`, `\n`, `y`, `o`. After `h`, `decodeNextByte` returns {{=null|the string h|an empty string}}. After `\n`, it returns {{=the string hi|null|the string hi followed by a newline}}. After `y` and `o`, the bytes `yo` {{=wait in the list for their newline|are returned as a message|are thrown away}}.
+The client sends the five bytes `h`, `i`, `\n`, `y`, `o`.
+
+After `h`, `decodeNextByte` returns {{=null|the string h|an empty string}}.
+
+After `\n`, it returns {{=the string hi|null|the string hi followed by a newline}}.
+
+After `y` and `o`, the bytes `yo` {{=wait in the list for their newline|are returned as a message|are thrown away}}.
 
 - **A message ends only at `\n`.** Until then, every byte is stored, and the method returns `null`.
 - **At `\n`,** the stored bytes become the string `hi`, without the newline, and the list is cleared for the next message.
@@ -877,7 +889,9 @@ new BaseServer(7000,
 :::check id=prac-reactor-factories-q1
 Suppose a buggy server shared one `LineMessageEncoderDecoder` among all clients. Client A sends `he`, and before A sends more, client B sends `yo` and a newline. B's message is decoded as {{=heyo|yo|he}}.
 
-The decoder keeps the bytes of the message it is in the middle of. A's `he` was still in its list when B's bytes arrived, so B's message got A's bytes in front of it. Each client needs its own decoder, because each one is partway through its own message.
+- The decoder keeps the bytes of the message it is in the middle of.
+- A's `he` was still in its list when B's bytes arrived, so B's message got A's bytes in front.
+- Each client needs its own decoder, since each is partway through its own message.
 :::
 
 :::check id=prac-reactor-factories-q2
@@ -889,7 +903,9 @@ Suppose the clients also shared one `PrintingProtocol`. Client A sends `bye!`. C
 :::check id=prac-reactor-factories-q3
 `protocolFactory.get()` runs {{=once for every client the server accepts|once, when the server starts|once for every message}}.
 
-Each accepted client gets a fresh encoder-decoder and a fresh protocol, built by the factories at the moment its connection handler is created. That is the whole point of passing a `Supplier` instead of an object.
+- Each accepted client gets a fresh encoder-decoder and a fresh protocol.
+- The factories build them when its connection handler is created.
+- That's the point of passing a `Supplier` instead of an object.
 :::
 :::
 
@@ -910,7 +926,11 @@ protected void execute(ConnectionHandler h) { pool.submit(h); }
 ```
 
 :::check id=prac-reactor-models-q1
-A time server, whose few clients each ask once and leave, fits {{=a single thread|a thread per client|the reactor}}. Ten machines in a lab, each connected all day, fit {{=a thread per client|a single thread|a thread pool of two}}. Thousands of chat clients that are connected but mostly silent fit {{=the reactor|a thread per client|a single thread}}.
+A time server, whose few clients each ask once and leave, fits {{=a single thread|a thread per client|the reactor}}.
+
+Ten lab machines, each connected all day, fit {{=a thread per client|a single thread|a thread pool of two}}.
+
+Thousands of chat clients, connected but mostly silent, fit {{=the reactor|a thread per client|a single thread}}.
 
 - **A single thread** serves one client at a time, which is fine when each conversation is one quick request.
 - **A thread per client** serves everyone at once, but only works when the number of clients is small and bounded.
@@ -1002,7 +1022,8 @@ Which of these are true about UDP and the single `DatagramSocketChannel`?
 :::
 
 :::problem id=exam-16b-q3 title="Executor fairness" source="materials/exams/16-b.pdf" kind=exam solution_origin=derived
-The reactor's executor picks tasks without looking at how many bytes a client has already transferred, or how many of its requests have already been served. As a result, one busy client can be chosen again and again while others wait.
+- The reactor's executor picks tasks without looking at bytes already transferred or requests already served.
+- So one busy client can be picked again and again while others wait.
 
 :::check id=exam-16b-q3-q1
 Which scenario is unfairness by bytes transferred?
@@ -1012,7 +1033,9 @@ Which scenario is unfairness by bytes transferred?
 - [ ] The selector thread scans every client on every event and picks A
 - [ ] A and B have the same byte count, so the queue freezes
 
-Unfairness by bytes means the client that has already moved the most data keeps getting served. If A sent one huge upload, B sent a few bytes, and the executor keeps preferring A, then B waits behind a client that has already used most of the bandwidth.
+- Unfair by bytes: the client that moved the most data keeps getting served.
+- Example: A sent a huge upload, B sent a few bytes.
+- If the executor keeps preferring A, B waits behind a client that already used most of the bandwidth.
 :::
 
 :::check id=exam-16b-q3-q2
@@ -1028,9 +1051,16 @@ Which scenario is unfairness by requests already served?
 :::
 
 :::check id=exam-16b-q3-q3
-The fewest-bytes policy orders tasks by {{=the client's byte count, ascending|the client's byte count, descending|arrival order}}. The fewest-requests policy orders them by {{=requests already served|bytes still waiting|the selector's ready set}}. The worker takes the {{=minimum|maximum|newest task}}.
+The fewest-bytes policy orders tasks by {{=the client's byte count, ascending|the client's byte count, descending|arrival order}}.
 
-Both fixes use a priority queue. For the first policy, order the tasks by the client's byte count, from smallest to largest. For the second, order them by the number of requests already served. Either way, the worker always takes the task with the smallest value, so the client that has received the least goes first.
+The fewest-requests policy orders them by {{=requests already served|bytes still waiting|the selector's ready set}}.
+
+The worker takes the {{=minimum|maximum|newest task}}.
+
+- Both fixes use a priority queue.
+- Policy 1: order by the client's byte count, smallest first.
+- Policy 2: order by requests already served.
+- The worker always takes the smallest, so the least-served client goes first.
 :::
 
 :::check id=exam-16b-q3-q4
@@ -1048,12 +1078,16 @@ A `PriorityBlockingQueue` freezes `compareTo` at insertion. What follows?
 :::
 
 :::problem id=exam-17a-q3 title="Where framing runs" source="materials/exams/17-a.pdf" kind=exam solution_origin=derived
-In the current design, the selector thread reads bytes into a `ByteBuffer`, and a pool thread splits them into messages (frames them) and runs the protocol. A student wants the selector thread to do the framing too, and to submit one `Runnable` per complete message.
+- Current design: the selector thread reads bytes into a `ByteBuffer`.
+- A pool thread frames them into messages and runs the protocol.
+- A student wants the selector thread to frame too, and submit one `Runnable` per complete message.
 
 :::check id=exam-17a-q3-q1
 After `channel.read`, the framing loop runs on the {{=selector thread|pool thread|logger thread}}. Each complete message becomes a {{=Runnable submitted to the executor|second read on the channel|change to the interest set}}.
 
-In the student's design, the framing loop runs on the selector thread right after `channel.read`. Each complete message is wrapped in a `Runnable` and submitted to the executor, so each pool task receives exactly one complete message.
+- The framing loop runs on the selector thread, right after `channel.read`.
+- Each complete message is wrapped in a `Runnable` and submitted to the executor.
+- So each pool task gets exactly one complete message.
 :::
 
 :::check id=exam-17a-q3-q2
@@ -1094,7 +1128,9 @@ The two numbers measure different stages. A slow protocol slows down the computa
 :::
 
 :::problem id=exam-18a-q3 title="A saturated selector" source="materials/exams/18-a.pdf" kind=exam solution_origin=derived
-The selector thread is saturated: it is busy 100% of the time. Shraga suggests adding workers to the actor pool and moving the server to a machine with more processors. Nahum's team instead adds capacity on the selector side.
+- The selector thread is saturated: busy 100% of the time.
+- Shraga: add actor-pool workers and move to a machine with more processors.
+- Nahum's team: add capacity on the selector side instead.
 
 :::check id=exam-18a-q3-q1
 Does Shraga's change take load off this selector?
@@ -1120,7 +1156,11 @@ Adding workers helps only when the pool is the bottleneck. Here the selector is 
 :::
 
 :::check id=exam-18a-q3-q3
-Leave the selector loop for {{=readiness and byte copies|framing and log writes|protocol tasks}}. Move {{=framing and every log write|select and accept|the pool lock}} out of that loop. If one thread still cannot copy bytes fast enough, split the channels across {{=several reactors|a larger actor pool|more logger threads}}.
+Leave the selector loop for {{=readiness and byte copies|framing and log writes|protocol tasks}}.
+
+Move {{=framing and every log write|select and accept|the pool lock}} out of that loop.
+
+If one thread still can't copy bytes fast enough, split the channels across {{=several reactors|a larger actor pool|more logger threads}}.
 
 - **Lighten the selector loop:** keep only readiness checks and byte copies in it, and move framing and every log write out of it.
 - **If that is still not enough,** split the channels across several reactors, each with its own selector thread, handling its own port or its own share of the channels.
@@ -1135,9 +1175,13 @@ The actor pool makes two promises for each connection.
 - **In order:** if request 1 arrived before request 2, reply 1 is sent before reply 2.
 
 :::check id=exam-19a-q3-q1
-Each client has a {{=request queue|shared task list|selected-key set}} and a chain that means a task for this client is already in the pool. The selector submits a pool task only when that chain was {{=idle|busy|closed}}.
+Each client has a {{=request queue|shared task list|selected-key set}} and a chain that means a task for this client is already in the pool.
 
-Each client has its own request queue, plus a flag (or chain) that says whether a task for this client is already in the pool. When a request arrives, the selector adds it to the client's queue, and submits a new pool task only if the client was idle.
+The selector submits a pool task only when that chain was {{=idle|busy|closed}}.
+
+- Each client has its own request queue, plus a flag (or chain): is a task for it already in the pool?
+- On a new request, the selector adds it to the client's queue.
+- It submits a new pool task only if the client was idle.
 :::
 
 :::check id=exam-19a-q3-q2
@@ -1176,12 +1220,23 @@ Keeping the chain, but letting the same worker pull the client's next request it
 :::
 
 :::problem id=exam-19b-q3 title="The next request on the same worker" source="materials/exams/19-b.pdf" kind=exam solution_origin=derived
-This design improves the actor pool. When a worker finishes a request, it goes on to the same client's next waiting request on the same thread, without a new `Runnable`, until that client's queue is empty. The selector still does all the I/O, and the workers only run the protocol.
+This design improves the actor pool:
+
+- When a worker finishes a request, it runs the same client's next request on the same thread.
+- No new `Runnable`. It continues until that client's queue is empty.
+- The selector still does all I/O. Workers only run the protocol.
 
 :::check id=exam-19b-q3-q1
 The worker takes the next message under the client lock, then {{=releases the lock|calls interestOps|submits a new Runnable}}, then calls `protocol.process`, then {{=queues the reply|writes the socket|clears OP_READ}}.
 
-The task's `run` is a loop: take the next message while holding the client's lock, release the lock, call `protocol.process`, queue the reply for the selector, and repeat. The lock is released before `process` so that the selector can keep adding messages to the queue in the meantime.
+The task's `run` is a loop:
+
+- Take the next message while holding the client's lock.
+- Release the lock.
+- Call `protocol.process`.
+- Queue the reply for the selector, and repeat.
+
+The lock is released before `process` so the selector can keep adding messages meanwhile.
 :::
 
 :::check id=exam-19b-q3-q2
@@ -1209,7 +1264,9 @@ void run(Client client) {
 - [x] `client.channel.write(buf)`
 - [ ] `protocol.process(msg)` after the lock is released
 
-The bug is that a worker writes to the channel directly. In the reactor, only the selector thread may touch the channel and `interestOps`. The worker should put the reply on the client's write queue and let the selector send it.
+- Bug: a worker writes to the channel directly.
+- In the reactor, only the selector thread may touch the channel and `interestOps`.
+- Fix: put the reply on the client's write queue, and let the selector send it.
 :::
 
 :::check id=exam-19b-q3-q3
@@ -1241,9 +1298,12 @@ class Logger {
 ```
 
 :::check id=exam-20a-q3-q1
-Workers and the selector place a finished line, a `byte[]`, on a {{=BlockingQueue owned by the logger|write queue of the client|ByteBuffer of the channel}}. A single logger thread then {{=takes and writes the stream|calls select|changes interestOps}}.
+Workers and the selector place a finished line, a `byte[]`, on a {{=BlockingQueue owned by the logger|write queue of the client|ByteBuffer of the channel}}.
 
-Every thread that wants to log puts a complete line, as a `byte[]`, on a `BlockingQueue` owned by the logger. A single logger thread then `take`s lines from the queue and writes them to the stream.
+A single logger thread then {{=takes and writes the stream|calls select|changes interestOps}}.
+
+- Any thread that logs puts a complete line (`byte[]`) on the logger's `BlockingQueue`.
+- One logger thread `take`s lines and writes them to the stream.
 :::
 
 :::check id=exam-20a-q3-q2

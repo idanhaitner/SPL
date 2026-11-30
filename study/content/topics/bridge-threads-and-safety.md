@@ -93,7 +93,9 @@ The variable `tmp` inside `fill` exists {{=once on each thread's own stack|once,
 
 The field `tank` of the two `FillTask` objects holds {{=the same reference in both|two different tanks}}.
 
-Locals and parameters belong to the frame of a call, and each thread has its own stack of frames. Objects made with `new` are on the heap. Both tasks were given a reference to the one `Tank`, so both threads reach the same `level`.
+- Locals and parameters: in a call's frame. Each thread has its own stack.
+- Objects from `new`: on the heap.
+- Both tasks got a reference to the one `Tank`, so both threads reach the same `level`.
 :::
 
 :::check id=br4-what-main-prints-q2
@@ -257,7 +259,9 @@ In the capacity-8 run, thread B called `fill(5)` when there was no room. B did c
 :::
 
 :::problem id=br4-a-tank-each title="A tank for each thread" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
-Two threads `a` and `b` each run a `FillTask` on one shared `Tank`. With no locks, the two calls to `fill` can interleave, so one fill can be lost. Someone suggests changing the design so that this cannot happen at all.
+- Threads `a` and `b` each run a `FillTask` on one shared `Tank`.
+- No locks: the two `fill` calls can interleave, so one fill can be lost.
+- Someone suggests a design change so this cannot happen at all.
 
 ```java
 class Tank {

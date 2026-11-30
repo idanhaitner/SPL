@@ -5,7 +5,10 @@ order: 1
 lang: java
 ---
 
-A `Mailbox` holds at most one message. A thread that calls `put` must wait while the box is full, and a thread that calls `take` must wait while it is empty. Finish `put` and `take` with `wait` and `notifyAll`.
+- A `Mailbox` holds at most one message.
+- `put` must wait while the box is full.
+- `take` must wait while it is empty.
+- **Task:** finish `put` and `take` with `wait` and `notifyAll`.
 
 **Requirements**
 

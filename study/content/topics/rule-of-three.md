@@ -325,7 +325,9 @@ class List {
 - [ ] `b` allocates its own chain
 - [x] `b` and `a` share one chain. One destructor deletes the nodes, and the other deletes those same nodes again
 
-The generated copy constructor copies only `head`, so both lists point at the same chain. After one destructor deletes the nodes, the other list holds a dangling pointer, and its destructor deletes the same nodes a second time.
+- The generated copy constructor copies only `head`, so both lists share one chain.
+- One destructor deletes the nodes. The other list now holds a dangling pointer.
+- Its destructor deletes the same nodes a second time.
 :::
 
 :::check id=ps3-rule-of-three-q2
@@ -491,7 +493,9 @@ Playlist(const Playlist& other) : _size(other._size) {
 :::
 
 :::problem id=prac-r3-assignment title="Assigning one playlist to another" source="materials/lectures/Chapter 4 - Rule of Thee.pptx" kind=exercise solution_origin=derived
-`Playlist` owns an array of song numbers on the heap, and it already has a destructor and a deep copy constructor. Here is its assignment operator, written in the usual way: check for self-assignment, release the old array, then copy.
+- `Playlist` owns a heap array of song numbers.
+- It already has a destructor and a deep copy constructor.
+- Below is its assignment operator, the usual way: check self-assignment, release the old array, copy.
 
 ```cpp
 class Playlist {
@@ -559,7 +563,9 @@ In `a = b`, which array does `temp`'s destructor release when the function retur
 :::
 
 :::check id=prac-r3-assignment-q3
-Copy and swap needs {{=no self-assignment check|a self-assignment check|a second delete[]}}, because `temp` is {{=always a separate copy|the same object as other|a reference to this}}. If `new` throws while building `temp`, `a` is {{=left unchanged|left with a released array|left empty}}.
+Copy and swap needs {{=no self-assignment check|a self-assignment check|a second delete[]}}, because `temp` is {{=always a separate copy|the same object as other|a reference to this}}.
+
+If `new` throws while building `temp`, `a` is {{=left unchanged|left with a released array|left empty}}.
 
 - **No check needed:** in `p = p`, `temp` is a copy of `p`, so swapping with it leaves `p`'s songs unchanged.
 - **Safe when allocation fails:** the only allocation happens inside `temp`, before `a` is touched. If it throws, `a` still holds its old array.
@@ -612,7 +618,9 @@ Which classes must write their own destructor, copy constructor, and assignment 
 :::
 
 :::check id=prac-r3-needs-three-q2
-The question that decides it is {{=whether the class owns a resource|whether the class has a pointer field|whether the class has more than two fields}}. If a class needs one of the three special members, it needs {{=all three|only the destructor|only the copy constructor}}.
+The question that decides it is {{=whether the class owns a resource|whether the class has a pointer field|whether the class has more than two fields}}.
+
+If a class needs one of the three special members, it needs {{=all three|only the destructor|only the copy constructor}}.
 
 - **Ownership decides,** not pointers: `Reader` has a pointer and needs nothing, and `Buffer` needs all three.
 - **The three come together:** the destructor that releases the resource is what makes a shared copy dangerous, so the copy constructor and the assignment operator must both make deep copies.
@@ -702,7 +710,13 @@ Which of these are true about the destructor and the copy constructor of `Terrai
 :::
 
 :::check id=exam-17b-q2-q4
-`Terrain` still uses the assignment operator that the compiler generates. After `a = b`, where both boards already exist, `a._cells` holds {{=the same address as b._cells|a new copy of b's cells|nullptr}}, and the array that `a` held before is {{=never released|released by the assignment|moved into b}}. To fix both, the rule of three asks for one more method: {{=a copy assignment operator|a second destructor|a default constructor}}.
+`Terrain` still uses the compiler-generated assignment operator.
+
+After `a = b`, where both boards already exist, `a._cells` holds {{=the same address as b._cells|a new copy of b's cells|nullptr}}.
+
+The array that `a` held before is {{=never released|released by the assignment|moved into b}}.
+
+To fix both, the rule of three asks for one more method: {{=a copy assignment operator|a second destructor|a default constructor}}.
 
 - **The generated assignment** copies the fields one by one, so `a._cells` gets the same address as `b._cells`, and the two boards are now shared.
 - **`a`'s old array is leaked:** nothing points at it anymore, and nothing releases it.

@@ -974,7 +974,11 @@ If `Bag7` did not write its own `clone`, `b->clone()` would run {{=Bag::clone|Ba
 :::
 
 :::problem id=exam-16a-q2 title="A visitor for shapes" source="materials/exams/16-a.pdf" kind=exam solution_origin=derived
-A game engine draws shapes with shaders. There are two kinds of shape, `SPHERE` and `BOX`, both derived from `SHAPE`, and two kinds of shader, `BASIC_SHADER` and `COMPLEX_SHADER`, both derived from `SHADER`. Each shader has one `Render` overload for each kind of shape.
+A game engine draws shapes with shaders.
+
+- Shapes: `SPHERE` and `BOX`, both derived from `SHAPE`.
+- Shaders: `BASIC_SHADER` and `COMPLEX_SHADER`, both derived from `SHADER`.
+- Each shader has one `Render` overload per kind of shape.
 
 - **The problem:** the compiler picks an overload by the declared type of the argument. `_s[i]` is declared `SHAPE*`, and no shader has a `Render(SHAPE*)`, so this line does not compile, even when the shape really is a `SPHERE`.
 - **The fix, the visitor pattern (also called double dispatch):** every shape gets a virtual method `Accept(SHADER* sh)`, where `sh` is the shader that should draw it. The loop calls `_s[i]->Accept(_r[i])` instead.
@@ -1142,7 +1146,12 @@ Apart from the virtual destructor, which of these are true about changing `main`
 :::
 
 :::problem id=exam-18b-q1 title="Memory of an image hierarchy" source="materials/exams/18-b.pdf" kind=exam solution_origin=derived
-`Image` is an abstract base class. `GrayImage` and `ColorImage` inherit from it, store different pixel types, and each holds its own pixel array on the heap. Here is the code the questions are about. They ask about memory during the call `p->show()`, and about `dynamic_cast`.
+- `Image` is an abstract base class.
+- `GrayImage` and `ColorImage` inherit from it, with different pixel types.
+- Each holds its own pixel array on the heap.
+- The questions ask about memory during `p->show()`, and about `dynamic_cast`.
+
+The code:
 
 ```cpp
 class Image {
@@ -1192,7 +1201,9 @@ What does the stack hold during the call?
 - [ ] The pixel buffer and the vtable
 - [ ] The vptr and `n_pixels`
 
-During the call, the stack frame holds the pointer parameter and the return address. The vptr and `n_pixels` are inside the object on the heap, and the vtable lives in the program's static data, not on the stack.
+- Stack frame: the pointer parameter and the return address.
+- The object on the heap: the vptr and `n_pixels`.
+- The vtable: the program's static data, not the stack.
 :::
 
 :::check id=exam-18b-q1-q3

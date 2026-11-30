@@ -469,7 +469,9 @@ With no NRVO and no elision, how many times does the copy constructor run in `pa
 - [x] Twice: one copy initializes `value`, and a second copy returns it
 - [ ] Three times: the argument, a local, and the return
 
-The first copy initializes the parameter `value` from the argument. The second copy builds the return value from `value`. (NRVO never applies to a parameter, and if `MyClass` had a move constructor, the return would use it instead.)
+- Copy 1: initializes the parameter `value` from the argument.
+- Copy 2: builds the return value from `value`.
+- NRVO never applies to a parameter. With a move constructor, the return would use it instead.
 :::
 
 :::check id=ps4-copy-count-q2
@@ -659,7 +661,9 @@ With Version A, the code runs `Playlist p(std::move(q));`, and later both `p` an
 :::
 
 :::check id=prac-r5-move-playlist-q3
-Version C works, but it is {{=a copy, not a move|a move, not a copy|a leak}}: it {{=allocates a new array|takes the other's array|releases the other's array}}. The parameter type `Playlist&&` binds only to {{=rvalues|lvalues|both lvalues and rvalues}}.
+Version C works, but it is {{=a copy, not a move|a move, not a copy|a leak}}: it {{=allocates a new array|takes the other's array|releases the other's array}}.
+
+The parameter type `Playlist&&` binds only to {{=rvalues|lvalues|both lvalues and rvalues}}.
 
 - **Version C** does everything the copy constructor does. The point of a move is to hand over the pointer and copy nothing else.
 - **`Playlist&&`** is an rvalue reference: it binds to a temporary or to the result of `std::move`, a source that nobody will read again.

@@ -33,7 +33,8 @@ Now look at `b`. When does it replace the current `smallest`? When does it repla
 :::
 
 :::case name="in order"
-If the two results still hold what they held before the call, look at the first line of the function. Without `&`, a parameter is a copy, and the caller never sees what you write to it.
+- Results still hold their old values? Look at the function's first line.
+- Without `&`, a parameter is a copy. The caller never sees what you write to it.
 :::
 
 :::case name="all negative"

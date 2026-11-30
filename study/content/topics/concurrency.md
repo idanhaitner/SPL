@@ -274,13 +274,17 @@ Which fact keeps 3 out of the output?
 - [ ] Both threads read `main`'s variable `a` inside `run`
 - [ ] The constructor writes 3 into the object passed to both tasks
 
-`a = new A(3)` creates a new object and stores it only in `main`'s local variable `a`. Each `Task` already holds its own reference to the first object, whose `i` is still 2, and no thread ever reads `main`'s variable.
+- `a = new A(3)` makes a new object, stored only in `main`'s local `a`.
+- Each `Task` already holds its own reference to the first object, whose `i` is still 2.
+- No thread ever reads `main`'s variable.
 :::
 
 :::check id=exam-20a-q2-q3
 The constructor's write happens before {{=start|the assignment a = new A(3)|join}}, and `start` happens before {{=run|main assigns 3|join}}, so both threads print {{=2|3|23}}.
 
-Java guarantees that everything a thread did before calling `start` is visible to the new thread. The constructor wrote 2 before `start`, so both threads are guaranteed to see 2. The later assignment changes only `main`'s local variable, not the object.
+- Java guarantees: everything done before `start` is visible to the new thread.
+- The constructor wrote 2 before `start`, so both threads see 2.
+- The later assignment changes only `main`'s local, not the object.
 :::
 
 :::
@@ -407,7 +411,9 @@ Each thread always prints 1000. Why?
 :::
 
 :::check id=prac-threads-memory-q3
-If these two tasks ran in two separate processes instead, they {{=would not share a Counter|would still share one Counter|would share only local}}, because each process has {{=its own private address space|one stack for both|the same physical memory for all its objects}}.
+If these two tasks ran in two separate processes instead, they {{=would not share a Counter|would still share one Counter|would share only local}}.
+
+That is because each process has {{=its own private address space|one stack for both|the same physical memory for all its objects}}.
 
 Threads of one process share the heap. Two processes share no memory, unless a shared-memory mapping is set up explicitly, so each would need its own `Counter`.
 :::
@@ -503,7 +509,9 @@ A video player reads, decodes, and plays one film. Why are three tasks in one pr
 :::
 
 :::check id=prac-threads-design-q3
-Switching between threads of one process swaps only {{=the program counter, the registers, and the stack|the whole heap|the code of the program}}. The heap stays where it is, because {{=all the threads share it|each thread has its own copy|threads do not use the heap}}.
+Switching between threads of one process swaps only {{=the program counter, the registers, and the stack|the whole heap|the code of the program}}.
+
+The heap stays where it is, because {{=all the threads share it|each thread has its own copy|threads do not use the heap}}.
 
 That is why a thread switch is easy compared with the heavy switch from one process to another, which saves and restores much more.
 :::

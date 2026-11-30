@@ -656,7 +656,9 @@ Which fact makes the thread recheck the condition in a `while` loop after `wait`
 - [x] A thread can wake early, and `notifyAll` wakes every waiter
 - [ ] The thread does not hold the monitor when it calls `wait`
 
-The thread must recheck the condition in a `while` loop, because it can wake up without the condition being true: spuriously, or because `notifyAll` woke every waiter and another thread got there first. Note that a thread must hold the monitor when it calls `wait`.
+- Recheck the condition in a `while` loop: a thread can wake while it's still false.
+- Why: a spurious wakeup, or `notifyAll` woke every waiter and another thread got there first.
+- A thread must hold the monitor when it calls `wait`.
 :::
 
 :::
@@ -672,13 +674,17 @@ What does the flag do to a worker that is inside `sleep`?
 - [ ] The flag sets the interrupt status
 - [ ] `sleep` throws `InterruptedException` when the flag changes
 
-Setting a flag does not wake anyone. While the worker is inside `sleep`, its loop is not running, so nothing reads `shouldStop`. The worker sleeps until the timeout expires, and only then sees the flag.
+- Setting a flag wakes no one.
+- While the worker is in `sleep`, its loop isn't running, so nothing reads `shouldStop`.
+- It sleeps until the timeout, and only then sees the flag.
 :::
 
 :::check id=ps8-interrupt-q2
 `interrupt` sets the thread's {{=interrupt status|stop flag|monitor}}. `sleep` and `wait` then {{=throw InterruptedException and clear the status|return normally and leave the status set|call stop}}.
 
-`interrupt` does wake a sleeping thread: `sleep` or `wait` throws `InterruptedException`, and the worker's catch block can leave the loop. A worker that is busy running, not sleeping, should check `Thread.currentThread().isInterrupted()` (or the flag) on every iteration.
+- `interrupt` does wake a sleeping thread: `sleep` or `wait` throws `InterruptedException`.
+- The worker's catch block can then leave the loop.
+- A busy (not sleeping) worker should check `Thread.currentThread().isInterrupted()` (or the flag) every iteration.
 :::
 
 :::check id=ps8-interrupt-q3
@@ -777,7 +783,11 @@ class BoundedQueue<T> {
 :::
 
 :::check id=prac-wait-queue-q2
-Now both methods call `notify()` instead of `notifyAll()`, and the capacity is 1. T2 and T3 wait in `remove`. T1 adds an item, which wakes T2, and then T1 calls `add` again and waits, because the queue is full. T2 removes the item and calls `notify()`, which wakes T3. What happens next?
+Now both methods call `notify()` instead of `notifyAll()`, and the capacity is 1. T2 and T3 wait in `remove`.
+
+T1 adds an item, which wakes T2. T1 calls `add` again and waits, because the queue is full.
+
+T2 removes the item and calls `notify()`, which wakes T3. What happens next?
 
 - [x] T3 finds the queue empty and waits again, and T1 keeps waiting although the queue now has room
 - [ ] T1 wakes up and adds its item
@@ -789,7 +799,9 @@ Now both methods call `notify()` instead of `notifyAll()`, and the capacity is 1
 :::
 
 :::check id=prac-wait-queue-q3
-`wait()` {{=releases the queue's lock while the thread is blocked|keeps the queue's lock while the thread is blocked|releases every lock the thread holds}}. A `synchronized` `add` that spins with `while (lst.size() == capacity);` {{=can never succeed|works, but wastes the processor|works on a single processor only}}, because {{=the spinning thread holds the lock that remove needs|the loop has no body|the queue is not volatile}}.
+`wait()` {{=releases the queue's lock while the thread is blocked|keeps the queue's lock while the thread is blocked|releases every lock the thread holds}}.
+
+A `synchronized` `add` that spins with `while (lst.size() == capacity);` {{=can never succeed|works, but wastes the processor|works on a single processor only}}, because {{=the spinning thread holds the lock that remove needs|the loop has no body|the queue is not volatile}}.
 
 - **`wait` releases exactly one lock,** the lock of the object it is called on, so a remover can get in and make room.
 - **The spinning version** never releases the lock, so no remover can ever enter, and the queue never gets room.
@@ -827,7 +839,9 @@ class Semaphore {
 ```
 
 :::check id=prac-wait-semaphore-q1
-Four threads call `acquire`: {{=three get in, and the fourth waits|all four get in|one gets in, and three wait}}. Then one of the three calls `release`: {{=the waiting thread can get in|nobody else can get in|all threads must leave first}}.
+Four threads call `acquire`: {{=three get in, and the fourth waits|all four get in|one gets in, and three wait}}.
+
+Then one of the three calls `release`: {{=the waiting thread can get in|nobody else can get in|all threads must leave first}}.
 
 - **`free` starts at 3,** so three calls to `acquire` pass the `while` and take a place each. The fourth finds `free == 0` and waits.
 - **`release`** gives a place back and calls `notify`, which wakes the waiting thread. It rechecks, finds `free == 1`, and gets in.
@@ -848,7 +862,9 @@ Which of these are true about the semaphore?
 :::
 
 :::check id=prac-wait-semaphore-q3
-`release` may use `notify` because {{=every waiter waits for the same thing, a free place|notify is faster than notifyAll|only one thread ever waits}}. The fair semaphore must use `notifyAll`, because {{=each waiter waits for a different condition, being first in line|it has more permits|it never calls wait}}.
+`release` may use `notify` because {{=every waiter waits for the same thing, a free place|notify is faster than notifyAll|only one thread ever waits}}.
+
+The fair semaphore must use `notifyAll`, because {{=each waiter waits for a different condition, being first in line|it has more permits|it never calls wait}}.
 
 - **In the plain semaphore,** any waiter that wakes up can use the freed place, so waking one is enough.
 - **In the fair semaphore,** a woken thread that is not first in line goes back to waiting. If `notify` picked it, the first in line would sleep on, so all waiters must be woken to check.
@@ -927,7 +943,9 @@ Which pair enters deadlock?
 - [x] `T1` locks `S1` inside `S1.push` and then waits for `S2`, while `T2` locks `S2` inside `S2.push` and then waits for `S1`
 - [ ] `T1` locks `S1` and `S2`, returns, and then `T2` locks `S2` and `S1`
 
-Each transfer locks the stack it is called on first, and then the other one. `T1` holds `S1` and waits for `S2`, while `T2` holds `S2` and waits for `S1`. That is a cycle of waiting, so both threads are blocked forever.
+- Each transfer locks its own stack first, then the other.
+- `T1` holds `S1` and waits for `S2`. `T2` holds `S2` and waits for `S1`.
+- A cycle of waiting: both blocked forever.
 :::
 
 :::check id=exam-18b-q2-q2
@@ -944,7 +962,9 @@ Each thread holds the lock of one stack and waits for the lock the other thread 
 :::check id=exam-18b-q2-q3
 The repair is one order. In both threads, lock the `Stack` with the {{=lower identity|higher capacity|lock already held}} first.
 
-If both threads always lock the stack with the lower identity first (for example, by `System.identityHashCode`), they can never hold the locks in opposite orders, so the cycle cannot form. The same fix applies to any method that locks two objects of the same class, such as a transfer that locks two bank accounts.
+- Fix: both threads always lock the lower-identity stack first (e.g. by `System.identityHashCode`).
+- They can never hold the locks in opposite orders, so no cycle.
+- Same fix for any method locking two objects of one class, e.g. a transfer between two bank accounts.
 :::
 
 :::
@@ -981,13 +1001,17 @@ if (arrived == parties) {
 }
 ```
 
-The last thread to arrive resets `arrived`, advances `generation`, and only then calls `notifyAll()`. Because the generation has already changed, every woken thread knows its phase is over, and a fast thread that immediately calls `await` again waits correctly in the new phase.
+- The last thread to arrive resets `arrived`, advances `generation`, then calls `notifyAll()`.
+- The generation already changed, so every woken thread knows its phase is over.
+- A fast thread that calls `await` again right away waits correctly in the new phase.
 :::
 
 :::check id=exam-24b-q2-q2
 On `InterruptedException`, the caller {{=decrements arrived|increments generation|calls notifyAll}} before it rethrows. Otherwise {{=the phase never fills|the generation wraps|the lock is released twice}}.
 
-An interrupted thread is leaving the phase, so it must decrement `arrived` before rethrowing. Otherwise `arrived` would count a thread that is gone, the phase could never fill up, and the other threads would wait forever.
+- An interrupted thread is leaving the phase, so it must decrement `arrived` before rethrowing.
+- Otherwise `arrived` counts a thread that's gone.
+- The phase never fills, and the others wait forever.
 :::
 
 :::check id=exam-24b-q2-q3
@@ -998,7 +1022,9 @@ The caller stored the generation it saw in `g`. A waiter that wakes early, or be
 - [ ] Calls `notifyAll` itself
 - [ ] Decrements `arrived` and leaves the barrier
 
-The waiter compares the generation it saved, `g`, with the current one. If they are still equal, its phase has not finished, so the wakeup was early, and it calls `wait` again. It leaves only once the generation has changed.
+- The waiter compares its saved generation `g` with the current one.
+- Still equal: its phase isn't done, the wakeup was early, so it calls `wait` again.
+- It leaves only once the generation has changed.
 :::
 
 :::

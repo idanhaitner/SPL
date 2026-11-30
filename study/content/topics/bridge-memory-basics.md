@@ -110,7 +110,10 @@ The `int` that holds 7 and was made by `new` lives on the {{=heap|stack|static d
 
 `kept` lives in {{=main's stack frame|remember's stack frame|the heap}}.
 
-A global with an initial value sits in initialized static data. Parameters and locals sit in the frame of their own function. Only `new` puts something on the heap. `slot` itself is a local: it is the address inside it that leads to the heap.
+- Global with an initial value: initialized static data.
+- Parameters and locals: the frame of their own function.
+- Only `new` puts something on the heap.
+- `slot` itself is a local. The address inside it leads to the heap.
 :::
 
 :::check id=br1-who-outlives-q2
@@ -213,7 +216,9 @@ What is wrong with the last line, `delete data;`?
 - [ ] `data` was returned from a function, so it lives on the stack and must not be deleted.
 - [ ] It should be `delete *data;`.
 
-The form of `delete` follows the form of `new` that made the block, not the type of the pointer. A block from `new[]` is released with `delete[]`, and using plain `delete` on it is undefined behavior.
+- The form of `delete` follows the `new` that made the block, not the pointer's type.
+- Block from `new[]`: release with `delete[]`.
+- Plain `delete` on it: undefined behavior.
 :::
 :::
 
@@ -264,7 +269,8 @@ If the caller writes `c();` and ignores the result, the block {{=leaks|is releas
 
 After `int got = d();`, the caller has to release {{=nothing|got, with delete|n, with delete}}.
 
-Returning a heap address hands over a responsibility along with the value: someone must run `delete` on it exactly once. Returning by value hands over only a copy, which lives and dies with the caller's own frame.
+- Returning a heap address hands over a duty: someone must `delete` it exactly once.
+- Returning by value hands over only a copy, which lives and dies with the caller's frame.
 :::
 :::
 

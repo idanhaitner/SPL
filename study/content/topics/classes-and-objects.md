@@ -432,9 +432,13 @@ While `open` runs, which of these are on the heap?
 :::
 
 :::check id=prac-classes-layout-q3
-To reach `pr->_bag`, the compiler uses {{=a fixed position from the start of the object|a search through the fields at run time|the field's name stored in the object}}. That works because the fields are placed {{=in the order they are declared|in alphabetical order|wherever memory is free}}.
+To reach `pr->_bag`, the compiler uses {{=a fixed position from the start of the object|a search through the fields at run time|the field's name stored in the object}}.
 
-The layout follows a fixed rule, so the compiler always knows where each field is, relative to the start of the object. It never searches for a field, and no names are kept in the cells.
+That works because the fields are placed {{=in the order they are declared|in alphabetical order|wherever memory is free}}.
+
+- The layout follows a fixed rule, so the compiler always knows each field's offset.
+- It never searches for a field.
+- No names are kept in the cells.
 :::
 :::
 
@@ -492,9 +496,13 @@ public:
 :::
 
 :::check id=prac-classes-seat-q3
-A reference member such as `const std::string& _label` must get its value in {{=the initializer list|the constructor body|the destructor}}. An ordinary member such as `int _year` is {{=also best initialized there|only allowed in the body|never initialized at all}}.
+A reference member such as `const std::string& _label` must get its value in {{=the initializer list|the constructor body|the destructor}}.
 
-`const` members and reference members cannot be assigned after they exist, so the list is the only place for them. Other members may be assigned in the body, but the list gives each one its value directly, so it is the better habit.
+An ordinary member such as `int _year` is {{=also best initialized there|only allowed in the body|never initialized at all}}.
+
+- `const` and reference members can't be assigned after they exist, so the list is the only place.
+- Other members may be assigned in the body.
+- The list still gives each value directly, so it's the better habit.
 :::
 :::
 
@@ -544,7 +552,8 @@ Someone adds `static int getYear() { return _year; }` to the class. The compiler
 :::check id=prac-classes-const-calls-q3
 In the call `a.print()`, the hidden pointer `this` holds {{=the address of a|a copy of a|the address of print}}, and inside `print` its type is {{=const Student*|Student*|Student&}}.
 
-There is only one copy of `print`, shared by all the objects, so `this` is how it knows which object to print. In a `const` member function, `this` is a pointer to a `const` object, which is why the function cannot change the members.
+- There is one copy of `print`, shared by all objects. `this` tells it which object to print.
+- In a `const` member function, `this` points to a `const` object, so members can't change.
 :::
 :::
 
@@ -590,7 +599,9 @@ After `Student* c = Student::create("Gadi");`, which statements are true?
 :::
 
 :::check id=prac-classes-factory-q3
-Registering a student with the university server belongs in {{=create, after the constructor has finished|the constructor body|the destructor}}, so the server is never sent {{=a student whose constructor has not finished|a student on the stack|a copy of the factory}}.
+Registering a student with the university server belongs in {{=create, after the constructor has finished|the constructor body|the destructor}}.
+
+That way the server is never sent {{=a student whose constructor has not finished|a student on the stack|a copy of the factory}}.
 
 That is one of the reasons for the pattern. `create` first builds the object completely, then does the extra initialization, and only then returns the address.
 :::
@@ -648,9 +659,13 @@ Now remove the line `delete _bag;`. What happens?
 :::
 
 :::check id=prac-classes-destructor-q3
-If `main` used `Student s;` in a block instead, you would write {{=no delete at all|one delete for s|one delete for the block}}. The same destructors would run {{=when the block ends|when the program ends|only if you call them}}.
+If `main` used `Student s;` in a block instead, you would write {{=no delete at all|one delete for s|one delete for the block}}.
 
-An object on the stack is removed when the block it was defined in ends. It goes through the same steps, and then its cells are popped. So you never delete a variable on the stack, but its destructor still releases the `Bag`.
+The same destructors would run {{=when the block ends|when the program ends|only if you call them}}.
+
+- A stack object is removed when its block ends: same steps, then its cells are popped.
+- So you never `delete` a stack variable.
+- Its destructor still releases the `Bag`.
 :::
 :::
 

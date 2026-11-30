@@ -960,7 +960,9 @@ Which statement returns `Time`, `Location`, `GroupNum`, and the teaching assista
 - [ ] `SELECT ps.Time, ps.Location, ps.GroupNum, ta.Name FROM PRACTICAL_SESSIONS ps CROSS JOIN TEACHING_ASSISTANTS ta`
 - [x] `SELECT ps.Time, ps.Location, ps.GroupNum, ta.Name FROM PRACTICAL_SESSIONS ps INNER JOIN TEACHING_ASSISTANTS ta ON ps.TA_ID = ta.ID`
 
-The inner join pairs each session with its teaching assistant by matching `ps.TA_ID` to `ta.ID`, then selects the four columns. A cross join would pair every session with every assistant, and the first option joins on unrelated columns.
+- The inner join matches `ps.TA_ID` to `ta.ID`, then selects the four columns.
+- A cross join would pair every session with every assistant.
+- The first option joins on unrelated columns.
 :::
 
 :::check id=ps12-join-q2
@@ -983,7 +985,13 @@ Which of these are true about the rows that the inner join in the example return
 :::
 
 :::problem id=ps13-dto-dao title="DTO versus DAO" source="materials/sessions/SPL_PS13_PRES.pptx" kind=exercise solution_origin=source
-The tester in session 13 grades students' submissions. It has tables `students(id, name)`, `assignments(num, expected_output)`, and `grades(student_id, assignment_num, grade)`. It runs each submission, compares the output with the assignment's `expected_output`, and records a row in `grades`. Its Python code has these classes:
+The tester in session 13 grades students' submissions.
+
+- Tables: `students(id, name)`, `assignments(num, expected_output)`, `grades(student_id, assignment_num, grade)`.
+- It runs each submission and compares the output with `expected_output`.
+- It records a row in `grades`.
+
+Its Python classes:
 
 ```python
 class Student:
@@ -1156,9 +1164,15 @@ Without `WHERE`, the update changes every student's `Login` to the same value, a
 :::
 
 :::check id=prac-sql-constraints-q3
-Dina took `infi` (course 7) in year 18 with grade 70. Adding a row for Dina, `infi`, year 19 is {{=allowed|rejected}}. Adding a second row for Dina, `infi`, year 18, with grade 95, is {{=rejected|allowed}}.
+Dina took `infi` (course 7) in year 18 with grade 70.
 
-The primary key of `StudentsCourses` is the three fields together: student, course, and year. Taking the same course again in another year is a new key. The same student, course, and year twice is a duplicate key.
+Adding a row for Dina, `infi`, year 19 is {{=allowed|rejected}}.
+
+Adding a second row for Dina, `infi`, year 18, with grade 95, is {{=rejected|allowed}}.
+
+- The primary key of `StudentsCourses` is student, course, and year together.
+- Same course in another year: a new key.
+- Same student, course, and year twice: duplicate key.
 :::
 :::
 
@@ -1236,7 +1250,11 @@ Query B with `WHERE Students.DeptId = 201` keeps {{=Dina's two rows|Danny's two 
 :::
 
 :::problem id=prac-sql-group title="Counting with GROUP BY" source="materials/lectures/Chapter 13 - Persistance.pptx" kind=exercise solution_origin=derived
-A university keeps students, courses, and the grade of each student in each course. Dina has 70 in `infi` and 90 in `spl`, Danny has 80 in `infi` and 85 in `spl`, and Ringo has no grades.
+A university keeps students, courses, and each student's grade in each course.
+
+- Dina: 70 in `infi`, 90 in `spl`.
+- Danny: 80 in `infi`, 85 in `spl`.
+- Ringo: no grades.
 
 ```sql
 CREATE TABLE Students (Id INTEGER PRIMARY KEY,
@@ -1308,7 +1326,11 @@ FROM Courses INNER JOIN StudentsCourses ON Courses.Id = StudentsCourses.CourseId
 :::
 
 :::check id=prac-sql-group-q3
-To count only grades above 80, `WHERE StudentsCourses.Grade > 80` goes {{=before GROUP BY|after GROUP BY}}, and then Dina gets {{=1|2|0}} and Danny gets {{=1|2|0}}. Separately, `SELECT DISTINCT Students.Name` over the join of `Students` and `StudentsCourses` returns {{=2|4|3}} rows.
+To count only grades above 80, `WHERE StudentsCourses.Grade > 80` goes {{=before GROUP BY|after GROUP BY}}.
+
+Then Dina gets {{=1|2|0}} and Danny gets {{=1|2|0}}.
+
+Separately, `SELECT DISTINCT Students.Name` over the join of `Students` and `StudentsCourses` returns {{=2|4|3}} rows.
 
 - **`WHERE` filters rows before they are grouped.** Dina keeps only her 90. Danny keeps only his 85, because 80 is not above 80.
 - **Without `DISTINCT`,** the join gives one row per enrollment, so each name appears twice. `DISTINCT` keeps one copy of each identical row: Dina and Danny.
@@ -1343,7 +1365,10 @@ Which of these are true about the tables, keys, and column types of the BigApple
 :::check id=exam-15a-q4-q2
 Messages received by a family member are actions whose `kind` is {{='received'|'sent'|'missed call'}}.
 
-A message received is an action whose `kind` is `'received'`. The query starts from Ringo's customer row, joins `Family` on `f.phone = c.phone` to find his relatives, then joins `Actions` on `a.phone = f.relative AND a.kind = 'received'`.
+- A received message: an action with `kind = 'received'`.
+- Start from Ringo's customer row.
+- Join `Family` on `f.phone = c.phone` to find his relatives.
+- Join `Actions` on `a.phone = f.relative AND a.kind = 'received'`.
 :::
 
 :::check id=exam-15a-q4-q3
@@ -1364,7 +1389,9 @@ When family is symmetric, the rows in `Family` are stored as:
 - [ ] one text column `relatives` on `Customers`
 - [ ] a single `Actions` row whose `kind` is the relative's name
 
-If A is family of B, then B is also family of A. So each pair is stored in both directions, for example (A, B) and (B, A), and the query works no matter which side you start from.
+- Family is symmetric: A family of B means B family of A.
+- Each pair is stored both ways, (A, B) and (B, A).
+- So the query works from either side.
 :::
 
 :::
@@ -1393,7 +1420,9 @@ Which of these are true about the tables, keys, and column types of the Abbey Ro
 :::check id=exam-16a-q4-q2
 January 1969 is `s.on_date >= '1969-01-01' AND s.on_date` {{=< '1969-02-01'|= '1969-01-01'|> '1969-12-31'}}.
 
-"Before February 1st" covers every day in January, including the last one. The query also filters on `s.band = 'Beatles'`, `s.song = 'Get Back'`, `pe.name = 'Billy Preston'`, and `p.instrument = 'keyboards'`, and it orders the result by `s.on_date`.
+- "Before February 1st" covers all of January, including the last day.
+- Filters: `s.band = 'Beatles'`, `s.song = 'Get Back'`, `pe.name = 'Billy Preston'`, `p.instrument = 'keyboards'`.
+- Ordered by `s.on_date`.
 :::
 
 :::check id=exam-16a-q4-q3
@@ -1470,7 +1499,9 @@ Which statement returns a worker's unfinished jobs?
 - [ ] `SELECT j.* FROM Assignments a JOIN Jobs j ON j.job_id = a.job_id WHERE a.worker_id = ? AND a.finished = 1`
 - [x] `SELECT j.* FROM Assignments a JOIN Jobs j ON j.job_id = a.job_id WHERE a.worker_id = ? AND a.finished = 0`
 
-The worker and the flag are stored in `Assignments`, not in `Jobs`, so the query joins `Assignments` to `Jobs`, and keeps the rows for that worker where `finished` is 0. The second option asks for finished jobs instead.
+- The worker and the flag are in `Assignments`, not `Jobs`.
+- So join `Assignments` to `Jobs`, and keep that worker's rows where `finished` is 0.
+- The second option asks for finished jobs instead.
 :::
 
 :::check id=exam-17b-q4-q3
@@ -1522,7 +1553,9 @@ Which statement enforces one use of a question per year?
 - [ ] a year table whose only question links are `question_id_A` and `question_id_B`
 - [x] `asked(question_id, year, moed)` with `PRIMARY KEY (question_id, year)`
 
-Only the `asked` table with `PRIMARY KEY (question_id, year)` lets the database itself enforce the rule. The key includes the year but not the sitting, so a second use in the same year collides with the first, even in a different sitting.
+- Only `asked` with `PRIMARY KEY (question_id, year)` lets the database enforce the rule.
+- The key has the year but not the sitting.
+- So a second use in the same year collides, even in a different sitting.
 :::
 
 :::

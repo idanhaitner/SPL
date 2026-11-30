@@ -5,7 +5,10 @@ order: 2
 lang: java
 ---
 
-A value that is cheap to recompute does not need to be stored. The class `Temperature` keeps only `celsius` in the stream and marks `fahrenheit` as `transient`. Reading the object back would leave `fahrenheit` at 0.0, so finish the `readObject` method that restores it.
+- A value that's cheap to recompute needn't be stored.
+- `Temperature` keeps only `celsius` in the stream. `fahrenheit` is `transient`.
+- Reading it back leaves `fahrenheit` at 0.0.
+- **Task:** finish `readObject` so it restores `fahrenheit`.
 
 **Requirements**
 

@@ -144,7 +144,8 @@ public void increment() {
 3. Thread t1 computes `tmp = 1` and writes `count` (1).
 4. Thread t2 computes `tmp = 1` and writes `count` (1).
 
-At the end, `count` holds 1, although any serial order of the two calls would give 2. If the three steps ran as one, with no other thread in between, this interleaving could no longer happen.
+- At the end, `count` holds 1, but any serial order of the two calls gives 2.
+- If the three steps ran as one, with no thread in between, this interleaving couldn't happen.
 :::
 :::
 
@@ -471,7 +472,10 @@ So the run that reached 3 is neither safe nor correct, and the run that reached 
 ## Practice
 
 :::problem id=ps6-counter-race title="A counter without a lock" source="materials/sessions/PS6-2026-1.pptx" kind=exercise solution_origin=source
-Two threads each run a `Runnable` whose `run` method calls `cnt.increment()` once, and both threads share the same `Counter` object `cnt`. The constructor starts `count` at 0. The body of a method is the code that runs when it is called.
+- Two threads each run a `Runnable` whose `run` calls `cnt.increment()` once.
+- Both share the same `Counter` object `cnt`.
+- The constructor starts `count` at 0.
+- A method's **body** is the code that runs when it is called.
 
 ```java
 public class Counter {
@@ -515,7 +519,12 @@ Which change would fix the lost update?
 :::
 
 :::problem id=ps5-stack-contract title="The contract for Stack" source="materials/sessions/SPL_PS5.pptx" kind=exercise solution_origin=source
-`Stack` has `push`, `top`, `isEmpty`, and `size`. `push` rejects null. `top` returns the last element that was pushed and does not remove it. `size` is never negative, and an empty stack has size 0. In a postcondition, `size()@pre` means the value that `size()` had when the method was entered, before it changed anything. Decide which clauses are the invariant, which are preconditions, and which are postconditions.
+- `Stack` has `push`, `top`, `isEmpty`, and `size`.
+- `push` rejects null.
+- `top` returns the last pushed element and does not remove it.
+- `size` is never negative. An empty stack has size 0.
+- `size()@pre`: the value of `size()` when the method was entered.
+- **Task:** sort the clauses into invariant, preconditions, and postconditions.
 
 ```java
 interface Stack<T> {
@@ -592,7 +601,11 @@ The precondition of `inc` is {{=get() < max()|get() <= max()|none}}. Its postcon
 :::check id=prac-dbc-counter-q3
 For each failure, whose bug is it?
 
-A caller runs `inc()` when `get() == max()`: the bug belongs to {{=the caller|the method inc|the class}}. After `reset()`, `get()` returns 1: the bug belongs to {{=the method reset|the caller|the class}}. After a long run, `get()` returns -1: the bug belongs to {{=the class implementation|the caller|nobody}}.
+A caller runs `inc()` when `get() == max()`: the bug belongs to {{=the caller|the method inc|the class}}.
+
+After `reset()`, `get()` returns 1: the bug belongs to {{=the method reset|the caller|the class}}.
+
+After a long run, `get()` returns -1: the bug belongs to {{=the class implementation|the caller|nobody}}.
 
 - **A broken precondition** is the caller's bug: the caller had to make sure there was room before calling `inc`.
 - **A broken postcondition** is the method's bug: `reset` promised 0.
@@ -628,7 +641,11 @@ A concurrent run is correct only if its result could come from some serial run. 
 :::check id=prac-dbc-safe-correct-q2
 After both threads finish, `get()` returns one of these values. Classify each run.
 
-A run that ends at 4 is {{=safe and correct|safe but not correct|neither safe nor correct}}. A run that ends at 2 is {{=safe but not correct|safe and correct|neither safe nor correct}}. A run that ends at 3 is {{=neither safe nor correct|safe but not correct|correct but not safe}}.
+A run that ends at 4 is {{=safe and correct|safe but not correct|neither safe nor correct}}.
+
+A run that ends at 2 is {{=safe but not correct|safe and correct|neither safe nor correct}}.
+
+A run that ends at 3 is {{=neither safe nor correct|safe but not correct|correct but not safe}}.
 
 - **Safe** means the invariant holds: the value is even.
 - **Correct** means the result is in the set of legal results, `{4}`.
@@ -637,7 +654,9 @@ A run that ends at 4 is {{=safe and correct|safe but not correct|neither safe no
 :::
 
 :::check id=prac-dbc-safe-correct-q3
-Thread A prints `Hello` and thread B prints `Goodbye`, one letter at a time, and the run prints `HelGoodbyelo`. With no invariant defined for printing, that run is {{=safe but not correct|neither safe nor correct|safe and correct}}.
+Thread A prints `Hello` and thread B prints `Goodbye`, one letter at a time. The run prints `HelGoodbyelo`.
+
+With no invariant defined for printing, that run is {{=safe but not correct|neither safe nor correct|safe and correct}}.
 
 - **Safe:** safety is defined by invariants, and no invariant was defined for the print task, so nothing was broken.
 - **Not correct:** the serial runs print `Hello Goodbye` or `Goodbye Hello`, and `HelGoodbyelo` is neither.
@@ -650,7 +669,12 @@ Thread A prints `Hello` and thread B prints `Goodbye`, one letter at a time, and
 :::
 
 :::problem id=exam-18a-q2 title="A bounded stack" source="materials/exams/18-a.pdf" kind=exam solution_origin=derived
-`Stack<T>` is bounded. `push` may store null. `pop` removes an element. `size` is the current number of elements. `capacity` is the maximum, and it never changes. `size()@pre` means the value that `size()` had when the method was entered. Decide which clauses are the invariant, which are preconditions, and which are postconditions.
+- `Stack<T>` is bounded.
+- `push` may store null. `pop` removes an element.
+- `size`: current number of elements.
+- `capacity`: the maximum. It never changes.
+- `size()@pre`: the value of `size()` when the method was entered.
+- **Task:** sort the clauses into invariant, preconditions, and postconditions.
 
 ```java
 interface Stack<T> {
@@ -692,7 +716,12 @@ Which implementation breaks the postcondition even when only one thread calls it
 :::
 
 :::problem id=exam-19a-q2 title="The invariant of a tree" source="materials/exams/19-a.pdf" kind=exam solution_origin=derived
-A sorted binary tree stores values so that a value can be found quickly. Each object of the interface is one node together with everything below it. A node holds one value, and has a left child and a right child, each of which is again a `SortedBinaryTree`, or `null` when that side is empty. Smaller values go to the left of a node, and larger values go to the right.
+A sorted binary tree stores values so they can be found fast.
+
+- Each object is one node plus everything below it.
+- A node holds one value.
+- Left and right children are each a `SortedBinaryTree`, or `null` if empty.
+- Smaller values go left, larger values go right.
 
 ```java
 interface SortedBinaryTree<T extends Comparable<T>> {
@@ -703,9 +732,14 @@ interface SortedBinaryTree<T extends Comparable<T>> {
 }
 ```
 
-Two facts about the interface are part of the problem. A value is never stored twice, because `insert` does nothing when the value is already in the tree. And `a.compareTo(b)` is negative when `a` is smaller than `b`, zero when they are equal, and positive when `a` is larger.
+Two facts you need:
 
-The invariant describes the tree when no method is running on it, so it may use only the queries `getData`, `getLeft`, and `getRight`. In each question, decide what must always be true of a legal tree, what the caller must provide, or who is at fault.
+- No duplicates: `insert` does nothing if the value is already there.
+- `a.compareTo(b)`: negative if `a < b`, zero if equal, positive if `a > b`.
+
+- The invariant describes the tree when no method is running.
+- So it may use only the queries `getData`, `getLeft`, and `getRight`.
+- **Task:** decide what a legal tree must satisfy, what the caller must provide, or who is at fault.
 
 :::check id=exam-19a-q2-q1
 Which claims belong to the invariant of `SortedBinaryTree`?

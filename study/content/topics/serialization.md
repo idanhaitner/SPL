@@ -350,7 +350,11 @@ The full code is in the course's class material.
 ## Practice
 
 :::problem id=prac-ser-fields title="What survives the trip" source="materials/lectures/Chapter 12 - Serialization.pptx" kind=exercise solution_origin=derived
-A `Player` is written with `writeObject`, and `readObject` then builds `copy` from those bytes. Before the write, the program ran `Player p = new Player("Noa", 80);`, `p.cachedRank = 3;`, and `Player.total = 7;`. Here is the class.
+- A `Player` is written with `writeObject`.
+- `readObject` then builds `copy` from those bytes.
+- Before the write, the program ran `Player p = new Player("Noa", 80);`, `p.cachedRank = 3;`, and `Player.total = 7;`.
+
+The class:
 
 ```java
 public class Player implements Serializable {
@@ -394,7 +398,9 @@ The file moves to a different JVM, where `Player.total` is still 0, and that JVM
 :::check id=prac-ser-fields-q3
 In `copy`, `cachedRank` is {{=null|0|3}}. If it were declared `transient int` instead, it would be {{=0|null|3}}.
 
-A `transient` field is not written, so the new object gets the default value of its type. `Integer` is a reference to an object, so its default is `null`, while the default of an `int` is 0.
+- A `transient` field isn't written, so the new object gets its type's default.
+- `Integer` is a reference: default `null`.
+- `int`: default 0.
 :::
 :::
 
@@ -444,7 +450,9 @@ You still want to send `user`. Which change fixes the write?
 :::check id=prac-ser-thread-field-q3
 After the fix, in the object that `readObject` returns, `user` is {{=Noa|null|empty}} and `worker` is {{=null|the same thread|a new thread}}.
 
-`user` is an ordinary field, so it is in the stream. `worker` is `transient`, so it was not written and the new object gets the default value. If the object needs a thread, your code must set one after the read.
+- `user`: ordinary field, so it's in the stream.
+- `worker`: `transient`, so not written. The new object gets the default.
+- If the object needs a thread, your code must set one after the read.
 :::
 :::
 
@@ -476,7 +484,8 @@ After which of these single changes can the new class still read the old file?
 :::check id=prac-ser-version-q2
 You add `public int level;` and `public String nickname;`, then read the old file. In the new object, `level` is {{=0|80|-1}} and `nickname` is {{=null|Noa|empty}}.
 
-The old file has no values for the new fields, so each one is filled with its default value: 0 for an `int` and `null` for a reference. The `score` and `name` values in the file stay with their own fields.
+- The old file has no values for the new fields, so each gets its default: 0 for `int`, `null` for a reference.
+- The `score` and `name` values in the file stay with their own fields.
 :::
 
 :::check id=prac-ser-version-q3
@@ -496,7 +505,10 @@ Another class declares no `serialVersionUID`. You write a file, add one small he
 :::
 
 :::problem id=prac-ser-frame title="Following the length prefix" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
-`ObjectEncoderDecoder` frames each object with a four-byte length, most significant byte first. `encode` writes the object and puts its length in front. `decodeNextByte` is called once for each byte that arrives: it first collects the 4 bytes of the length, then exactly that many bytes of object.
+- `ObjectEncoderDecoder` frames each object with a four-byte length, most significant byte first.
+- `encode` writes the object and puts its length in front.
+- `decodeNextByte` is called once per arriving byte.
+- It first collects the 4 length bytes, then exactly that many object bytes.
 
 ```java
 public byte[] encode(Serializable message) {
@@ -547,7 +559,9 @@ The first four bytes that arrive are `00 00 01 02`. How many object bytes come n
 :::
 
 :::check id=prac-ser-frame-q2
-The object in a message is 3 bytes long, so the message is 7 bytes long. Feed its bytes to `decodeNextByte` one at a time. How many calls return `null` before a call returns the object?
+The object in a message is 3 bytes long, so the message is 7 bytes long.
+
+Feed its bytes to `decodeNextByte` one at a time. How many calls return `null` before a call returns the object?
 
 - [ ] 2
 - [ ] 3
@@ -564,7 +578,8 @@ The object in a message is 3 bytes long, so the message is 7 bytes long. Feed it
 :::check id=prac-ser-frame-q3
 `writeObject` produces 50 bytes for an object. Then `encode` returns an array of {{=54|50|46}} bytes, and its first four bytes encode the number {{=50|54|4}}.
 
-`encode` first reserves 4 bytes for the length, and then the object is written after them, so the array holds 4 + 50 bytes. It stores `result.length - 4` as the length, which counts only the object's bytes.
+- `encode` reserves 4 bytes for the length, then writes the object after them: 4 + 50 bytes.
+- It stores `result.length - 4` as the length, which counts only the object's bytes.
 :::
 
 :::check id=prac-ser-frame-q4
@@ -575,7 +590,11 @@ With the mask, the byte `0x80` contributes 128 to the length, as it should. With
 :::
 
 :::problem id=prac-ser-command title="A new command for the news feed" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
-The news-feed server keeps one `NewsFeed` object, shared by all its clients. A client sends it a command object, and the server's protocol calls `execute` on that command with the feed, then sends back what `execute` returns. Here is one more command. It reports how many items a category has.
+- The news-feed server keeps one `NewsFeed`, shared by all clients.
+- A client sends a command object.
+- The protocol calls `execute` on it with the feed, and sends back the result.
+
+One more command, which reports how many items a category has:
 
 ```java
 public interface Command<T> extends Serializable {
@@ -629,7 +648,8 @@ The client has `CountNewsCommand`, but the class is not on the server's class pa
 :::check id=prac-ser-command-q3
 `CountNewsCommand` can travel because `Command` {{=extends Serializable|declares writeObject|is a final class}}. Its reply can travel because `execute` returns a {{=Serializable|Command|Thread}}. To run it, the protocol's `process` only calls {{=execute|readObject|publish}}.
 
-Both the command and its result cross the network, so both must be `Serializable`. Here the result is a `String`. Reading the bytes is the encoder-decoder's job, so `process` receives a ready object and just runs it.
+- The command and its result both cross the network, so both must be `Serializable`. Here the result is a `String`.
+- Reading bytes is the encoder-decoder's job, so `process` gets a ready object and just runs it.
 :::
 :::
 

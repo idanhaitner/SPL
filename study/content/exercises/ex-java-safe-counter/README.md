@@ -5,7 +5,9 @@ order: 1
 lang: java
 ---
 
-`count++` is really three steps: read the value, add one, write it back. Two threads can interleave those steps and lose an update. Finish the class `SafeCounter` so that only one thread at a time can run inside it.
+- `count++` is three steps: read, add one, write back.
+- Two threads can interleave those steps and lose an update.
+- **Task:** finish `SafeCounter` so only one thread at a time runs inside it.
 
 **Requirements**
 

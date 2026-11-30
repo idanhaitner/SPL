@@ -508,7 +508,12 @@ Each worker writes only its own private sum, and the parent reads those sums onl
 :::
 
 :::problem id=ps8-singleton title="A lazy singleton" source="materials/sessions/SPL_PS8.pptx" kind=exercise solution_origin=source
-A lazy singleton creates its single instance only on first use. Two threads may call the getter at the same time. One fix makes the whole getter `synchronized`. Another uses a holder class. The getter is written like this.
+- A lazy singleton creates its one instance only on first use.
+- Two threads may call the getter at the same time.
+- Fix 1: make the whole getter `synchronized`.
+- Fix 2: use a holder class.
+
+The getter:
 
 ```java
 if (instance == null)
@@ -536,13 +541,19 @@ Which claims about synchronizing `getInstance` are true?
 - [x] Later calls also take the lock, and threads queue to read a field that no longer changes
 - [ ] The queue of later calls is a safety failure, and the check-then-act race remains
 
-Synchronizing the getter fixes the race, so there is exactly one instance. The cost is performance: every later call still takes the lock, so threads wait in line just to read a field that never changes again.
+- Synchronizing the getter fixes the race: exactly one instance.
+- Cost: every later call still takes the lock.
+- Threads queue up just to read a field that never changes again.
 :::
 
 :::check id=ps8-singleton-q3
-The holder class stays uninitialized until `getInstance` touches it. The JVM initializes its static `INSTANCE` {{=once|on every call|under the caller's lock}}, and later calls read the field {{=with no lock of their own|inside synchronized|after a join}}.
+The holder class stays uninitialized until `getInstance` touches it.
 
-The JVM guarantees that a class is initialized exactly once, and that the initialization is complete before any thread can use the class. So `INSTANCE` is created once and is safely visible to every thread, without any lock in `getInstance`.
+The JVM initializes its static `INSTANCE` {{=once|on every call|under the caller's lock}}, and later calls read the field {{=with no lock of their own|inside synchronized|after a join}}.
+
+- The JVM initializes a class exactly once, and fully, before any thread can use it.
+- So `INSTANCE` is created once and visible to every thread.
+- No lock needed in `getInstance`.
 :::
 
 :::check id=ps8-singleton-q4
@@ -560,7 +571,9 @@ Which other form is correct?
 :::
 
 :::problem id=ps10-lock-guard title="A lock in C++" source="materials/sessions/SPL_PS10.pptx" kind=exercise solution_origin=source
-This Java code locks a mutex around a print, then starts a worker thread and waits for it. The exercise translates it into C++, where the task is a class `Task` that holds its id and a reference to the shared mutex.
+- This Java code locks a mutex around a print, starts a worker thread, and waits for it.
+- The exercise translates it into C++.
+- In C++, the task is a class `Task` holding its id and a reference to the shared mutex.
 
 ```cpp
 class Task {
@@ -590,7 +603,10 @@ Which body is the lock inside `Task::run`?
 - [x] `std::lock_guard<std::mutex> guard(mutex);`
 - [ ] `std::thread guard(mutex);`
 
-`std::lock_guard<std::mutex> guard(mutex);` locks the mutex when `guard` is created and unlocks it automatically when `guard` goes out of scope, even on return. That makes it the RAII replacement for `synchronized`. Calling `mutex.lock()` with no unlock would leave the mutex locked forever.
+- `std::lock_guard<std::mutex> guard(mutex);` locks when `guard` is created.
+- It unlocks automatically when `guard` leaves scope, even on return.
+- That makes it the RAII replacement for `synchronized`.
+- `mutex.lock()` with no unlock leaves the mutex locked forever.
 :::
 
 :::check id=ps10-lock-guard-q2
@@ -664,7 +680,9 @@ System.out.println(e.get());
 - [ ] 2
 - [ ] It does not compile
 
-`e.next()` builds a new `Even` holding 2, and the line throws it away. `e` still refers to the old object, which holds 0. The fix is `e = e.next();`, the same mistake as calling `s.replaceAll(...)` on a `String` and ignoring the result.
+- `e.next()` builds a new `Even` holding 2, and the line throws it away.
+- `e` still refers to the old object, holding 0.
+- Fix: `e = e.next();`. Same mistake as ignoring the result of `s.replaceAll(...)` on a `String`.
 :::
 
 :::check id=prac-sync-immutable-q3
@@ -705,7 +723,11 @@ class Point {
 ```
 
 :::check id=prac-sync-protocols-q1
-T1 calls `p.up()` while T2 calls `p.right()`: {{=both run at the same time|T2 waits for T1|they deadlock}}. T1 calls `p.up()` while T2 calls `p.getY()`: {{=T2 waits for T1|both run at the same time|they deadlock}}. With protocol A, a single lock on `this`, T1's `up()` and T2's `right()` would {{=run one after the other|still run at the same time|deadlock}}.
+T1 calls `p.up()` while T2 calls `p.right()`: {{=both run at the same time|T2 waits for T1|they deadlock}}.
+
+T1 calls `p.up()` while T2 calls `p.getY()`: {{=T2 waits for T1|both run at the same time|they deadlock}}.
+
+With protocol A, a single lock on `this`, T1's `up()` and T2's `right()` would {{=run one after the other|still run at the same time|deadlock}}.
 
 - **Different groups, different locks:** `up` holds `lockY` and `right` holds `lockX`, so neither waits.
 - **Same group, same lock:** `up` and `getY` both need `lockY`, so one waits for the other.
@@ -724,9 +746,13 @@ Which changes break the protocol?
 :::
 
 :::check id=prac-sync-protocols-q3
-An operation moves an item from list `l1` to list `l2`. It needs protocol {{=C|A|B}}: {{=one lock object that stands for both lists, used by every access to either|a separate lock for each list, taken one after the other|no lock, because each list is thread-safe}}.
+An operation moves an item from list `l1` to list `l2`.
 
-The move must look like one step: nobody may see the item in neither list, or in both. So one lock covers both lists, and every access to `l1` or `l2` takes that same lock.
+It needs protocol {{=C|A|B}}: {{=one lock object that stands for both lists, used by every access to either|a separate lock for each list, taken one after the other|no lock, because each list is thread-safe}}.
+
+- The move must look like one step: the item is never in neither list, or in both.
+- So one lock covers both lists.
+- Every access to `l1` or `l2` takes that same lock.
 :::
 :::
 
@@ -800,7 +826,9 @@ Which outcomes are possible when both threads update a plain `int` by storing th
 - [x] The case in which only one update is stored
 - [ ] No result, because a plain `int` forbids concurrent reads
 
-The result may be the same as a serial run, with both updates applied. But both threads can also read the same value and both write that value plus one, so one update disappears. Those are the only two possibilities.
+- Possible: same as a serial run, both updates applied.
+- Also possible: both threads read the same value and both write it plus one, so one update is lost.
+- No other outcomes.
 :::
 
 :::check id=exam-20b-q2-q2
@@ -814,7 +842,9 @@ do {
 } while (!n.compareAndSet(observed, {{=observed + 1|observed|1}}));
 ```
 
-The loop reads the current value with `get`, then tries `compareAndSet(observed, observed + 1)`. If another thread changed the value in between, the compare-and-swap fails, and the thread reads again and retries. `incrementAndGet` is this same loop, built into the library.
+- The loop reads the value with `get`, then tries `compareAndSet(observed, observed + 1)`.
+- If another thread changed it in between, the CAS fails. The thread reads again and retries.
+- `incrementAndGet` is this same loop, built into the library.
 :::
 
 :::check id=exam-20b-q2-q3
@@ -866,13 +896,18 @@ Which of these run under the one lock?
 - [x] `contains`
 - [x] `clone`
 
-`add`, `contains`, and `clone` all run under the set's single lock, and so does creating an iterator. A snapshot iterator copies the elements while holding the lock, then serves its later `next` calls from that private copy, with no lock.
+- `add`, `contains`, `clone`, and creating an iterator all run under the set's single lock.
+- A snapshot iterator copies the elements while holding the lock.
+- Later `next` calls are served from that private copy, with no lock.
 :::
 
 :::check id=exam-24c-q2-q2
 `add` increments {{=modCount|the iterator cursor|the list capacity}}. The iterator copies that value when it is created and throws {{=ConcurrentModificationException|NullPointerException|the copied nodes}} if the value changes before {{=next|clone|add}}.
 
-This is a fail-fast iterator. `modCount` is a version number: if it changes after the iterator was created, the iterator knows the list was modified under it, and throws `ConcurrentModificationException` instead of returning wrong results.
+- This is a fail-fast iterator.
+- `modCount` is a version number.
+- If it changes after the iterator was created, the list was modified underneath.
+- The iterator then throws `ConcurrentModificationException` instead of returning wrong results.
 :::
 
 :::check id=exam-24c-q2-q3
@@ -883,7 +918,9 @@ Which description of `clone` is right?
 - [x] `clone` holds the lock, and the set it returns has its own nodes and its own lock
 - [ ] `clone` may publish a node the copy has not finished writing
 
-`clone` must hold the lock while it walks, or it could copy a half-modified list. It allocates a new list with the same elements, and gives the copy its own nodes and its own lock, so the copy shares nothing with the original. The copy is returned only after it is complete.
+- `clone` must hold the lock while it walks, or it could copy a half-modified list.
+- It allocates a new list with the same elements, its own nodes, and its own lock: nothing shared.
+- The copy is returned only once complete.
 :::
 
 :::

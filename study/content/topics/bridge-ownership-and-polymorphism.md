@@ -225,7 +225,11 @@ Which move constructor is correct for `Frame`?
 :::
 
 :::check id=br3-copy-a-frame-q3
-`Frame` now has the destructor, the `clone` copy constructor, and the move constructor. `{ Frame a(new Circle(2)); Frame b = a; Frame c = std::move(a); }` runs. How many `Circle` objects are created, and how many are destroyed, by the closing brace?
+`Frame` now has the destructor, the `clone` copy constructor, and the move constructor.
+
+This runs: `{ Frame a(new Circle(2)); Frame b = a; Frame c = std::move(a); }`
+
+By the closing brace, how many `Circle` objects are created, and how many are destroyed?
 
 - [ ] One created, one destroyed.
 - [x] Two created, two destroyed.

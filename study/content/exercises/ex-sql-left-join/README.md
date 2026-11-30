@@ -5,7 +5,9 @@ order: 2
 lang: python
 ---
 
-An inner join keeps only the rows that found a partner. A **left join** keeps every row of the left table, and fills the partner's columns with `NULL` where nothing matched. That makes it the tool for "who has none?" and for counts that include zero.
+- An inner join keeps only rows that found a partner.
+- A **left join** keeps every row of the left table, with `NULL` in the partner's columns where nothing matched.
+- Use it for "who has none?" and for counts that include zero.
 
 **The tables**
 

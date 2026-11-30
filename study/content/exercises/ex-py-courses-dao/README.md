@@ -5,7 +5,10 @@ order: 3
 lang: python
 ---
 
-Application code should not be full of SQL. A **DTO** is a plain object shaped like one row, and a **DAO** is the one object that talks SQL for a table. Finish `Course` and `CoursesDao`.
+- Application code shouldn't be full of SQL.
+- **DTO:** a plain object shaped like one row.
+- **DAO:** the one object that talks SQL for a table.
+- **Task:** finish `Course` and `CoursesDao`.
 
 **The table**
 

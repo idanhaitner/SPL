@@ -5,7 +5,9 @@ order: 5
 lang: python
 ---
 
-If you build a query by gluing a string into the SQL text, the string can change the meaning of the query. That is **SQL injection**. Finish `find_students_named`, which must stay safe whatever name it is given.
+- Gluing a string into the SQL text lets the string change the query's meaning.
+- That is **SQL injection**.
+- **Task:** finish `find_students_named` so it stays safe for any name.
 
 **The tables**
 

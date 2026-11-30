@@ -624,7 +624,8 @@ Where does each object live, and which release matches it?
 
 `one` is a pointer on the {{=stack|heap|code region}}. The `int` from `new int(2)` lives on the {{=heap|stack|frame of demo}} and is released with {{=delete|delete[]|no delete}}.
 
-`local` is an ordinary `int` in `demo`'s stack frame, so it disappears automatically on return and must not be deleted. `one` is a local pointer on the stack, but the `int` it points at is a heap block, which must be released with `delete one`.
+- `local`: a plain `int` in `demo`'s frame. Gone on return. Never delete it.
+- `one`: a local pointer on the stack. The `int` it points at is on the heap: `delete one`.
 :::
 
 :::check id=ps2-stack-vs-heap-q2
@@ -632,7 +633,8 @@ Where does each object live, and which release matches it?
 
 `s` is a pointer on the {{=stack|heap|code region}}. The `string` object lives on the {{=heap|stack|frame of demo}} and is released with {{=delete|delete[]|no delete}}.
 
-`many` is a local pointer on the stack, and the array of ten integers is a heap block, which must be released with `delete[] many` because it is an array. `s` is also a local pointer on the stack, and the `string` object is a single heap object, so it is released with `delete s`.
+- `many`: local pointer on the stack. The ten-int array is on the heap: `delete[] many`, because it's an array.
+- `s`: local pointer on the stack. The `string` is a single heap object: `delete s`.
 :::
 
 :::check id=ps2-stack-vs-heap-q3
@@ -716,7 +718,10 @@ Match each name to its region while `note` is running.
 
 The `int` from `new` lives on the {{=heap|stack|code region}}.
 
-Global and static variables live in static data for the whole process. `ready` and `calls` have an initial value, so they are in initialized data, while `scratch` has none, so it is in BSS. Ordinary locals live in the current frame, and `new` creates a block on the heap.
+- Globals and statics: static data, for the whole process.
+- `ready` and `calls` have an initial value: initialized data.
+- `scratch` has none: BSS.
+- Ordinary locals: the current frame. `new`: a block on the heap.
 :::
 
 :::check id=mm-regions-quiz-q2

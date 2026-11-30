@@ -237,7 +237,10 @@ Everything reachable from a serializable object must itself be serializable, or 
 :::
 
 :::problem id=br6-two-clients-one-counter title="Two clients, one counter" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
-The server is a reactor with an actor thread pool, and it holds one `Counter`, starting at 0. Clients A and B each send one `Add(1)` at the same moment. A worker runs a command by calling `execute` with the server's `Counter`, and sends back what it returns.
+- The server: a reactor with an actor thread pool.
+- It holds one `Counter`, starting at 0.
+- Clients A and B each send one `Add(1)` at the same moment.
+- A worker calls `execute` with the server's `Counter` and sends back the result.
 
 ```java
 public interface Command<T> extends Serializable {
@@ -279,7 +282,9 @@ Possible: {{=1 or 2|only 2|0, 1, or 2}}.
 
 Correct, by the definition of a correct concurrent run: {{=only 2|1 or 2|only 1}}.
 
-`count = count + n` is a read, an add, and a write. Both workers can read 0 and both write 1. Every serial order of the two commands ends at 2, so 1 is not a correct result.
+- `count = count + n` is three steps: read, add, write.
+- Both workers can read 0, and both write 1.
+- Every serial order ends at 2, so 1 is not a correct result.
 :::
 
 :::check id=br6-two-clients-one-counter-q3
