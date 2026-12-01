@@ -5,6 +5,7 @@ blurb: "Moving from temporaries, the rule of five, smart pointers, and the rule 
 sources:
   - "materials/lectures/Chapter 5 - Rule of Five and Zero.pptx"
   - "materials/sessions/SPL_PS4.pptx"
+  - "materials/sessions/spl_ps4_dolav.pptx"
   - "materials/exams/16-b.pdf"
   - "materials/exams/16-b-solution.pdf"
   - "materials/exams/20-b.pdf"
@@ -347,6 +348,21 @@ The two kinds answer the ownership question differently.
 
 - **`unique_ptr`: one key to the room.** Only one pointer owns the object, so there is never a doubt about who deletes it. You cannot copy the key, but you can hand it over. That hand-over is a move: `auto p2 = std::move(p1);` leaves `p1` null and `p2` the owner. This is the move constructor you just wrote, applied to a pointer.
 - **`shared_ptr`: many keys, and the last one out locks up.** Every copy adds one to the count you built above, and the object is deleted when the count reaches 0.
+- **`weak_ptr`: a window, not a key.** It is made from a `shared_ptr`, but does not add to the count, so it does not keep the object alive. To use the object, call `lock()`: it returns a `shared_ptr` that owns the object for as long as you hold it, or an empty one if the object is already gone.
+- **`reset()`** lets go of the managed object early. A `unique_ptr` deletes it at once, and a `shared_ptr` lowers the count.
+
+```cpp
+std::weak_ptr<int> w;
+{
+    auto s = std::make_shared<int>(7);   // count 1
+    w = s;                               // still count 1
+    if (auto p = w.lock())               // count 2 while p lives
+        std::cout << *p;                 // 7
+}                                        // s gone, count 0, the int is deleted
+std::cout << (w.lock() == nullptr);      // 1: the object no longer exists
+```
+
+**`auto`** in a declaration tells the compiler to work out the type from the initializer, as in `auto s` above. It saves writing long types such as `std::shared_ptr<int>`, and avoids accidental conversions. Plain `auto` makes a copy. Write `auto&`, `const auto&`, or `auto*` to force a reference, a const reference, or a pointer.
 
 Declaring some members stops the compiler from generating others.
 

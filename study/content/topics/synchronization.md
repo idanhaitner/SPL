@@ -6,6 +6,8 @@ sources:
   - "materials/notes/lecture-notes.docx.pdf"
   - "materials/lectures/Chapter 8 - Concurrency.pptx"
   - "materials/sessions/PS6-2026-1.pptx"
+  - "materials/sessions/spl_ps6_dolav.pptx"
+  - "materials/sessions/spl_ps7_dolav.pptx"
   - "materials/sessions/SPL_PS8.pptx"
   - "materials/sessions/SPL_PS10.pptx"
   - "materials/exams/15-a.pdf"
@@ -47,6 +49,9 @@ It turns out that assignment is not essential to programming. Every algorithm ca
 - **A command does not change the object.** It returns a new object with the new value.
 - **The class is `final`,** so no subclass can add a field that changes.
 - **A getter never exposes a field that could be changed,** so object fields must be immutable too.
+- **`this` does not escape during construction:** the constructor does not hand `this` to another thread or object, which could see the fields before they are set.
+- **`final` is like C++'s `const` only for the field itself:** a `final` field always refers to the same object, but that object can still change if it is mutable.
+- **A field that refers to a mutable object** is allowed only if it is private, never returned or exposed to a caller, the only reference to that object, and the object is not changed after construction.
 
 ```java
 final class Even {
@@ -209,6 +214,28 @@ volatile Even e;    // a field: every access goes to RAM
 - **`volatile`** guarantees visibility for a variable, and limits how the compiler and processor may reorder instructions around it.
 - **Visibility** means that once one thread writes the variable, a later read by another thread sees the new value, rather than an old copy kept in a register or cache.
 - **`volatile` does not make `count++` atomic.** For that, the read, the change, and the write must happen as one action: inside one `synchronized` block, or as one compare-and-swap.
+
+**A flag that publishes data.** One thread prepares `data` and then raises `ready`. Another thread prints `data` once it sees `ready`.
+
+```java
+static int data = 0;
+static boolean ready = false;
+
+// thread A                 // thread B
+data = 42;                  if (ready)
+ready = true;                   System.out.println(data);
+```
+
+Without `volatile`, three outcomes are possible:
+
+- **42 is printed:** B runs after A, and sees both writes.
+- **Nothing is printed:** B runs before A, or B keeps reading an old cached `ready`.
+- **0 is printed:** the compiler or processor reordered A's two lines, so B saw `ready` before `data`.
+
+Declaring `static volatile boolean ready` removes the third outcome.
+
+- **The rule:** a write to a `volatile` variable **happens-before** every later read of that variable. Everything thread A wrote before `ready = true` is visible to a thread that reads `ready` as `true`.
+- **So 0 cannot be printed.** 42 or nothing still can, because `volatile` does not decide which thread runs first.
 
 :::check id=chk-volatile
 Two threads execute `count++` on a field declared `volatile int`. Is the increment atomic?
@@ -462,6 +489,52 @@ The practical session translates the Java lock and thread into C++.
 - **A common mistake:** if a `std::thread` object is destroyed while it is still joinable, meaning neither `join` nor `detach` was called, the program calls `std::terminate`.
 
 ## Practice
+
+:::problem id=dolav-ps7-ready-flag title="A ready flag" source="materials/sessions/spl_ps7_dolav.pptx" kind=exercise solution_origin=derived
+- Thread A runs the left column once. Thread B runs the right column once.
+- Both start at the same time, and no lock is used.
+
+```java
+static int data = 0;
+static boolean ready = false;
+
+// thread A                 // thread B
+data = 42;                  if (ready)
+ready = true;                   System.out.println(data);
+```
+
+:::check id=dolav-ps7-ready-flag-q1
+As written, which outcomes are possible?
+
+- [x] 42 is printed
+- [x] Nothing is printed
+- [x] 0 is printed
+
+- **42:** B runs after A and sees both writes.
+- **Nothing:** B runs first, or B keeps reading an old cached `ready`.
+- **0:** A's two lines may be reordered, so B sees `ready` as `true` before it sees `data`.
+:::
+
+:::check id=dolav-ps7-ready-flag-q2
+Now `ready` is declared `static volatile boolean`. Which outcomes are still possible?
+
+- [x] 42 is printed
+- [x] Nothing is printed
+- [ ] 0 is printed
+
+- **The write to `ready` happens-before every later read of it,** so a thread that reads `true` also sees `data = 42`.
+- **Nothing is still possible:** `volatile` gives visibility and order, not a choice of which thread runs first.
+:::
+
+:::check id=dolav-ps7-ready-flag-q3
+Would `volatile` alone make two threads' `count++` on a shared field safe?
+
+- [ ] Yes, because every read and write goes to memory
+- [x] No, because the read, the add, and the write can still interleave
+
+- **`volatile` gives visibility, not mutual exclusion.** Use `synchronized` or an `AtomicInteger` for a read-modify-write.
+:::
+:::
 
 :::problem id=ps6-average-safe title="A parallel average" source="materials/sessions/PS6-2026-1.pptx" kind=exercise solution_origin=derived
 Each worker sums its own slice of an array and adds the result into a shared `total`. The main thread then waits for every worker with `join`, and divides by the array's length.

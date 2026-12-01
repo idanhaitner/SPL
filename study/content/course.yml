@@ -67,6 +67,8 @@ changelog:
     note: "Coding exercises now run in Java and Python as well as C++: ten Java exercises across design by contract, concurrency, synchronization, waiting, serialization, and the reactor, and five Python and SQL exercises in the persistence chapter."
   - date: 2026-11-10
     note: "Review bridges sit between chapters: a guided session of short reminders, questions, and a coding exercise that use the last two or three chapters together. The first one follows the pointers chapter."
+  - date: 2026-12-01
+    note: "Dolav's session decks PS4-PS7: a Java tools section in the threads chapter (generics, default methods, lambdas, the Class object) and executors, namespaces, weak_ptr and auto, the rules of an immutable class, a volatile ready flag with happens-before, suppressed exceptions, guarded methods, and producers-consumers with BlockingQueue, plus four new practice problems."
 
 sources:
   - path: "materials/lectures/Chapter 1 - The Memory Model.pptx"
@@ -204,6 +206,31 @@ sources:
     status: incorporated
     note: "DTO, DAO, repository, and a generic row mapper."
     problems: [ps13-dto-dao, ps13-orm-find]
+  - path: "materials/sessions/spl_ps4_dolav.pptx"
+    type: exercise
+    status: incorporated
+    note: "Dolav's PS4: value categories, move semantics, the rule of five, auto, unique, shared, and weak pointers, and namespaces."
+    problems: [ps4-copy-count, ps4-unique-vs-shared]
+  - path: "materials/sessions/spl_ps5_dolav (1).pptx"
+    type: exercise
+    status: incorporated
+    note: "Dolav's PS5: generics, default and generic methods, Comparator, anonymous classes and lambdas, the Class object, exceptions, try-with-resources, suppressed exceptions, and design by contract."
+    problems: [dolav-ps5-lambda-capture, ps5-checked-exception, ps5-stack-contract]
+  - path: "materials/sessions/spl_ps6_dolav.pptx"
+    type: exercise
+    status: incorporated
+    note: "Dolav's PS6: threads, executors, the counter race, thread confinement, the rules of an immutable class, and callbacks that capture variables."
+    problems: [dolav-ps6-executor, ps6-counter-race]
+  - path: "materials/sessions/raceConditionPS6animated.pptx"
+    type: exercise
+    status: incorporated
+    note: "An animation of two threads, five increments each, ending below five."
+    problems: [dolav-ps6-five-increments]
+  - path: "materials/sessions/spl_ps7_dolav.pptx"
+    type: exercise
+    status: incorporated
+    note: "Dolav's PS7: synchronized, volatile and happens-before with a ready flag, atomics and compareAndSet, guarded methods, blocking queues and producers-consumers, and deadlock, starvation, and livelock."
+    problems: [dolav-ps7-ready-flag, ps7-wait-vs-spin, ps7-liveness-names]
   - path: "materials/exams/15-a.pdf"
     type: exam
     status: incorporated

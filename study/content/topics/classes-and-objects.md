@@ -6,6 +6,7 @@ sources:
   - "materials/notes/lecture-notes.docx.pdf"
   - "materials/lectures/Chapter 3 - Classes and Objects.pptx"
   - "materials/sessions/SPL_PS3.pptx"
+  - "materials/sessions/spl_ps4_dolav.pptx"
 ---
 
 Programming languages let you define information with a given structure, an object that holds fields and methods. This chapter follows an object through its life in memory.
@@ -51,6 +52,25 @@ struct Point {
 - **The mistake:** forgetting the semicolon after a `class` or `struct` definition is one of the most common compile errors.
 - **Why the error message is confusing:** the grammar allows objects to be declared right after the closing brace, so the compiler keeps reading into the next line and reports the error there, not where the semicolon is missing.
 :::
+
+### Namespaces
+
+A **namespace** (מרחב שמות) is a named scope for classes, functions, and variables, the job a package does in Java.
+
+- **It groups related code,** and **it prevents name clashes:** two libraries may each define a `Queue` if they put it in different namespaces.
+- **Declare one** with the keyword `namespace`, and **reach into it** with the scope operator `::`.
+- **`using`** brings one name into the current scope. **`using namespace`** brings all of them, which is fine in a `.cpp` file but should be kept out of headers, where it leaks into every file that includes them.
+
+```cpp
+namespace bank {
+    class Account { /* ... */ };
+}
+
+bank::Account a;            // full name
+using bank::Account;        // from here on, Account alone is enough
+Account b;
+std::string s;              // the standard library lives in namespace std
+```
 
 ## The structure of an object in memory
 

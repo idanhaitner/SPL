@@ -6,6 +6,8 @@ sources:
   - "materials/notes/lecture-notes.docx.pdf"
   - "materials/lectures/Chapter 8 - Concurrency.pptx"
   - "materials/sessions/PS6-2026-1.pptx"
+  - "materials/sessions/spl_ps5_dolav (1).pptx"
+  - "materials/sessions/spl_ps6_dolav.pptx"
   - "materials/exams/20-a.pdf"
   - "materials/exams/20-a-solution.pdf"
 ---
@@ -14,7 +16,8 @@ In this course, **concurrency** (מקביליות) means several tasks running a
 
 - **Why concurrency:** three ways to run the tasks of one program, and why threads in one process are usually the best.
 - **Threads:** what a thread is made of, and how the run-time environment switches between threads.
-- **Threads in Java:** defining a task, running it on a new thread, and the other operations of the `Thread` class.
+- **The Java you need from here on:** generics, default methods, anonymous classes and lambdas, and the `Class` object.
+- **Threads in Java:** defining a task, running it on a new thread, the other operations of the `Thread` class, and executors.
 
 The next chapters ask what can go wrong when threads share data ([Safety and correctness](topic:design-by-contract)), how to prevent it ([Synchronization](topic:synchronization)), and how threads wait for each other ([Waiting and liveness](topic:waiting-and-liveness)).
 
@@ -81,6 +84,117 @@ There are two scheduling modes.
 - **Preemptive scheduling:** the decision to move from one thread to another lies with the run-time environment, according to its scheduling policy. After every atomic operation, the run may move to another thread or process.
 - **Non-preemptive scheduling:** the move to another process or thread happens only on the program's initiative, through a call to the system asking to move to another process or thread.
 
+## The Java you need from here on
+
+From this chapter on, the examples are in Java. A few language tools come up again and again, so here they are in one place.
+
+### Generics
+
+A **generic class** (מחלקה גנרית) takes a type as a parameter, written in angle brackets.
+
+- **Without generics** you either write `IntStack`, `CowStack`, and so on, all with the same code, or one stack of `Object`.
+- **A stack of `Object`** happily holds an `Integer` and a `Cow` at the same time. That is usually not what you want, and every `pop` needs a cast that fails only at run time.
+- **With generics** the compiler checks the type: a `Stack<Cow>` accepts only cows, and its `pop` returns a `Cow` with no cast.
+
+```java
+interface Stack<T> {
+    void push(T obj);
+    T pop();
+    int size();
+    default boolean isEmpty() { return size() == 0; }
+}
+
+Stack<Integer> numbers;   // holds only Integer
+Stack<Cow> herd;          // holds only Cow
+```
+
+**Prefer Java's collections** (`List`, `Map`, `Set`, and their classes such as `ArrayList` and `HashMap`) to plain arrays. They are all generic.
+
+### Default methods
+
+- **A default method** is implemented inside the interface itself, marked with the keyword `default`.
+- **Use one** when a single implementation suits almost every class that implements the interface. `isEmpty` above needs only `size`, so every stack gets it for free.
+- **A class may still override it** when it has a better way.
+
+### Generic methods and Comparator
+
+A single method can take a type parameter too. It is written before the return type.
+
+```java
+interface Comparator<T> {
+    int compare(T o1, T o2);   // > 0 if o1 > o2, < 0 if o1 < o2, 0 if equal
+}
+
+static <T> T max(T[] arr, Comparator<T> comp) {
+    T best = arr[0];
+    for (T x : arr)
+        if (comp.compare(x, best) > 0) best = x;
+    return best;
+}
+```
+
+- **`max` works for an array of any type,** as long as the caller passes a `Comparator` that says how to compare two elements.
+
+### Anonymous classes and lambdas
+
+To find the heaviest cow with `max`, you need an object that implements `Comparator<Cow>`.
+
+```java
+class Cow {
+    private final int weight;
+    Cow(int weight) { this.weight = weight; }
+    int getWeight() { return weight; }
+}
+```
+
+Writing a named class that is used once is noisy. An **anonymous class** declares the class and creates its one object in the same expression:
+
+```java
+Cow heaviest = max(cows, new Comparator<Cow>() {
+    public int compare(Cow a, Cow b) { return a.getWeight() - b.getWeight(); }
+});
+```
+
+A **lambda expression** (ביטוי למבדא) says the same thing more briefly. You may use one only when the interface has a **single non-default method**, as `Comparator` and `Runnable` do.
+
+```java
+Cow heaviest = max(cows, (a, b) -> a.getWeight() - b.getWeight());
+```
+
+- **The full form** is `(args) -> { body }`.
+- **Parameter types may be left out.** The compiler takes them from the interface.
+- **One parameter** needs no parentheses: `x -> x * 2`. Two or more do.
+- **A body that is one expression** needs no braces and no `return`: `(args) -> { return ans; }` becomes `(args) -> ans`.
+
+**Capturing variables.** A lambda or anonymous class is often passed as a **callback** (פונקציית קריאה חוזרת): a function handed to other code, which calls it later. Java has no function pointers, so the callback is an object that implements an interface.
+
+- **Fields of the enclosing class:** the lambda or anonymous class may use them freely.
+- **Local variables of the enclosing method:** only if they are `final` or **effectively final**, meaning never assigned again after they get their value.
+- **Shadowing:** a variable declared inside an anonymous class hides any variable with the same name outside it.
+
+```java
+int limit = 10;
+Runnable r = () -> System.out.println(limit);   // OK while limit never changes
+limit = 11;                                     // now the lambda above does not compile
+```
+
+- **Why the rule:** the lambda keeps its own copy of `limit`. It may run later, on another thread, after the method has returned and its frame is gone. If `limit` can never change, nobody can tell the copy from the original.
+
+### The Class object
+
+- **Every class the JVM loads** has one object of the type `Class` that describes it.
+- **Get it from the class name** with `Cow.class`, or **from an object** with `o.getClass()`, which gives the object's dynamic type.
+- **`getName()`** returns the name of the class.
+- **`A.class.isAssignableFrom(B.class)`** is true when `B` is `A`, or a subclass of `A`, or implements `A`.
+- **Reflection** (רפלקציה) is the use of these objects to look at classes while the program runs.
+
+```java
+Object o = new Cow(500);
+System.out.println(o.getClass().getName());                    // Cow
+System.out.println(Object.class.isAssignableFrom(Cow.class));  // true
+System.out.println(Cow.class.isAssignableFrom(Object.class));  // false
+```
+
 ## Threads in Java
 
 When a program runs, the run-time environment runs one thread, whose task is the `main` method. While the program runs, it can run more tasks at the same time, on more threads. To run a task concurrently on a thread inside the process, you need:
@@ -125,6 +239,8 @@ class Test {
 }
 
 ```
+
+`Runnable` has a single method, so a lambda can define a task with no named class: `Runnable taskHello = () -> System.out.print("Hello");`.
 
 ### 2. Running the task on a thread
 
@@ -214,6 +330,21 @@ threadHello.join();
 - **Even if there is a processor for each thread,** some operations can be done by only one processor at a time, such as reading or writing memory.
 
 So concurrency means that the tasks do not run one after another, but **between any two atomic operations, the run may move from one thread to another**.
+
+### Executors
+
+Creating a `Thread` for every task is costly, and it leaves you in charge of every thread. An **executor** is a service that owns a set of threads and runs the tasks you hand it.
+
+```java
+ExecutorService pool = Executors.newFixedThreadPool(2);
+pool.execute(taskHello);
+pool.execute(taskGoodbye);
+pool.shutdown();   // run what was submitted, then accept no new tasks
+```
+
+- **You define the tasks, the executor picks the thread.** A task waits in the executor's queue until one of its threads is free.
+- **Different executors follow different policies:** a fixed number of threads, a single thread, or threads created as needed.
+- **Later:** [The reactor](topic:reactor) hands each client's work to a fixed pool like this one.
 
 ## When to design a program with threads
 
@@ -514,6 +645,101 @@ Switching between threads of one process swaps only {{=the program counter, the 
 The heap stays where it is, because {{=all the threads share it|each thread has its own copy|threads do not use the heap}}.
 
 That is why a thread switch is easy compared with the heavy switch from one process to another, which saves and restores much more.
+:::
+:::
+
+:::problem id=dolav-ps5-lambda-capture title="A comparator as a lambda" source="materials/sessions/spl_ps5_dolav (1).pptx" kind=exercise solution_origin=derived
+- `max` returns the largest element of an array, using a `Comparator` the caller passes in.
+- `Cow` keeps its weight in a `final` field.
+
+```java
+interface Comparator<T> {
+    int compare(T o1, T o2);   // > 0 if o1 > o2, < 0 if o1 < o2, 0 if equal
+}
+
+class Cow {
+    private final int weight;
+    Cow(int weight) { this.weight = weight; }
+    int getWeight() { return weight; }
+}
+
+static <T> T max(T[] arr, Comparator<T> comp) {
+    T best = arr[0];
+    for (T x : arr)
+        if (comp.compare(x, best) > 0) best = x;
+    return best;
+}
+```
+
+:::check id=dolav-ps5-lambda-capture-q1
+Which calls find the heaviest cow in `Cow[] cows`?
+
+- [x] `max(cows, (a, b) -> a.getWeight() - b.getWeight())`
+- [x] `max(cows, new Comparator<Cow>() { public int compare(Cow a, Cow b) { return a.getWeight() - b.getWeight(); } })`
+- [ ] `max(cows, (a, b) -> b.getWeight() - a.getWeight())`
+- [ ] `max(cows, a -> a.getWeight())`
+
+- **The lambda and the anonymous class** are the same comparator, written two ways. Both return a positive number when `a` is heavier.
+- **`b - a`** reverses the order, so `max` returns the lightest cow.
+- **`a -> a.getWeight()`** takes one parameter, but `compare` takes two, so it does not compile.
+:::
+
+:::check id=dolav-ps5-lambda-capture-q2
+A lambda may replace an anonymous class only when the interface has {{=exactly one non-default method|at least one default method|no methods at all}}. The type parameter `<T>` of `max` is written {{=before the return type|after the method name|inside the parameter list}}.
+
+- `Comparator` has the single method `compare`, so a lambda fits it.
+- A generic method lists its type parameters before the return type: `static <T> T max(...)`.
+:::
+
+:::check id=dolav-ps5-lambda-capture-q3
+This code is inside a method. Which line fails to compile?
+
+```java
+int minWeight = 300;                                        // line 1
+Comparator<Cow> c = (a, b) -> {                             // line 2
+    if (a.getWeight() < minWeight) return -1;               // line 3
+    return a.getWeight() - b.getWeight();
+};
+minWeight = 400;                                            // line 4
+```
+
+- [ ] Line 1, because a local `int` must be `final`
+- [x] Line 3, because the lambda uses `minWeight`, which is assigned again on line 4
+- [ ] Line 4, because a variable cannot change after a lambda exists
+- [ ] None of them
+
+- **A lambda may read a local variable only if it is effectively final,** meaning it is never assigned after it gets its value.
+- **Line 4 assigns `minWeight` again,** so it is not effectively final, and the compiler reports the error where the lambda uses it, on line 3.
+- **Removing line 4** makes the code compile.
+:::
+:::
+
+:::problem id=dolav-ps6-executor title="Two tasks on a pool" source="materials/sessions/spl_ps6_dolav.pptx" kind=exercise solution_origin=derived
+- `main` hands two tasks to an executor with two threads.
+
+```java
+ExecutorService pool = Executors.newFixedThreadPool(2);
+pool.execute(() -> System.out.print("Hello "));
+pool.execute(() -> System.out.print("Goodbye "));
+pool.shutdown();
+```
+
+:::check id=dolav-ps6-executor-q1
+Which outputs are possible?
+
+- [x] `Hello Goodbye `
+- [x] `Goodbye Hello `
+- [ ] Only `Hello Goodbye `, because `Hello` was submitted first
+
+- **Each task runs on one of the pool's two threads,** so the two may run at the same time, in either order.
+- **The order of `execute` calls** decides only the order in which the tasks enter the queue, not which one prints first.
+:::
+
+:::check id=dolav-ps6-executor-q2
+Compared with `new Thread(task).start()` for each task, the executor {{=reuses its own threads for many tasks|creates a new process for every task|runs the tasks one after another on main}}. After `shutdown`, it {{=finishes the submitted tasks and accepts no new ones|stops every task at once|deletes the tasks that have not run}}.
+
+- **An executor owns its threads,** and a free thread takes the next task from the queue.
+- **`shutdown`** is gentle: what was already submitted still runs.
 :::
 :::
 

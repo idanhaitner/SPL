@@ -7,6 +7,8 @@ sources:
   - "materials/lectures/Chapter 8 - Concurrency.pptx"
   - "materials/lectures/Chapter 9 - Design by Contract.pptx"
   - "materials/sessions/PS6-2026-1.pptx"
+  - "materials/sessions/spl_ps6_dolav.pptx"
+  - "materials/sessions/raceConditionPS6animated.pptx"
   - "materials/sessions/SPL_PS5.pptx"
   - "materials/exams/16-a.pdf"
   - "materials/exams/16-a-solution.pdf"
@@ -516,6 +518,37 @@ Which change would fix the lost update?
 - **How to make the steps run as one** is the subject of [Synchronization](topic:synchronization).
 :::
 
+:::
+
+:::problem id=dolav-ps6-five-increments title="Five increments each, fewer than five" source="materials/sessions/raceConditionPS6animated.pptx" kind=exercise solution_origin=derived
+- Two threads, T1 and T2, share the field `count`, which starts at 0.
+- Each thread runs the loop below once.
+- Each `count++` is three steps: read `count` into the thread's own register `r`, add 1 to `r`, write `r` back to `count`.
+
+```java
+for (int i = 0; i < 5; i++)
+    count++;    // r = count;  r = r + 1;  count = r;
+```
+
+:::check id=dolav-ps6-five-increments-q1
+With no interleaving inside a `count++`, `count` ends at {{=10|5|2}}. When the steps do interleave, it can end {{=even below 5|only at 10|only between 5 and 10}}.
+
+- **Below 5 is possible.** A thread can hold an old value in its register for a long time, then write it back over many increments of the other thread.
+- **This is the small version** of the class demo where two threads each added a million and the total came out well under a million.
+:::
+
+:::check id=dolav-ps6-five-increments-q2
+Which schedule leaves `count` at 2, the smallest possible result?
+
+- [x] T1 reads 0. T2 runs four full increments (`count` = 4). T1 writes 1. T2 reads 1. T1 runs its last four increments (`count` = 5). T2 writes 2.
+- [ ] T1 runs all five increments, then T2 runs all five.
+- [ ] T1 and T2 alternate whole increments, one each.
+
+- **T1's first write** throws away T2's first four increments: `count` drops from 4 to 1.
+- **T2's last read** saw 1, so its final write of 2 throws away T1's last four.
+- **Whole increments in any order** never lose anything, so they give 10.
+- **Why not 1 or 0:** every write puts at least 1 in `count`. The last write is some thread's fifth, and that thread read after its own earlier writes, so it read at least 1 and writes at least 2.
+:::
 :::
 
 :::problem id=ps5-stack-contract title="The contract for Stack" source="materials/sessions/SPL_PS5.pptx" kind=exercise solution_origin=source

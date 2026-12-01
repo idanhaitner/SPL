@@ -8,6 +8,8 @@ sources:
   - "materials/lectures/Chapter 8 - Concurrency.pptx"
   - "materials/sessions/SPL_PS5.pptx"
   - "materials/sessions/SPL_PS7.pptx"
+  - "materials/sessions/spl_ps5_dolav (1).pptx"
+  - "materials/sessions/spl_ps7_dolav.pptx"
   - "materials/sessions/SPL_PS8.pptx"
   - "materials/exams/16-b.pdf"
   - "materials/exams/16-b-solution.pdf"
@@ -48,6 +50,16 @@ When something goes wrong at run time, a Java method throws an exception. The co
 
 - **`finally`:** this block runs whenever control leaves the `try` block, whether the block finished normally or an exception was thrown.
 - **`try-with-resources`:** this form closes every resource that implements `AutoCloseable`, on every exit from the block, so you do not have to write the `finally` yourself.
+- **Why not just `finally`:** closing a resource can throw an exception of its own, so a hand-written `finally` needs another `try/catch` inside it.
+- **Suppressed exceptions:** if the block throws, and then `close` throws too, the second exception is **suppressed**. The first one propagates, with the second attached to it (`getSuppressed()`). If only `close` throws, its exception simply propagates.
+
+```java
+try (BufferedReader in = new BufferedReader(new FileReader("grades.txt"))) {
+    System.out.println(in.readLine());
+}   // in.close() runs here, on every exit
+```
+
+**Creating your own exception** is extending a class: `extends Exception` makes it checked, and `extends RuntimeException` makes it unchecked.
 
 :::check id=chk-checked
 A method calls an API that throws `java.io.FileNotFoundException`, a checked exception. What does the compiler require?
@@ -100,6 +112,11 @@ public synchronized void add(T obj) {
 
 - **Still holds the lock while sleeping,** so still nobody can make room.
 - **No reason to believe** the condition will hold after exactly one second.
+
+Both attempts are forms of a **guarded method** (שיטה מוגנת): the thread does not run its action until a condition holds. Away from a lock they have their uses.
+
+- **Busy waiting (spinning)** reacts with no delay, but burns the processor. It fits only when the wait is expected to be very short, as in the CAS spin lock of [Synchronization](topic:synchronization).
+- **Sleep and check** wastes less processor time, but adds up to one sleep of delay before the thread notices the change.
 
 What is needed is a way to say: "block me, **release the lock** while I am blocked, and wake me when someone changes this object."
 
@@ -211,6 +228,28 @@ The queue has one free place. T1 and T2 both pass the check in the first block, 
 The queue has capacity 1 and is empty. T2 and T3 wait in `remove`. T1 adds an item and calls `notify`, which wakes T2. T2 removes it and calls `notify`, which may wake T3, also a remover, which finds the queue empty and waits again. Meanwhile, a thread waiting in `add` was never woken. Use `notify` only when every waiting thread waits for the same condition, so any of them can proceed. You will see one in the semaphore.
 
 (This is how `wait` and `notify` behave in Java. The operating-systems course shows other semantics, in which `if` and `notify` can be correct.)
+
+### Producers and consumers
+
+The bounded queue is the heart of the **producers-consumers** problem (יצרנים-צרכנים): some threads produce items, others consume them, and a queue sits between them.
+
+- **A producer blocks** when the queue is full.
+- **A consumer blocks** when the queue is empty.
+
+Java already has such a queue: the interface `BlockingQueue<T>`, with classes such as `ArrayBlockingQueue`. Its `put` and `take` wait exactly as the `add` and `remove` above.
+
+```java
+BlockingQueue<Integer> queue = new ArrayBlockingQueue<>(10);
+
+Runnable producer = () -> {
+    try { for (int i = 0; i < 100; i++) queue.put(i); }      // blocks while full
+    catch (InterruptedException e) { }
+};
+Runnable consumer = () -> {
+    try { while (true) System.out.println(queue.take()); }  // blocks while empty
+    catch (InterruptedException e) { }
+};
+```
 
 ## Synchronizers built on wait and notify
 
