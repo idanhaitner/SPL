@@ -336,9 +336,9 @@ hello: bin/helloWorld.o bin/run.o
 :::check id=ps1-makefile-first-target-q2
 What does that run do?
 
-- [ ] It links `bin/hello` from `bin/helloWorld.o` and `bin/run.o`
-- [x] It deletes the build products, and `hello` stays unbuilt
-- [ ] It builds `hello`, then deletes `bin`
+- [ ] It only links `hello` from the object files
+- [x] It deletes the build products and builds nothing
+- [ ] It builds `hello`, then deletes it
 
 Running `clean` executes its recipe, `rm -rf bin`, which deletes the build products. Nothing gets built.
 :::

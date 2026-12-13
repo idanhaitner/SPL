@@ -653,15 +653,14 @@ private:
 ```
 
 :::check id=exam-17b-q2-q1
-Which initializer list is right for `Terrain(int w, int h)`?
+What should the constructor `Terrain(int w, int h)` store in `_cells`?
 
-- [x] `: _w(w), _h(h), _cells(new T[w * h]) {}`
-- [ ] `: _w(w), _h(h), _cells(nullptr) {}`
-- [ ] `: _w(w), _h(h), _cells(new T[w + h]) {}`
+- [x] `new T[w * h]`
+- [ ] `nullptr`
+- [ ] `new T[w + h]`
 
-- **The board needs one cell for every square,** so `w` columns of `h` squares each make `w * h` cells.
-- **`nullptr`** allocates no board at all, so the first access to a cell would crash.
-- **`w + h`** is far too few: a 10 by 10 board has 100 squares, not 20.
+- The board needs one cell per square: `w * h`.
+- `nullptr` allocates no board at all.
 :::
 
 :::check id=exam-17b-q2-q2

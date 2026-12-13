@@ -761,14 +761,14 @@ Student moved(std::move(jango));   // line 2
 :::check id=prac-r5-unique-bag-q1
 Which of these are true about `Student`, line 1, and line 2?
 
-- [x] `Student` needs no destructor: `_bag` deletes the `Bag` when the student is destroyed
-- [ ] `Student` must write `~Student() { delete _bag; }`
-- [x] Line 1 does not compile, because a `unique_ptr` cannot be copied
-- [x] Line 2 compiles, and `moved` now owns the bag that `jango` had
+- [x] `Student` needs no destructor to release the bag
+- [ ] `Student` must `delete _bag` in its own destructor
+- [x] Line 1 does not compile: a `unique_ptr` cannot be copied
+- [x] Line 2 compiles, and `moved` now owns the bag
 
-- **No destructor:** the `unique_ptr` is the owner, and its own destructor deletes the `Bag`. `delete _bag` would not even compile, because `_bag` is not a raw pointer.
-- **Line 1:** the generated copy constructor would have to copy `_bag`, and a `unique_ptr`'s copy operations are deleted.
-- **Line 2:** the generated move constructor moves `_bag`, so ownership passes to `moved`.
+- The `unique_ptr` is the owner, and its own destructor deletes the `Bag`.
+- Copying `_bag` is deleted, so the generated copy constructor is too.
+- The generated move constructor moves `_bag`, so ownership passes to `moved`.
 :::
 
 :::check id=prac-r5-unique-bag-q2

@@ -713,44 +713,22 @@ Is `arrAverage` safe and correct?
 :::
 
 :::check id=ps6-average-safe-q2
-A teammate "simplifies" the code: the array `partialSums` is replaced by one shared field.
+A teammate replaces the array `partialSums` with one `static long totalSum`. Every thread ends like this, and main reads the total after joining all threads.
 
 ```java
-class Stats2 {
-    static long totalSum = 0;                    // shared by all the threads
-
-    public static double arrAverage(int[] data, int numThreads) throws InterruptedException {
-        Thread[] threads = new Thread[numThreads];
-        int chunkSize = data.length / numThreads;
-
-        for (int i = 0; i < numThreads; i++) {
-            int start = i * chunkSize;
-            int end = (i == numThreads - 1) ? data.length : start + chunkSize;
-            threads[i] = new Thread(() -> {
-                long sum = 0;
-                for (int j = start; j < end; j++) sum += data[j];
-                totalSum += sum;
-            });
-            threads[i].start();
-        }
-
-        for (Thread t : threads) t.join();
-        return totalSum / (double) data.length;
-    }
-}
+totalSum += sum;
 ```
 
-Which of these are true about `Stats2`?
+Which of these are true?
 
-- [x] Two threads can run `totalSum += sum` together, and one of the additions is lost
-- [ ] The `join` calls prevent that, because they keep the threads apart
+- [x] Two threads can add together, and one addition is lost
+- [ ] The `join` calls prevent lost additions
 - [ ] Declaring `totalSum` as `volatile` repairs it
-- [x] Putting `totalSum += sum` inside a `synchronized` block on one lock object that all the threads share repairs it
+- [x] Doing the addition under one shared lock repairs it
 
-- **`totalSum += sum` is a read, an add, and a write.** Two threads can read the same `totalSum`, and then one addition overwrites the other.
-- **`join` only waits for a thread to end.** It does nothing while the threads run.
-- **`volatile` gives visibility.** It does not make a read-modify-write atomic.
-- **One shared lock** makes the three steps a critical section.
+- The line is a read, an add and a write.
+- `join` only waits for a thread to end.
+- `volatile` does not make the three steps atomic.
 :::
 
 :::check id=ps6-average-safe-q3
@@ -925,57 +903,36 @@ public:
 ```
 
 :::check id=ps10-lock-guard-q1
-`Task::run` must print `taskId` while it holds the shared `mutex`, and release the mutex when it is done. Which body does that?
+Every task locks before printing. Why must all tasks use the **same** mutex?
 
-- [ ] `mutex.lock(); std::cout << taskId << std::endl;`
-- [ ] `std::mutex local; std::lock_guard<std::mutex> guard(local); std::cout << taskId << std::endl;`
-- [x] `std::lock_guard<std::mutex> guard(mutex); std::cout << taskId << std::endl;`
+- [ ] So that only one thread is ever created
+- [x] A lock only blocks threads that want that same lock
+- [ ] So that the mutex unlocks by itself
 
-- **`std::lock_guard<std::mutex> guard(mutex);`** locks the mutex when `guard` is created, and unlocks it when `guard` leaves scope. It is the C++ form of `synchronized (mutex)`.
-- **`mutex.lock()` with no `unlock`** leaves the mutex locked forever, so the next task never gets in.
-- **A guard on `local`** locks a new mutex in every call. No two tasks share it, so it keeps nobody out.
+- If each call made its own mutex, nobody would ever wait.
+- A guard object locks when created and unlocks when it leaves scope, like `synchronized` in Java.
 :::
 
 :::check id=ps10-lock-guard-q2
-The C++ `main` starts like this.
+`main` creates one task and wants it to run on a new thread. What must `main` do to be sure the task finished before it returns?
 
-```cpp
-int main() {
-    std::mutex mutex;
-    Task task1(1, mutex);
-    // missing: run task1.run() on a new thread, and wait for it
-    return 0;
-}
-```
+- [ ] Call `run` directly
+- [ ] Start a thread and detach it
+- [x] Start a thread and join it
 
-Which lines replace the comment?
-
-- [ ] `task1.run();`
-- [ ] `std::thread th1(&Task::run, &task1); th1.detach();`
-- [x] `std::thread th1(&Task::run, &task1); th1.join();`
-
-- **`std::thread th1(&Task::run, &task1);`** starts a new thread that runs `task1.run()`. It is the C++ form of `new Thread(task1)` plus `start()`.
-- **`th1.join()`** waits until `run` returns, like Java's `join`.
-- **`task1.run()` alone** runs on the main thread. No thread is created.
-- **`detach`** lets the thread run on its own and does not wait, so `main` may return before the id is printed.
+- Calling `run` directly creates no new thread.
+- A detached thread runs on its own, so `main` may end first.
+- `join` waits, like in Java.
 :::
 
 :::check id=ps10-lock-guard-q3
-In this `main`, neither `th1.join()` nor `th1.detach()` is called.
+`main` starts a thread and returns, without joining or detaching it.
 
-```cpp
-int main() {
-    std::mutex mutex;
-    Task task1(1, mutex);
-    std::thread th1(&Task::run, &task1);
-    return 0;
-}
-```
+When the thread object is destroyed, the program {{=is terminated|waits for the thread|lets the thread keep running}}.
 
-When `main` returns, the destructor of `th1` runs while the thread is still {{=joinable|blocked|detached}}, so the program calls {{=std::terminate|th1.join|th1.detach}}.
+So every thread must be {{=joined or detached|locked|declared volatile}} before its object is destroyed.
 
-- **Joinable** means that neither `join` nor `detach` was called on the `std::thread` object.
-- **Every `std::thread` must be joined or detached before its destructor runs.** Otherwise the program calls `std::terminate` and ends.
+- C++ does not choose for you: an unhandled thread object ends the program.
 :::
 
 :::check id=ps10-lock-guard-q4
@@ -1020,17 +977,17 @@ final class Tally {
 ```
 
 :::check id=prac-sync-immutable-q1
-A teammate suggests four changes to `Tally`. Which of them break the rules of an immutable class?
+A teammate suggests four changes to `Tally`. Which break the rules of an immutable class?
 
-- [x] Removing `final` from the field, and adding `public void reset() { votes = 0; }`
-- [ ] Adding `public boolean isEmpty() { return votes == 0; }`
-- [x] Removing `final` from the class
-- [x] Adding a field `private final List<String> voters`, with a getter that returns `voters` itself
+- [x] Add a method that sets the votes back to 0
+- [ ] Add a method that only asks whether votes is 0
+- [x] Allow other classes to extend `Tally`
+- [x] Add a list of voters, with a getter returning the list itself
 
-- **`reset` assigns a field** after the constructor ended, so another thread can see the object change.
-- **Without `final` on the class,** a subclass can add a field that changes.
-- **A `final` field always refers to the same list, but the list itself can change.** A caller who gets `voters` can add to it.
-- **`isEmpty` only reads.** A query never harms immutability.
+- State must never change after the constructor.
+- A subclass could add state that changes.
+- A `final` field does not stop callers from changing the list.
+- A method that only reads is harmless.
 :::
 
 :::check id=prac-sync-immutable-q2
@@ -1134,29 +1091,14 @@ What is wrong with it?
 :::
 
 :::check id=prac-sync-protocols-q3
-A restaurant keeps two plain `ArrayList`s of guest names, `waiting` and `seated`. `seatNext` moves the first waiting guest to a table. `guests` counts everybody, and must never miss a guest who is in the middle of a move.
+A restaurant has two plain lists, `waiting` and `seated`. `seatNext` moves a guest between them while holding `tablesLock`. `guests` adds both sizes, and must never miss a guest mid-move.
 
-```java
-Object tablesLock = new Object();
+`guests` must lock {{=tablesLock|this|the waiting list}}.
 
-void seatNext() {
-    synchronized (tablesLock) {
-        seated.add(waiting.remove(0));
-    }
-}
+So here {{=one lock covers both lists|each list has its own lock|each list locks itself}}.
 
-int guests() {
-    synchronized ({{=tablesLock|this|waiting}}) {
-        return waiting.size() + seated.size();
-    }
-}
-```
-
-This is protocol {{=C|A|B}}: {{=one lock object stands for both lists|each list has its own lock|every list locks itself}}.
-
-- **The move must look like one step:** a guest is never in neither list, and never in both.
-- **So one lock covers both lists,** and every access to `waiting` or `seated` takes that same lock.
-- **`guests` must use `tablesLock`,** because that is the lock `seatNext` holds during the move.
+- The move must look like one step to every reader.
+- Only the lock that `seatNext` holds keeps `guests` out.
 :::
 :::
 
@@ -1197,15 +1139,14 @@ What can happen?
 :::check id=prac-sync-add-if-absent-q2
 Which change makes `callNext` correct?
 
-- [ ] Declaring the method as `public synchronized String callNext()`
-- [x] Putting the whole body of `callNext` inside `synchronized (patients) { ... }`
-- [ ] Declaring the field `patients` as `volatile`
-- [ ] Calling `patients.isEmpty()` a second time, right before the `remove`
+- [ ] Make `callNext` a `synchronized` method of `Nurse`
+- [x] Hold the vector's lock around the check and the removal
+- [ ] Declare the field `patients` as `volatile`
+- [ ] Check `isEmpty` a second time before removing
 
-- **`synchronized (patients)`** takes the same lock that the vector's own methods take. No `remove` from another thread can slip between the check and the action.
-- **A `synchronized` method locks `this`,** the `Nurse`. T1 and T2 use two different nurses, so they hold two different locks.
-- **`volatile`** is about visibility. It does not make two calls one action.
-- **A second check** only makes the gap smaller. The lock is still released before the `remove`.
+- The vector's own methods lock the vector, so take that lock.
+- Each nurse locking itself means two different locks.
+- A second check only makes the gap smaller.
 :::
 
 :::check id=prac-sync-add-if-absent-q3
@@ -1230,39 +1171,20 @@ It works only because every method of the vector locks {{=the vector object itse
 :::
 
 :::check id=prac-sync-add-if-absent-q4
-Two designs put `callNext` inside a class of its own.
+Two designs put `callNext` in a class of its own. Both make it `synchronized`.
 
-```java
-// design 1: inheritance
-class WaitingList extends Vector<String> {
-    public synchronized String callNext() {
-        if (isEmpty()) return null;
-        return remove(0);
-    }
-}
-
-// design 2: delegation
-class WaitingRoom {
-    private final Vector<String> patients = new Vector<>();
-
-    public synchronized void arrive(String name) { patients.add(name); }
-    public synchronized String callNext() {
-        if (patients.isEmpty()) return null;
-        return patients.remove(0);
-    }
-}
-```
+- Design 1: the new class **extends** `Vector`.
+- Design 2: the new class keeps a **private** `Vector` inside.
 
 Which of these are true?
 
-- [ ] Design 1 is always safe, because both classes use the word `synchronized`
-- [x] Design 1 is safe only if the methods of `Vector` lock `this`, which a parent class does not have to promise
-- [ ] Design 2 is safe only if its callers also write `synchronized (patients)`
-- [x] In design 2 no outside code can reach the inner vector, so every access goes through the lock of `WaitingRoom`
+- [ ] Design 1 is safe just because of the word `synchronized`
+- [x] Design 1 relies on `Vector` locking on `this`
+- [ ] Design 2 needs its callers to lock the inner vector
+- [x] In design 2, every access goes through the outer object's lock
 
-- **Inheritance** assumes the parent protects itself with the lock on `this`. If it used another lock, another thread's `remove` could run in the middle of `callNext`.
-- **Delegation** keeps the inner vector private. The only way to it is through the `synchronized` methods of `WaitingRoom`, so one lock guards everything.
-- **Callers cannot even name `patients`** in design 2, and they do not need to.
+- A parent class does not have to promise which lock it uses.
+- Outside code cannot reach a private vector.
 :::
 :::
 
@@ -1281,116 +1203,55 @@ void run() {               void run() {
 ```
 
 :::check id=exam-20b-q2-q1
-Synchronize the two threads with one atomic variable, so that `t1` calls `f()` first and finishes it, and only then `t2` starts its `f()`.
+`t1` must finish `f()` before `t2` starts its `f()`. They share one `AtomicBoolean s`, which starts as `false`.
 
-```java
-AtomicBoolean s = new AtomicBoolean(false);
+`t1` sets `s` to `true` {{=after f() ends|before f() starts}}.
 
-// t1
-void run() {
-    f();
-    s.{{=set(true)|set(false)|get()}};
-}
+`t2` {{=spins until s is true|runs f() at once|sets s and continues}}, and only then calls `f()`.
 
-// t2
-void run() {
-    while (!s.compareAndSet({{=true, false|false, true|false, false}})) ;
-    f();
-}
-```
-
-- **`s` means "t1 has finished `f`".** It starts as `false`.
-- **`t2` spins** until its `compareAndSet(true, false)` succeeds, and that can happen only after `t1` ran `s.set(true)`.
-- **With `false, true` or `false, false`,** the first try of `t2` would succeed at once, before `t1` finished.
+- Here `true` means "t1 has finished".
+- Setting it early would let `t2` start too soon.
 :::
 
 :::check id=exam-20b-q2-q2
-Now there are three threads. Each one runs its own block of code in an endless loop: `t1` runs `A`, `t2` runs `B`, and `t3` runs `C`.
+Three threads loop forever: `t1` runs block `A`, `t2` runs `B`, `t3` runs `C`. The order must be `A` once, `B` any number of times, then `C` once, again and again.
 
-The required order, again and again: `A` once, then `B` any number of times, then `C` once. Each block runs from start to end with no other block in the middle.
+The solution uses two atomic flags used like locks: one guards `A`, the other is shared by `B` and `C`.
 
-Complete the solution, which uses exactly two atomic variables.
+After `A`, `t1` frees {{=the B and C flag|its own flag}}.
 
-```java
-AtomicBoolean s1 = new AtomicBoolean(false);
-AtomicBoolean s2 = new AtomicBoolean(true);
+After `B`, `t2` frees {{=the B and C flag|the A flag}}.
 
-// t1
-while (true) {
-    while (!s1.compareAndSet(false, true)) ;
-    // block A
-    {{=s2.set(false)|s1.set(false)|s2.set(true)}};
-}
+After `C`, `t3` frees {{=the A flag|the B and C flag}}.
 
-// t2
-while (true) {
-    while (!s2.compareAndSet(false, true)) ;
-    // block B
-    {{=s2.set(false)|s1.set(false)|s2.set(true)}};
-}
-
-// t3
-while (true) {
-    while (!s2.compareAndSet(false, true)) ;
-    // block C
-    {{=s1.set(false)|s2.set(false)|s1.set(true)}};
-}
-```
-
-- **`false` means "free to take".** `s1` guards `A`. `s2` is shared by `B` and `C`.
-- **At the start only `s1` is free,** so `A` runs first. When `A` ends, `t1` frees `s2`, and `s1` stays taken.
-- **`t2` frees `s2` again after `B`,** so either `B` runs once more, or `t3` gets in. That is "any number of times".
-- **`t3` does not free `s2`.** It frees `s1`, so the next block must be `A`.
+- Each block passes the turn to whoever may run next.
+- After `B`, either `B` or `C` may follow.
+- After `C`, only `A` may follow.
 :::
 
 :::check id=exam-20b-q2-q3
-Ben, a student, wants to add a link at the head of a linked list from many threads, with no `synchronized`, no semaphore, and no `compareAndSet`. `Thread.getCurrentThreadId()` stands for "the id of the thread that runs this line".
+Ben protects `add` with a `volatile` flag `isBusy`. Each thread does this:
 
 ```java
-class Link<T> {
-    private T data;
-    private Link<T> next;
-    Link(Link<T> next, T data) { this.next = next; this.data = data; }
-}
-
-class MyLinkedList<T> {
-    private Link<T> head = null;
-    public void add(T data) { head = new Link<T>(head, data); }
-}
-
-class Task implements Runnable {
-    private volatile MyLinkedList<Integer> lst;
-    static public volatile int id;
-    static public volatile boolean isBusy = false;
-
-    Task(MyLinkedList<Integer> lst) { this.lst = lst; }
-
-    public void run() {
-        while (true) {
-            if (!isBusy) {
-                id = Thread.getCurrentThreadId();
-                isBusy = true;
-                if (id == Thread.getCurrentThreadId()) {
-                    lst.add(1);
-                    isBusy = false;
-                    break;
-                }
-            }
-        }
+if (!isBusy) {
+    id = Thread.getCurrentThreadId();
+    isBusy = true;
+    if (id == Thread.getCurrentThreadId()) {
+        lst.add(1);          // unsynchronized list
+        isBusy = false;
     }
 }
 ```
 
-Many threads run a `Task` on the same list. Can a link that a thread added be missing from the list at the end?
+Many threads loop on this until their `add` succeeds. Can an added link be lost?
 
-- [ ] No. `isBusy` is `volatile`, so only one thread at a time passes `if (!isBusy)`
-- [ ] No. The check `id == Thread.getCurrentThreadId()` lets in only the last thread that wrote `id`
-- [x] Yes. Two threads can both pass the two checks and run `lst.add(1)` together, and `add` is not protected
-- [ ] Yes, but only because `head` is not `volatile`
+- [ ] No, `volatile` lets only one thread pass the first check
+- [ ] No, the second check lets only one thread through
+- [x] Yes, two threads can pass both checks and add together
+- [ ] Yes, but only because the list head is not `volatile`
 
-- **The official scenario:** T1 passes `if (!isBusy)` and stops just before `id = ...`. T2 runs all the way to `lst.add(1)` and stops just before it. T1 continues: it writes its own id, passes the `id` check, and also reaches `lst.add(1)`.
-- **Now both threads are about to run `add`.** Both can read the same `head`, and one new link overwrites the other.
-- **`volatile` gives visibility only.** Reading `isBusy` and then writing it are two separate steps, so they are a check-then-act race.
+- One thread passes the first check and pauses. Another passes both checks. Then the first one passes too.
+- Checking and then setting are two steps, even with `volatile`.
 :::
 
 :::check id=exam-20b-q2-q4
@@ -1514,23 +1375,13 @@ What has to be done so that `SetImpl` is safe and correct with many threads?
 :::
 
 :::check id=exam-24c-q2-q2
-Now write the class as an **immutable object**. The official solution adds a second `clone`:
+Now `SetImpl` must be **immutable**. A helper `clone(item)` returns a copy that also holds `item`.
 
-- `clone(T item)` copies all the links, like `clone()`, and the copy also holds `item` if it was not there.
+The new `add` returns {{=a new set holding the item|this same set|an empty set}}.
 
-Complete the new `add`.
+The set it was called on is {{=not changed|one element bigger}}, so the caller must {{=use the returned set|lock the old set}}.
 
-```java
-public Set<T> add(T obj) {
-    return {{=clone(obj)|this|new SetImpl<T>()}};
-}
-```
-
-After a call to `add`, the set it was called on is {{=not changed|one element bigger|empty}}, so the caller must {{=use the set that add returns|lock the set before reading it|call clone() again}}.
-
-- **A command of an immutable class does not change the object.** It returns a new object with the new value.
-- **So `add` returns a `Set<T>`,** not `void`, and the interface is updated to match.
-- **The official solution also notes** that the careful programmer declares the class `final`.
+- An immutable object never changes. Commands return a new object.
 :::
 
 :::check id=exam-24c-q2-q3

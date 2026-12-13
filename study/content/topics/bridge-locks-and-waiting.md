@@ -61,29 +61,17 @@ In that run, `left` ends at {{=-2|1|4}}, and that state {{=breaks the invariant 
 :::
 
 :::check id=br5-two-safe-calls-q2
-Which changes make the check and the sale one step, so that `left` can never go below 0?
+Which changes make the check and the sale one step, so `left` never drops below 0?
 
-One of the options uses this new method of `TicketCounter`:
+- [ ] Declare `left` as `volatile`
+- [x] Each cashier locks the counter around check and sale
+- [ ] Each cashier locks its own object around check and sale
+- [x] Add one `synchronized` counter method that checks and sells
+- [ ] Remove `synchronized` from `canSell`
 
-```java
-public synchronized boolean trySell(int n) {
-    if (n > left) return false;
-    left = left - n;
-    return true;
-}
-```
-
-- [ ] `left` is declared `volatile`.
-- [x] Each cashier wraps its `if` in `synchronized (counter) { ... }`.
-- [ ] Each cashier wraps its `if` in `synchronized (this) { ... }`, where `this` is the cashier's own `Runnable` object.
-- [x] Each cashier calls `counter.trySell(3)` in place of its `if`.
-- [ ] `canSell` loses its `synchronized`, so that a cashier never waits for the check.
-
-- **The lock must be the one the counter's methods use,** which is the counter itself. Then no other thread can enter any method of the counter between the check and the sale.
-- **`trySell` does the same from the inside:** the check and the sale sit in one synchronized method.
-- **Each cashier has its own `Runnable` object,** so `synchronized (this)` there gives each thread a different lock, and they exclude nobody.
-- **`volatile` makes each read and write visible.** It does not join a check and an action into one step.
-- **An unsynchronized `canSell`** only adds a problem: it could read `left` while another thread is changing it.
+- The lock must be the one the counter's methods use.
+- Each cashier's own object is a different lock, so it excludes nobody.
+- `volatile` gives visibility only.
 :::
 :::
 
@@ -158,19 +146,12 @@ Then V2 takes the lock. Because of the `if`, V2 {{=goes on to freeHooks-- withou
 :::
 
 :::check id=br5-drain-that-waits-q2
-Complete a correct `hang`.
+In a correct `hang`, a visitor with no free hook must check again after waking, so the check uses {{=while|if}}.
 
-```java
-public synchronized void hang() throws InterruptedException {
-    {{=while|if}} (freeHooks == 0)
-        {{=wait()|notifyAll()|Thread.sleep(100)}};
-    freeHooks--;
-}
-```
+While it waits it should call {{=wait|notifyAll|sleep}}, because that call {{=releases the lock|keeps the lock|frees a hook}}.
 
-- **`while` checks again every time the thread wakes,** while it holds the lock. V2 finds no free hook, and goes back to waiting.
-- **`wait()` releases the lock while the thread is blocked.** `Thread.sleep` keeps the lock, so no visitor could ever enter `collect` to free a hook.
-- **`notifyAll()` wakes other threads.** It does not make this thread wait.
+- Another thread may have taken the hook first.
+- With the lock held, nobody could enter `collect` to free a hook.
 :::
 
 :::check id=br5-drain-that-waits-q3
@@ -242,18 +223,16 @@ The groups now hold {{=10 and 10 visitors|9 and 11 visitors|9 and 10 visitors}}.
 :::
 
 :::check id=br5-two-pumps-q2
-Which changes prevent the deadlock, and still let no other thread touch either group in the middle of a move?
+Which changes prevent the deadlock, and still protect both groups during a move?
 
-- [ ] Swap the two `synchronized` lines, so that `other` is locked first.
-- [x] Lock the group with the smaller `id` first, whichever of the two is `this`.
-- [ ] Delete the inner `synchronized (other)` line, and keep only the lock on `this`.
-- [x] Replace the two nested blocks with one `synchronized (moveLock) { ... }`, where `moveLock` is one `static final Object` of `TourGroup` that every call of `moveTo` uses.
-- [ ] Declare the field `visitors` as `volatile`.
+- [ ] Swap which of the two groups is locked first
+- [x] Always lock the group with the smaller `id` first
+- [ ] Lock only `this`, not the other group
+- [x] Use one shared lock for all moves
+- [ ] Declare `visitors` as `volatile`
 
-- **Resource ordering:** with the order by `id`, T1 and T2 both lock `red` first. The second thread waits while holding nothing, and the first one finishes.
-- **One lock for all the groups:** a thread never waits while it holds another lock, so no cycle can form. The cost: two moves on four unrelated groups now wait for each other.
-- **Swapping the lines** only swaps which thread takes which lock. The cycle is still there.
-- **Deleting the inner block** does remove the deadlock, but `other.visitors++` now runs without the lock of `other`. Two threads that move visitors into the same group can lose an update.
-- **`volatile` takes no lock.** It changes neither who waits for whom, nor the lost update.
+- A fixed lock order, or a single lock, means no cycle can form.
+- Swapping the order keeps the cycle.
+- Without the other group's lock, updates can be lost.
 :::
 :::

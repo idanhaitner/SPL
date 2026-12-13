@@ -666,23 +666,21 @@ class GymDoor {
 :::check id=ps5-checked-exception-q1
 `BadgeExpiredException` is {{=a checked|an unchecked}} exception, because it extends {{=Exception but not RuntimeException|RuntimeException|Error}}.
 
-`main` has no `catch`. For the program to compile, (A) must be {{=throws BadgeExpiredException|throws ArithmeticException|left empty}}.
+`main` has no `catch`. To compile, `main` must {{=declare that it throws it|declare the arithmetic exception|do nothing}}.
 
-- **Checked:** a class that extends `Exception`, and not `RuntimeException`, is a checked exception.
-- **Catch or declare:** `enter` declares `throws BadgeExpiredException`, so every caller of `enter` must catch it or declare it too. `main` does not catch, so it must declare.
+- A checked exception must be caught or declared by every caller.
 :::
 
 :::check id=ps5-checked-exception-q2
 Which of these are true about what the compiler accepts?
 
-- [ ] `enter` still compiles if its `throws BadgeExpiredException` is deleted, because it has a `finally`
-- [x] `perDoor` compiles as written, with no `throws` and no `try`
-- [ ] Every method that calls `perDoor` must wrap the call in `try/catch`
-- [x] If `BadgeExpiredException` extended `RuntimeException`, `enter` would compile without its `throws` clause
+- [ ] `enter` needs no `throws` clause, because it has a `finally`
+- [x] `perDoor` compiles with no `throws` and no `try`
+- [ ] Every caller of `perDoor` must catch its exception
+- [x] An unchecked `BadgeExpiredException` would need no `throws` clause
 
-- **`perDoor`:** `ArithmeticException` is unchecked, so a method may leave it undeclared, and so may its callers.
-- **`enter`:** a `finally` block does not catch anything. `check` can throw a checked exception, so `enter` must catch it or declare it.
-- **`extends RuntimeException`:** this makes an exception unchecked, and then the compiler asks for nothing.
+- `ArithmeticException` is unchecked, so nobody has to declare it.
+- `finally` does not catch anything.
 :::
 
 :::check id=ps5-checked-exception-q3
@@ -699,36 +697,24 @@ Which of these are true about what the compiler accepts?
 :::
 
 :::check id=ps5-checked-exception-q4
-A new method reads a badge with `try-with-resources`. Here both `read` and `close` throw.
+A new method opens a `BadgeReader` in `try-with-resources` and reads. Both `read` and `close` throw.
 
 ```java
-class BadgeReader implements AutoCloseable {
-    int read() throws BadgeExpiredException {
-        throw new BadgeExpiredException("badge expired");
-    }
-    public void close() {
-        throw new IllegalStateException("reader is stuck");
-    }
-}
-
-static void scan() throws BadgeExpiredException {
-    try (BadgeReader r = new BadgeReader()) {
-        r.read();
-    }
-}
+try (BadgeReader r = new BadgeReader()) {
+    r.read();   // throws BadgeExpiredException
+}               // close() throws IllegalStateException
 ```
 
-Which of these are true when `scan()` runs?
+Which of these are true?
 
-- [ ] `close()` is skipped, because `read()` already threw
-- [x] The exception that leaves `scan` is the `BadgeExpiredException`
-- [ ] The `IllegalStateException` from `close()` replaces the `BadgeExpiredException`
-- [x] `close()` runs although `read()` threw
-- [x] The `IllegalStateException` is attached to the `BadgeExpiredException` as a suppressed exception
+- [ ] `close` is skipped, because `read` already threw
+- [x] The exception from `read` is the one that propagates
+- [ ] The exception from `close` replaces the first one
+- [x] `close` still runs
+- [x] The exception from `close` is attached as suppressed
 
-- **`try-with-resources` closes the resource on every exit** from the block, also when the block throws.
-- **The first exception wins:** the exception from the block is the one that propagates.
-- **The second is suppressed:** the exception from `close()` is attached to the first one, and `getSuppressed()` returns it.
+- The resource is closed on every exit.
+- The first exception wins, and the second is kept as suppressed.
 :::
 :::
 
@@ -869,28 +855,27 @@ Now main calls `t.interrupt()` instead, while the worker is inside `sleep`.
 :::
 
 :::check id=ps8-interrupt-q3
-Main calls only `t.interrupt()`, and never `requestStop()`. Which code at (A) makes the worker print `backup worker finished` right after the interrupt?
+Main calls only `t.interrupt()`. The loop tests only `shouldStop`. What must the `catch` block at (A) do, so the worker finishes right away?
 
-- [ ] Nothing. The `while` already sees that the thread was interrupted
-- [x] `shouldStop = true;`
-- [ ] `Thread.currentThread().interrupt();`
-- [ ] `Thread.currentThread().stop();`
+- [ ] Nothing, the loop already notices the interrupt
+- [x] Set `shouldStop` to true
+- [ ] Set the interrupted flag again
+- [ ] Stop the thread by force
 
-- **The loop tests only `shouldStop`.** With an empty (A), the worker catches the exception, goes around the loop, copies, and sleeps 10 more minutes.
-- **`shouldStop = true`** makes the `while` end at its next test.
-- **`Thread.currentThread().interrupt()` alone is not enough here.** It sets the interrupted flag again, but this loop never tests that flag. Each `sleep` would then throw at once, and the worker would copy files in a tight loop. It would be the right line if the loop tested `!Thread.currentThread().isInterrupted()`.
-- **`stop` is never the answer:** it kills a thread in the middle of its work.
+- With an empty block, the worker loops and sleeps again.
+- Restoring the flag helps only if the loop tests it. Here each sleep would just throw at once.
 :::
 
 :::check id=ps8-interrupt-q4
-A programmer loses patience and calls `t.stop()` while the worker is inside `copyChangedFiles`. Which claim is right?
+A programmer force-stops the worker with `stop` while it is copying files. What can go wrong?
 
-- [x] The thread is cut off at whatever instruction it is running, so a file can be left half-copied
-- [ ] `stop` waits until the worker reaches `sleep`, and ends it there
-- [ ] `stop` is safe, because it only sets the interrupted flag, the way `interrupt` does
-- [ ] `stop` makes `sleep` throw `InterruptedException`, so the `catch` block runs first
+- [x] It is cut off midway, leaving a half-copied file
+- [ ] Nothing, it waits for the next sleep first
+- [ ] Nothing, it only sets a flag like `interrupt`
+- [ ] Nothing, the `catch` block cleans up first
 
-`Thread.stop()` kills the thread on the spot, possibly in the middle of changing shared data, and leaves that data broken. That is why you **ask** a thread to finish, with a flag or with `interrupt`, and let it finish cleanly.
+- `stop` kills the thread wherever it is.
+- Ask a thread to finish, with a flag or `interrupt`.
 :::
 
 :::
@@ -1017,21 +1002,17 @@ No other thread arrives. Which of these are true now?
 :::
 
 :::check id=prac-wait-queue-q3
-A waiter with a big tray takes two plates at once. Complete the new method.
+A waiter with a big tray calls `takeTwo`, which takes two plates at once.
 
-```java
-public synchronized void takeTwo() throws InterruptedException {
-    {{=while|if}} (plates {{=< 2|== 0|> 2}})
-        {{=wait()|notifyAll()|Thread.sleep(100)}};
-    plates -= 2;
-    {{=notifyAll()|wait()}};
-}
-```
+It must keep waiting {{=while|if}} there are {{=fewer than 2|exactly 0|more than 2}} plates.
 
-- **The condition is the method's own precondition:** it needs two plates, so it waits while `plates < 2`. With `plates == 0`, a waiter that wakes up when there is 1 plate would bring `plates` to -1.
-- **`wait()` releases the lock** of the pass while the thread is Blocked, so a cook can get in. `Thread.sleep` keeps the lock, so no cook could ever put a plate.
-- **`while`, not `if`:** another waiter may take the plates first, so the thread must check again after it wakes up.
-- **`notifyAll()` after the change:** the cooks that wait for room must be woken.
+It waits with {{=wait|notifyAll|sleep}}, which releases the lock.
+
+After taking the plates it calls {{=notifyAll|wait}}.
+
+- Waiting only on 0 plates would let 1 plate become -1.
+- Another waiter may get there first, so check again after waking.
+- Cooks waiting for room must be woken.
 :::
 :::
 
@@ -1187,26 +1168,16 @@ The airport has 40 displays. Each one reads the board again and again, so at eve
 :::
 
 :::check id=prac-wait-readers-writers-q3
-The fix counts the updaters that wait. Complete it.
+The fix counts waiting updaters, and new displays wait while that count is above 0.
 
-```java
-private int editorsWaiting = 0;
+An updater raises the count {{=before it starts waiting|after it finishes editing}}, and lowers it {{=when its wait ends|when a display leaves}}.
 
-public synchronized void startEdit() throws InterruptedException {
-    {{=editorsWaiting++|viewers++|editing = true}};
-    while (!mayEdit()) wait();
-    {{=editorsWaiting--|viewers--|editorsWaiting++}};
-    editing = true;
-}
+A display that arrives while an updater waits {{=waits|gets in}}.
 
-private boolean mayView() { return !editing && {{=editorsWaiting == 0|viewers == 0|editorsWaiting > 0}}; }
-```
+The new risk is that {{=displays starve if updaters keep arriving|two updaters edit together|a display and updater deadlock}}.
 
-Now a display that calls `startView` while an updater waits {{=waits|gets in}}. The new risk is that {{=the displays starve if updaters keep arriving|two updaters get in together|a display and an updater deadlock}}.
-
-- **Count on the way in, and uncount when the wait ends.** `editorsWaiting` is the number of updaters inside the `while` of `startEdit`.
-- **New displays wait for a waiting updater.** The displays already inside leave one by one, `viewers` reaches 0, and the updater gets in.
-- **The price:** now the updaters have the advantage. If an updater is always waiting, `mayView` is never true, and the displays starve. A balanced policy counts the waiting displays too.
+- Displays already inside leave, so the updater gets in.
+- Now the updaters have the advantage.
 :::
 :::
 

@@ -139,14 +139,13 @@ When `run` returns, the circle is deleted by {{=second's destructor|first's dest
 :::check id=br3-unique-shape-q2
 The smart pointer does run `delete`. What is still wrong with this program?
 
-- [ ] Nothing. A `unique_ptr` always releases everything.
-- [x] `~Shape` is not virtual, so the `delete` through a `Shape*` runs only `~Shape`, and the array that `~Circle` should release is leaked.
-- [ ] `area` should not be virtual in a class that is held by a smart pointer.
-- [ ] The circle is deleted twice, once by `first` and once by `second`.
+- [ ] Nothing: a `unique_ptr` always releases everything
+- [x] `~Shape` is not virtual, so the circle's array leaks
+- [ ] `area` should not be virtual when using a smart pointer
+- [ ] The circle is deleted twice
 
-- **A smart pointer answers who deletes and when.** It does not change which destructor the `delete` reaches.
-- **The `delete` is a call through a `Shape*`.** With a non-virtual destructor it is bound statically to `~Shape`. See [Inheritance and polymorphism](topic:inheritance).
-- **The fix is one word:** `virtual ~Shape() {}`.
+- A smart pointer decides who deletes and when, not which destructor runs.
+- Without `virtual ~Shape()`, only `~Shape` runs. See [Inheritance and polymorphism](topic:inheritance).
 :::
 :::
 
@@ -212,16 +211,16 @@ Match each candidate for the copy constructor to its result.
 :::
 
 :::check id=br3-copy-a-frame-q2
-Which move constructor is correct for `Frame`?
+What should a move constructor of `Frame` do?
 
-- [ ] `Frame(Frame&& other) : _shape(other._shape->clone()) {}`
-- [ ] `Frame(Frame&& other) : _shape(other._shape) {}`
-- [x] `Frame(Frame&& other) : _shape(other._shape) { other._shape = nullptr; }`
-- [ ] `Frame(Frame&& other) : _shape(nullptr) { delete other._shape; }`
+- [ ] Clone the source's shape
+- [ ] Copy the source's pointer and leave the source as it is
+- [x] Take the source's pointer and set the source's to null
+- [ ] Delete the source's shape
 
-- **A move takes the pointer and resets the source.** No `clone`, and no `delete`.
+- **A move** takes the pointer and resets the source.
 - **Without the reset,** both frames delete the same shape.
-- **Cloning** is correct but is a copy, and it throws away the reason for moving.
+- **Cloning** is a copy, which loses the point of moving.
 :::
 
 :::check id=br3-copy-a-frame-q3

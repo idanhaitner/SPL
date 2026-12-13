@@ -631,38 +631,14 @@ for (int i = 0; i < rowCount; ++i)
 ```
 
 :::check id=ps2-delete-2d-q1
-Which body releases every block?
+What is the right way to release every block?
 
-```cpp
-// A
-delete[] arry;
-for (int i = 0; i < rowCount; ++i)
-    delete arry[i];
-```
+- [ ] The pointer array first, then each row
+- [x] Each row first, then the pointer array, all with `delete[]`
+- [ ] Each row, then the pointer array, all with plain `delete`
 
-```cpp
-// B
-for (int i = 0; i < rowCount; ++i)
-    delete[] arry[i];
-delete[] arry;
-arry = nullptr;
-```
-
-```cpp
-// C
-for (int i = 0; i < rowCount; ++i)
-    delete arry[i];
-delete arry;
-```
-
-- [ ] A. Release the pointer array first, then each row with `delete`.
-- [x] B. `delete[]` each row, then `delete[]` the pointer array, then set `arry` to null.
-- [ ] C. `delete` matches both `new int[colCount]` and `new int*[rowCount]`.
-
-- **The rows go first:** each `arry[i]` came from `new int[colCount]`, so each must be released with `delete[]`, while their addresses are still readable.
-- **The pointer array goes last:** it came from `new int*[rowCount]`, so it is also released with `delete[]`.
-- **Why A and C are wrong:** A releases the pointer array first and then reads the row addresses from released memory. C uses `delete`, which is only for single objects.
-- **`arry = nullptr`** is the safe habit after a delete, so `arry` cannot be used by mistake later.
+- **Rows go first:** their addresses are stored in the pointer array, which must still be readable.
+- **`delete[]` everywhere:** each block came from `new[]`.
 :::
 
 :::check id=ps2-delete-2d-q2

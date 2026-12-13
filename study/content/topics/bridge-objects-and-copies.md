@@ -117,16 +117,16 @@ The function is `const`, and it compiles. What can a caller still do with `int* 
 :::
 
 :::check id=br2-lending-the-address-q2
-Which signature lets callers read the cards and nothing more?
+Which return type for `cards()` lets callers read the cards and nothing more?
 
-- [ ] `int* cards() { return _cards; }`
-- [x] `const int* cards() const { return _cards; }`
-- [ ] `int*& cards() const { return _cards; }`
-- [ ] `int* const cards() const { return _cards; }`
+- [ ] `int*`
+- [x] `const int*`
+- [ ] `int*&`
+- [ ] `int* const`
 
-- **`const int*` is a pointer to constant `int`s.** The caller can read `p[0]` but cannot write it, and `delete[]` through a pointer to const is a clear sign of misuse to any reader.
-- **`int* const`** makes the returned pointer itself constant, which protects nothing: the `int`s are still writable.
-- **`int*&`** would be worse: it hands out the field itself.
+- **`const int*`:** the caller can read `p[0]` but cannot write it.
+- **`int* const`** fixes only the pointer itself. The cards stay writable.
+- **`int*&`** hands out the field itself.
 :::
 :::
 

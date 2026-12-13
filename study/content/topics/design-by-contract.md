@@ -727,13 +727,13 @@ Since `push` may store null, the only precondition is that the stack has room. T
 :::check id=exam-18a-q2-q2
 Which of these belong to the contract of the bounded `Stack<T>`?
 
-- [x] Invariant: `0 <= size() <= capacity()`, and `capacity()` does not change
-- [ ] `push` of null violates the precondition
-- [x] `pop` has precondition `size() > 0`
-- [x] The postcondition of `pop` is that `size()` is `size()@pre - 1`, and the result is the last element that was pushed and is still on the stack
+- [x] Invariant: size stays between 0 and capacity
+- [ ] Precondition of `push`: `data` is not null
+- [x] Precondition of `pop`: `size() > 0`
+- [x] Postcondition of `pop`: size drops by 1, and returns the top
 
-- **The invariant** bounds the size: it is never negative and never exceeds the fixed capacity.
-- **Pushing null** does not break anything, because the question explicitly allows it.
+- The invariant bounds the size. Capacity never changes.
+- The question allows pushing null, so it breaks nothing.
 :::
 
 :::check id=exam-18a-q2-q3
@@ -777,13 +777,14 @@ Two facts you need:
 :::check id=exam-19a-q2-q1
 Which claims belong to the invariant of `SortedBinaryTree`?
 
-- [x] For every node, `getData() != null`
-- [ ] A child may hold a datum equal to its parent
-- [x] If `getLeft()` is not null, `getData().compareTo(getLeft().getData()) > 0`, and the left child satisfies the same invariant
-- [x] If `getRight()` is not null, `getData().compareTo(getRight().getData()) < 0`, and the right child satisfies the same invariant
+- [x] Every node's data is not null
+- [ ] A child may hold a value equal to its parent's
+- [x] A left child, if any, holds a smaller value
+- [x] A right child, if any, holds a larger value
+- [x] Every child satisfies the invariant too
 
-- **No duplicates:** the interface says `insert` does nothing when the value is already present, so no child can hold a value equal to its parent's.
-- **Recursive invariant:** every subtree must satisfy the same invariant, not just the root.
+- No duplicates: `insert` ignores a value that is already there.
+- The invariant is recursive: it holds for every subtree, not only the root.
 :::
 
 :::check id=exam-19a-q2-q2

@@ -1050,13 +1050,12 @@ Which body of `SPHERE::Accept(SHADER* sh)` is correct?
 :::check id=exam-16a-q2-q3
 Which of these are true about the shader classes and the manager in the visitor design?
 
-- [x] `SHADER` must declare both `Render` overloads `virtual`, so that `sh->Render(this)` reaches the real shader
-- [ ] Copying the manager's pointer arrays gives the copy its own shapes and shaders
-- [x] `BASIC_SHADER` and `COMPLEX_SHADER` override both `Render` overloads
+- [x] Both `Render` methods in `SHADER` must be `virtual`
+- [ ] Copying the manager's pointer arrays copies the shapes and shaders
+- [x] Each concrete shader overrides both `Render` methods
 
-- **`sh` is declared `SHADER*`,** so without `virtual` the call would run `SHADER::Render`, not the real shader's version.
-- **`BASIC_SHADER` and `COMPLEX_SHADER`** each override both `Render` overloads.
-- **Copying the arrays of pointers is a bug,** because both managers would then share the same shapes and shaders. A correct copy constructor allocates new ones.
+- Without `virtual`, a call through `SHADER*` runs `SHADER`'s version, not the real shader's.
+- Copying pointers only shares the objects. A correct copy constructor makes new ones.
 :::
 
 :::check id=exam-16a-q2-q4
@@ -1117,9 +1116,9 @@ What does `delete` through an `Image*` do when the destructor is not virtual?
 :::
 
 :::check id=exam-18a-q1-q2
-The declaration that makes `delete` dispatch to `~ColorImage` is {{=virtual ~Image() = default|~Image() = default|virtual ~ColorImage() = default}}.
+To make that `delete` reach `~ColorImage`, the `virtual` keyword goes on the destructor of {{=Image, the base class|ColorImage only|neither: show is already virtual}}.
 
-The destructor that must be virtual is the base class's, because `delete` looks it up through the `Image*`. Declaring `virtual ~Image() = default` makes the `delete` dispatch to `~ColorImage`.
+`delete` goes through an `Image*`, so `Image`'s destructor must be virtual for the call to dispatch to `~ColorImage`.
 :::
 
 :::check id=exam-18a-q1-q3

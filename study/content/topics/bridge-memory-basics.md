@@ -298,14 +298,13 @@ After `resetB(cell);`, `cell` {{=is nullptr|still holds the heap address}} and t
 :::
 
 :::check id=br1-reset-three-ways-q2
-Which function releases the block and leaves the caller's pointer null?
+We write `close(p)` to release the block and leave the caller's pointer null. What must `close` do?
 
-- [ ] `void close(int* p) { delete p; p = nullptr; }`
-- [x] `void close(int*& p) { delete p; p = nullptr; }`
-- [ ] `void close(int& p) { delete &p; }`
-- [ ] `void close(int*& p) { p = nullptr; delete p; }`
+- [ ] Take `p` by value, `delete` it, then set it to null
+- [x] Take `p` by reference, `delete` it, then set it to null
+- [ ] Take `p` by reference, set it to null, then `delete` it
 
-- **The parameter must be `int*&`,** or `p = nullptr;` changes only a copy and the caller keeps a pointer to a released block.
-- **The order matters.** After `p = nullptr;` the address is gone, so `delete p;` deletes null, which does nothing, and the block leaks.
+- **By reference,** or setting null changes only a local copy.
+- **`delete` first:** after setting null the address is lost, so the block leaks.
 :::
 :::

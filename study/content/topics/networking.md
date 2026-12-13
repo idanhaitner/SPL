@@ -355,26 +355,24 @@ show(new String(buf, 0, reply.getLength()));        // for example "17"
 :::check id=ps9-tcp-udp-q1
 Why does UDP fit this exchange?
 
-- [ ] UDP sends a lost reply again by itself, so the sign never misses a number
-- [ ] UDP gives the sign a stream of bytes, so it can read the number one digit at a time
-- [x] UDP needs no handshake and keeps no connection, and each datagram arrives whole, so the exchange is just two datagrams
+- [ ] UDP resends a lost reply by itself.
+- [ ] UDP gives a stream, read one digit at a time.
+- [x] No connection setup, and each reply arrives whole.
 
-- **No setup:** UDP has no handshake and no connection state. The request is one datagram and the reply is one datagram.
-- **No framing:** a datagram arrives whole or not at all, so `receive` returns exactly one reply.
-- **What UDP does not do:** it never sends anything again. Here that is fine, because a fresh number comes 2 seconds later anyway.
+- **One datagram asks and one answers,** with no handshake and no framing.
+- **A lost reply is fine here,** because a fresh number comes 2 seconds later.
 :::
 
 :::check id=ps9-tcp-udp-q2
-The reply datagram is lost on its way to the sign. Which of these are true?
+The reply datagram is lost on its way to the sign. Which are true?
 
-- [x] `socket.receive(reply)` keeps blocking, because nothing tells the sign that a datagram was lost
-- [ ] UDP on the server notices the loss and sends the reply again
-- [x] To recover, the sign must add its own timeout and send the request again by itself
-- [ ] The sign may receive half of the reply, for example `1` instead of `17`
+- [x] The sign keeps waiting and is never told.
+- [ ] The server notices the loss and resends.
+- [x] The sign needs its own timeout and resend.
+- [ ] The sign may get only half the reply.
 
-- **UDP is best-effort:** a datagram can be lost, and no side is told about it.
-- **The sign cannot tell a lost reply from a slow server.** Unless it decides by itself to stop waiting and to send again, it waits in `receive` forever.
-- **A datagram is never split:** whatever arrives is the whole message, free of errors.
+- **UDP is best-effort:** the sign cannot tell a lost reply from a slow server.
+- **A datagram is never split.**
 :::
 
 :::check id=ps9-tcp-udp-q3
@@ -419,53 +417,46 @@ String line = in.readLine();
 :::check id=ps9-encoding-q1
 What does `line` hold on the client?
 
-- [ ] The letter א, because TCP delivered both bytes with no errors
-- [x] Wrong characters, because the bytes `D7 90` are decoded under a charset that is not UTF-8
-- [ ] An empty string, because the socket drops bytes that the client's charset cannot show
-- [ ] Nothing: `readLine` blocks forever, because the newline was encoded in UTF-8
+- [ ] The letter א, because TCP delivered both bytes.
+- [x] Wrong characters, because the bytes are decoded differently.
+- [ ] An empty string, because unknown bytes are dropped.
+- [ ] Nothing, because the newline is never recognized.
 
-- **The bytes arrive intact.** TCP does not know or care what they mean.
-- **The decoding is wrong.** The client reads `D7 90` under another charset, so it shows other characters, not the letter the server sent.
-- **The newline is in the range 0 to 127,** which is the same in all encodings, so `readLine` still finds the end of the line.
+- **The bytes arrive intact,** but the client reads them with another charset.
+- **The newline is the same in all encodings,** so the line still ends.
 :::
 
 :::check id=ps9-encoding-q2
 Which change fixes the client on every machine?
 
-- [ ] `new BufferedReader(new InputStreamReader(socket.getInputStream()), "UTF-8")`
-- [x] `new BufferedReader(new InputStreamReader(socket.getInputStream(), "UTF-8"))`
-- [ ] Leave the client as it is, and change the server to `new PrintWriter(socket.getOutputStream(), true)`
+- [ ] Name UTF-8 when creating the client's `BufferedReader`.
+- [x] Name UTF-8 when creating the client's `InputStreamReader`.
+- [ ] Remove the charset from the server too.
 
-- **The charset belongs to `InputStreamReader`,** the class that turns bytes into characters. `BufferedReader` takes no charset.
-- **Removing the charset from the server** makes it worse: now each side uses its own machine's default, and they match only by luck.
-- **The rule:** both sides name the same charset explicitly.
+- **The charset belongs to the class that turns bytes into characters.**
+- **Both sides must name the same charset,** or they match only by luck.
 :::
 
 :::check id=ps9-encoding-q3
-Which of these are true about the classes in the server's and the client's code?
+Which are true about the classes in the two pieces of code?
 
-- [x] `InputStreamReader` is the class that turns the incoming bytes into characters
-- [x] `BufferedReader` receives characters, not bytes, and splits them into lines
-- [ ] `PrintWriter` is the class that turns the server's characters into bytes
-- [x] Two machines can have different default charsets, so code that names no charset may work on one machine and fail on another
+- [x] `InputStreamReader` turns incoming bytes into characters.
+- [x] `BufferedReader` splits characters into lines.
+- [ ] `PrintWriter` turns the characters into bytes.
+- [x] Code that names no charset may fail elsewhere.
 
-- **On the way in:** `InputStreamReader` applies the charset, and `BufferedReader` then splits the characters into lines.
-- **On the way out:** `OutputStreamWriter` applies the charset. `PrintWriter` only adds convenient methods such as `println` on top of it.
-- **The default charset** is a property of the machine, not of the connection.
+- **`OutputStreamWriter` applies the charset on the way out.**
+- **Machines can have different default charsets.**
 :::
 
 :::check id=ps9-encoding-q4
-After the fix, the client wants to answer with the letter ב, so that the server reads it correctly. Complete the client's writer.
+After the fix, the client answers with the letter ב. What must its side do so the server reads it correctly?
 
-```java
-PrintWriter out = new PrintWriter(
-    new {{=OutputStreamWriter|BufferedReader|InputStreamReader}}(socket.getOutputStream(), {{="UTF-8"|true|"\n"}}), true);
-out.println("ב");
-```
+The characters are turned into bytes by {{=OutputStreamWriter|BufferedReader|InputStreamReader}}.
 
-- **`OutputStreamWriter`** turns characters into bytes on the way out, so it is the class that gets the charset.
-- **`"UTF-8"`** must be the same charset that the server's reader names.
-- **The `true`** given to `PrintWriter` only asks it to flush after every `println`.
+That object must be given {{=the same charset the server reads with|the client machine's default charset|no charset at all}}.
+
+- **On the way out, the writer encodes,** and the server's reader must decode with the same charset.
 :::
 :::
 

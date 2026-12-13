@@ -427,17 +427,15 @@ public class Session implements Serializable {
 ```
 
 :::check id=prac-ser-thread-field-q1
-The program calls `out.writeObject(new Session("Noa", new Thread()))`. What happens?
+The program writes a new `Session` that holds a real `Thread`. What happens?
 
-- [x] `writeObject` throws, because the `Thread` class is not `Serializable`
-- [ ] It works, because `Session` implements `Serializable`
-- [ ] It works, and the stream silently skips `worker`
-- [ ] The compiler rejects the class `Session`
+- [x] The write throws, because a thread cannot be serialized
+- [ ] It works, because `Session` is `Serializable`
+- [ ] It works, and the thread is silently skipped
+- [ ] The compiler rejects `Session`
 
-- **Why it throws:** everything reachable from a serializable object must itself be serializable, or be marked `transient`. `worker` refers to a `Thread`, which is neither.
-- **Why `implements Serializable` on `Session` is not enough:** it speaks only for `Session`, not for the objects its fields refer to.
-- **Why it does not skip the field:** the stream skips only `static` and `transient` fields. `worker` is neither.
-- **Why the compiler accepts it:** the failure comes when `writeObject` runs.
+- Every object reachable through the fields must be `Serializable`, unless the field is `transient`.
+- The failure happens at run time, not at compile time.
 :::
 
 :::check id=prac-ser-thread-field-q2
@@ -687,37 +685,27 @@ Client A sends `new AddPointsCommand("Noa", 5)` and gets its reply. After that, 
 :::
 
 :::check id=prac-ser-command-q2
-Each change below is made alone. A client then sends an `AddPointsCommand`. After which changes does the command fail to run on the server?
+Each change is made alone. After which changes does the command fail to run on the server?
 
-- [ ] `player` and `points` change from `private` to `public`
-- [x] `AddPointsCommand` gets one more field, `private Thread timer = new Thread();`
-- [ ] `execute` ends with `return "done";` instead of returning the points
-- [x] The server is started without the class `AddPointsCommand` on its class path
+- [ ] Its private fields become public
+- [x] It gets a new field holding a `Thread`
+- [ ] It returns a text reply instead of the points
+- [x] The server does not have the command's class
 
-- **The `Thread` field:** `Thread` is not `Serializable`, and the field is not `transient`. So `writeObject` throws `NotSerializableException` on the client, and nothing is sent.
-- **The missing class:** the server cannot build an object of a class it does not know. `readObject` throws `ClassNotFoundException` before `execute` can run. The bytes hold field values, not the code of the class.
-- **`private` to `public`:** access rules do not matter to the stream. The fields are written either way.
-- **Returning `"done"`:** a `String` is `Serializable`, so it is a legal return value.
+- A `Thread` cannot be serialized, so the client cannot send the command.
+- The bytes hold field values, not code, so the server needs the class.
+- Access rules do not matter to the stream, and a text reply is legal.
 :::
 
 :::check id=prac-ser-command-q3
-A second command only reads the board. Fill in the blanks so that it compiles and returns the player's points.
+A second command, `PointsOfCommand`, only reads a player's points from the `ScoreBoard`.
 
-```java
-public class PointsOfCommand implements Command<ScoreBoard> {
-    private String player;
+Its result must be {{=serializable|nothing at all|a thread}}, because {{=it travels back to the client|the board is deleted|the client runs the command}}.
 
-    public PointsOfCommand(String player) { this.player = player; }
+The board it reads is {{=the server's board|a copy the client sends|a new empty board}}.
 
-    public {{=Serializable|void|Thread}} execute({{=ScoreBoard|String|Command}} board) {
-        return board.{{=pointsOf|addPoints|execute}}(player);
-    }
-}
-```
-
-- **The return type:** `Command` declares `Serializable execute(T data)`, and the reply must cross the network. So the method returns a `Serializable`.
-- **The parameter:** the class implements `Command<ScoreBoard>`, so `T` is `ScoreBoard`. That is the data `process` passes in.
-- **The call:** `pointsOf` returns the points. `addPoints` returns nothing and needs two arguments, and `ScoreBoard` has no `execute`.
+- The server runs the command on its own data.
+- The return value is the reply, so it must cross the network.
 :::
 :::
 
@@ -767,79 +755,39 @@ public class RemoteCommandInvocationProtocol<T> implements MessagingProtocol<Ser
 - The exam reminds you that all of Java's classes implement `Serializable`.
 
 :::check id=exam-20b-q3-q1
-**Part a.** The command `GetProductPrices` gets a product's name. It returns the price of that product in the different stores: a table that maps a store's name to the product's price there. Complete it.
+**Part a.** The command `GetProductPrices` gets a product's name. It returns a table from each store's name to the product's price there.
 
-```java
-public class GetProductPrices implements Command<Stores> {
-    {{=String product|Stores stores|Serializable result}};
+The product's name is kept as {{=a field of the command|a field of the server|a static variable}}, so that it {{=travels to the server|stays on the client|is shared by all clients}}.
 
-    public GetProductPrices(String product) {
-        this.product = product;
-    }
+For a store that does not sell the product, the command {{=leaves the store out|adds price zero|throws an exception}}.
 
-    @Override
-    public Serializable execute(Stores stores) {
-        HashMap<String,Integer> store2price = new HashMap<>();
-        for (String store : stores.{{=getStores|getProductsOfStore|execute}}()) {
-            Integer price = stores.{{=getProductsOfStore|getStores|addProductToStore}}(store).get(product);
-            if (price != null)
-                store2price.put(store, price);
-        }
-        return {{=store2price|stores|product}};
-    }
-}
-```
-
-- **The field:** the command's argument is the product's name. It is a field, so it travels with the command to the server.
-- **The loop:** `getStores` gives every store's name. For each one, `getProductsOfStore(store)` gives that store's table, and `get(product)` looks up the price.
-- **`null`:** a store that does not sell the product has no entry, so it is left out.
-- **The reply:** the new table is returned. The protocol sends it back to the client.
+- The command object is serialized with its fields.
+- `execute` reads the server's `Stores` and returns a new table as the reply.
 :::
 
 :::check id=exam-20b-q3-q2
-**Part a, continued.** The command `AddStoreProducts` gets a store's name and a table that maps product names to prices. It adds those products to that store in the server's `Stores` object. It has **no return value**. How does its `execute` end?
+**Part a, continued.** The command `AddStoreProducts` adds products to a store on the server. It has nothing to report, but `Command` says `execute` returns a `Serializable`. What should it return?
 
-```java
-@Override
-public Serializable execute(Stores stores) {
-    for (Map.Entry<String,Integer> entry : product2price.entrySet())
-        stores.addProductToStore(store, entry.getKey(), entry.getValue());
-    // ?
-}
-```
+- [ ] Nothing, after changing the return type to `void`
+- [ ] The whole `Stores` object
+- [x] `null`
+- [ ] The command itself
 
-- [ ] With no `return` at all, after the return type is changed to `void`
-- [ ] With `return stores;`, so the client gets the updated data structure
-- [x] With `return null;`
-- [ ] With `return this;`, so the command travels back to the client
-
-- **Why `null`:** `Command` declares `Serializable execute(T data)`, so the method must return something. With nothing to report, the official solution returns `null`.
-- **Why not `void`:** the class would no longer implement `Command`, and the given classes must not be changed.
-- **Why not `stores` or `this`:** the command has no return value. Those would send a whole object back for nothing.
+- The interface requires a return value, and the given classes must not change.
+- Sending a whole object back would be wasted traffic.
 :::
 
 :::check id=exam-20b-q3-q3
-**Part b.** Complete the program that runs the price server on a reactor, in the command-invocation pattern.
+**Part b.** The price server runs on a reactor, in the command-invocation pattern.
 
-```java
-public class PriceServer {
-    public static void main(String[] args) {
-        Stores stores = new StoresImpl();   // one shared object
-        new Reactor(
-            7777,                           // port
-            10,
-            // protocol factory
-            () -> new {{=RemoteCommandInvocationProtocol|ObjectEncoderDecoder|GetProductPrices}}<Stores>({{=stores|new StoresImpl()|7777}}),
-            // encoder-decoder factory
-            () -> new {{=ObjectEncoderDecoder|RemoteCommandInvocationProtocol|StoresImpl}}()
-        ).serve();
-    }
-}
-```
+All clients' protocols get {{=one shared Stores object|a new Stores object each|no Stores object}}.
 
-- **The protocol factory:** every client gets its own `RemoteCommandInvocationProtocol`, but all of them hold the same `stores` object.
-- **Why not `new StoresImpl()` inside the factory:** then each client would get its own empty data structure, and no client would see another client's products.
-- **The encoder-decoder factory:** commands and replies are `Serializable` objects, so the encoder-decoder is `ObjectEncoderDecoder`.
+Each client gets {{=its own protocol object|one protocol shared by all|no protocol}}.
+
+The messages are decoded as {{=serialized objects|lines of text|fixed-size numbers}}.
+
+- With a new `Stores` per client, nobody would see others' products.
+- Commands and replies are `Serializable` objects.
 :::
 :::
 

@@ -260,18 +260,17 @@ private Courier preferred = new Courier();
 
 What happens when the app sends a `PlaceOrder` now?
 
-- [ ] The field is skipped without an error, and `preferred` is `null` on the server.
-- [ ] The bytes are sent, and the server's `readObject` throws, because it cannot build a `Courier`.
-- [x] The app's `writeObject` throws `NotSerializableException`, and the server never gets the command.
-- [ ] The `Courier` object stays in the app, and the server's command refers to it over the network.
+- [ ] The field is silently skipped.
+- [ ] The server fails while reading the command.
+- [x] Sending fails in the app, so nothing arrives.
+- [ ] The server's command refers back to the app's courier.
 
-- **Everything reachable from a serializable object must itself be serializable,** or be marked `transient`.
-- **The check is made when writing.** `writeObject` follows the field `preferred`, finds an object whose class is not `Serializable`, and throws.
-- **Nothing is skipped silently.** Only `transient` and `static` fields are left out.
+- **Everything a serializable object holds must be serializable,** or marked `transient`.
+- **The check happens when writing,** which throws `NotSerializableException`.
 :::
 
 :::check id=br6-what-travels-q3
-`PlaceOrder` has a field `private Courier preferred = new Courier();`, and `Courier` is this class:
+`PlaceOrder` has a field of type `Courier`, and sending the command fails:
 
 ```java
 class Courier {                          // does not implement Serializable
@@ -279,16 +278,16 @@ class Courier {                          // does not implement Serializable
 }
 ```
 
-Sending the command fails in `writeObject`. Which changes, each by itself, let the command be sent?
+Which changes, each by itself, let the command be sent?
 
-- [x] Declare the field as `private transient Courier preferred`.
-- [ ] Declare the field as `private final Courier preferred`.
-- [x] Declare the class as `class Courier implements Serializable`.
-- [ ] Move `Courier` inside `PlaceOrder`, as a nested class.
+- [x] Make the field `transient`.
+- [ ] Make the field `final`.
+- [x] Make `Courier` implement `Serializable`.
+- [ ] Nest `Courier` inside `PlaceOrder`.
 
-- **`transient`:** the field is skipped, so the write succeeds. The server's command has `preferred == null`.
-- **A serializable `Courier`:** the courier is written along with the command, and the server gets a copy of it. Its only field is a `String`, which is serializable.
-- **`final` and nesting change nothing here.** The field is still written, and its class still does not implement `Serializable`.
+- **A `transient` field is skipped,** so the server's copy holds `null`.
+- **A serializable courier** travels along with the command.
+- **`final` and nesting change nothing:** the field is still written.
 :::
 :::
 
@@ -327,32 +326,31 @@ class AssignCourier implements Command<CourierPool> {
 :::check id=br6-two-clients-one-counter-q1
 What does the actor thread pool promise about these two commands?
 
-- [ ] They run one after the other, because the pool runs one task at a time.
-- [ ] A's command runs first if A's bytes were read first.
-- [x] Nothing: they belong to different connections, so two workers may run them at the same time.
-- [ ] Both run on the selector thread, in the order they arrived.
+- [ ] They run one after the other.
+- [ ] The one read first runs first.
+- [x] Nothing, so two workers may run them together.
+- [ ] Both run on the selector thread.
 
-- **The pool orders the tasks of one connection,** and never runs two of them at once.
-- **Its whole purpose is to let different connections be served at once.** So two workers can be inside `execute`, on the same `CourierPool`, together.
+- **The pool orders only the tasks of one connection.** A and B are different connections.
 :::
 
 :::check id=br6-two-clients-one-counter-q2
 Follow a run in which two workers are inside `execute` at the same time.
 
-Both workers can pass the `if`, because {{=the lock of the pool is free between free() and take()|free() is not synchronized|each worker has its own CourierPool}}.
+Both workers can pass the `if`, because {{=the lock is free between the check and the take|the check is not synchronized|each worker has its own courier pool}}.
 
 In that run, the two replies are {{=ASSIGNED and ASSIGNED|ASSIGNED and BUSY|BUSY and BUSY}}, and `free` ends at {{=-1|0|1}}.
 
-That state {{=breaks the invariant of CourierPool: one courier was given to two customers|is a legal state of CourierPool}}.
+That state {{=breaks the invariant|is still legal}}.
 
-- **Each method of `CourierPool` is one step.** `execute` makes two calls, and the other worker's `free()` can run between them.
-- **Both checks saw 1 free courier.** Then 1 - 1 - 1 = -1. With one courier, one customer should get `ASSIGNED` and the other `BUSY`.
+- **Each method is one step, but `execute` makes two calls.** The other worker can run between them.
+- **With one courier,** two customers were told they got him.
 :::
 
 :::check id=br6-two-clients-one-counter-q3
-Which changes make the check and the take one step, so that `free` never goes below 0?
+Which changes make the check and the take one step?
 
-One of the options uses this new method of `CourierPool`:
+One option uses this new method of `CourierPool`:
 
 ```java
 public synchronized boolean tryTake() {
@@ -362,16 +360,14 @@ public synchronized boolean tryTake() {
 }
 ```
 
-- [ ] `execute` is declared `public synchronized Serializable execute(CourierPool pool)`.
-- [x] In `execute`, the whole `if` statement is wrapped in `synchronized (pool) { ... }`.
-- [ ] The field `free` is declared `volatile`.
-- [x] `execute` becomes `return pool.tryTake() ? "ASSIGNED" : "BUSY";`.
-- [ ] The actor thread pool is replaced by an ordinary thread pool with the same number of workers.
+- [ ] Make `execute` itself synchronized.
+- [x] Lock the pool around the whole `if`.
+- [ ] Declare `free` as `volatile`.
+- [x] Have `execute` call `tryTake` instead.
+- [ ] Use an ordinary thread pool instead.
 
-- **`synchronized (pool)` uses the lock that the pool's own methods use.** No other worker can enter `free()` or `take()` between this worker's check and its take.
-- **`tryTake` does the same from the inside:** the check and the take sit in one synchronized method.
-- **A `synchronized execute` locks the command object.** Each customer sent a command of its own, so the two workers take two different locks.
-- **`volatile` does not join a check and an action into one step.**
-- **An ordinary pool promises even less** than the actor pool, and it also lets two workers run at once.
+- **Both right answers use the pool's own lock** for the check and the take together.
+- **A synchronized `execute` locks the command,** and each customer has a different one.
+- **`volatile` and another thread pool** do not join two steps into one.
 :::
 :::

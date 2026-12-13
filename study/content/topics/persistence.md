@@ -834,39 +834,36 @@ ID  Name                 GroupNum  TA_ID
 ```
 
 :::check id=ps12-foreign-key-q1
-`TA_ID` is declared `INTEGER` {{=REFERENCES TEACHING_ASSISTANTS(ID)|PRIMARY KEY|REFERENCES PRACTICAL_SESSIONS(GroupNum)}}. That makes it a {{=foreign key|primary key|unique column}}.
+`TA_ID` is a {{=foreign key|primary key|unique column}}, because its value must {{=match the ID of an existing assistant|be different in every row|never be empty}}.
 
-- **`TA_ID` is a foreign key:** its value must be the `ID` of an existing teaching assistant, so it is declared `REFERENCES TEACHING_ASSISTANTS(ID)`.
-- **It is not a primary key:** groups 11 and 12 both have `TA_ID` 1, and a primary key never repeats.
+- A foreign key points at the key of a row in another table.
+- `TA_ID` is not unique: groups 11 and 12 both have `TA_ID` 1.
 :::
 
 :::check id=ps12-foreign-key-q2
-Which declarations fit the description of the two tables?
+Which statements fit the description of the two tables?
 
-- [x] `GroupNum INTEGER PRIMARY KEY`
-- [ ] `TA_ID INTEGER PRIMARY KEY`
-- [x] `ID INTEGER PRIMARY KEY`
-- [ ] `OfficeHours TEXT NOT NULL`
-- [x] `Name TEXT NOT NULL`
+- [x] The group number identifies a practical session
+- [ ] `TA_ID` identifies a practical session
+- [x] `ID` identifies a teaching assistant
+- [ ] Office hours must always be filled in
+- [x] A teaching assistant's name must always be filled in
 
-- **The primary keys** are the columns that identify a row: `GroupNum` for a session, and `ID` for a teaching assistant.
-- **`TA_ID` cannot be a primary key,** because one teaching assistant may run several sessions, so the value repeats.
-- **`Name`** must always be filled in, so it is `NOT NULL`.
-- **`OfficeHours`** may be missing, so it must not be `NOT NULL`.
+- A primary key never repeats. `TA_ID` repeats, since one assistant may run several sessions.
+- Only the name is required. Office hours may be missing.
 :::
 
 :::check id=ps12-foreign-key-q3
-Each statement is tried on its own, on the data shown. Which one does the **foreign key** reject?
+Each new session is tried on its own, on the data shown. Which one does the **foreign key** reject?
 
-- [ ] `INSERT INTO PRACTICAL_SESSIONS VALUES (13, 3, NULL, NULL)`
-- [ ] `INSERT INTO PRACTICAL_SESSIONS VALUES (11, 2, 'Room 90', 'Sun 12-14')`
-- [x] `INSERT INTO PRACTICAL_SESSIONS VALUES (14, 8, 'Room 90', 'Sun 12-14')`
-- [ ] `INSERT INTO PRACTICAL_SESSIONS VALUES (15, 1, 'Room 34', 'Tue 10-12')`
+- [ ] Group 13 with assistant 3, location and time empty
+- [ ] Group 11 with assistant 2
+- [x] Group 14 with assistant 8
+- [ ] Group 15 with assistant 1
 
-- **Group 14 with `TA_ID` 8:** no teaching assistant has `ID` 8, so the foreign key rejects the row.
-- **Group 11 with `TA_ID` 2** is also rejected, but by the primary key: group 11 already exists.
-- **Group 13 with `TA_ID` 3** is fine. Yair exists, and a null location and time are allowed.
-- **Group 15 with `TA_ID` 1** is fine. Shaked simply runs a third session.
+- No teaching assistant has `ID` 8, so the foreign key rejects group 14.
+- Group 11 is rejected too, but by the primary key: it already exists.
+- The other two are fine. Empty values are allowed, and one assistant may run several sessions.
 :::
 
 :::
@@ -900,29 +897,15 @@ ID  Name                 GroupNum  TA_ID  Location  Time
 - **Group 13** has no teaching assistant yet, so its `TA_ID` is null.
 
 :::check id=ps12-join-q1
-Which query returns `Time`, `Location`, `GroupNum`, and the teaching assistant's `Name` for every practical session that has a teaching assistant, and for no other session?
+You want every practical session that has a teaching assistant, with the assistant's name, and no other session. Which join does this?
 
-```sql
--- Query A
-SELECT ps.Time, ps.Location, ps.GroupNum, ta.Name
-FROM PRACTICAL_SESSIONS ps LEFT JOIN TEACHING_ASSISTANTS ta ON ps.TA_ID = ta.ID
+- [ ] A left join that keeps every session
+- [ ] A query on both tables with no matching condition
+- [x] An inner join matching `TA_ID` with the assistant's `ID`
 
--- Query B
-SELECT ps.Time, ps.Location, ps.GroupNum, ta.Name
-FROM PRACTICAL_SESSIONS ps, TEACHING_ASSISTANTS ta
-
--- Query C
-SELECT ps.Time, ps.Location, ps.GroupNum, ta.Name
-FROM PRACTICAL_SESSIONS ps INNER JOIN TEACHING_ASSISTANTS ta ON ps.TA_ID = ta.ID
-```
-
-- [ ] Query A
-- [ ] Query B
-- [x] Query C
-
-- **Query C** keeps only the pairs where `ps.TA_ID` equals `ta.ID`. That is groups 11 and 12, each with Shaked.
-- **Query A** keeps every session, so it also returns group 13, with a null `Name`.
-- **Query B** has no matching condition, so it is the Cartesian product. It pairs every session with every assistant: 3 times 3 is 9 rows.
+- An inner join keeps only matched pairs: groups 11 and 12.
+- A left join also returns group 13, with an empty name.
+- With no condition, every session pairs with every assistant: 9 rows.
 :::
 
 :::check id=ps12-join-q2
@@ -1048,29 +1031,29 @@ The clinic wants a report: every visit, with the pet's name and the owner's name
 :::
 
 :::check id=ps13-dto-dao-q3
-In `repo.pets.find(7)`, the call `c.fetchone()` returns {{=(7, 'Loki', 2)|[(7, 'Loki', 2)]|a Pet object}}.
+The clinic calls `repo.pets.find(7)`.
 
-`Pet(*row)` with that row is the same call as {{=Pet(7, 'Loki', 2)|Pet((7, 'Loki', 2))|Pet(7)}}.
+The call `fetchone()` returns {{=one tuple of values|a list of tuples|a Pet object}}.
 
-`repo.pets.find_all()` returns {{=a list of two Pet objects|a list of two tuples|one Pet object}}.
+`find` then {{=builds a Pet from those values|returns the tuple unchanged|returns the cursor}}.
 
-- **`fetchone()`** returns one row as a tuple, not a list of rows.
-- **The star** spreads the tuple into separate arguments, one for each constructor parameter.
-- **`fetchall()`** returns all the rows as a list of tuples, and `find_all` turns each tuple into a `Pet`.
+`find_all` returns {{=a list of Pet objects|a list of tuples|one Pet object}}.
+
+- A database query returns plain tuples, not your classes.
+- The DAO turns each row into a DTO, so the logic sees only objects.
 :::
 
 :::check id=ps13-dto-dao-q4
 Which of these are true about this persistence layer?
 
-- [x] The logic can add a pet with `repo.pets.insert(Pet(9, 'Rexi', 2))`, without writing any SQL
-- [ ] Each of the three DAOs opens its own connection to `clinic.db`
-- [x] `create_tables` is on the repository because it concerns all three tables
+- [x] The logic can add a pet without writing any SQL
+- [ ] Each of the three DAOs opens its own connection
+- [x] Creating the tables belongs on the repository, since it concerns all three
 - [ ] Renaming the column `fee` of `visits` forces a change in `_Pets`
 
-- **The logic talks in objects.** It builds a `Pet` and hands it to the DAO, and only the DAO writes SQL.
-- **One connection:** the repository opens it once and passes the same `conn` to every DAO.
-- **`create_tables`** is not about one table, so no single DAO owns it.
-- **A change in `visits`** touches only `Visit` and `_Visits`. `_Pets` knows only the `pets` table.
+- The logic builds a `Pet` and hands it to the DAO. Only the DAO writes SQL.
+- The repository opens one connection and shares it with every DAO.
+- A change in `visits` touches only `Visit` and `_Visits`.
 :::
 
 :::
@@ -1129,16 +1112,16 @@ Which `col_mapping` builds the right `Album` from it?
 :::
 
 :::check id=ps13-orm-find-q3
-Which of these are true about `row_map`, `col_mapping`, and the hand-written `find`?
+Which of these are true about `row_map` and the hand-written `find`?
 
-- [x] `row_map((1959, 'Kind of Blue', 'Miles Davis'), [0, 1, 2], Album)` raises no error, and returns an album whose `title` is 1959
+- [x] A wrong mapping raises no error, and silently builds a wrong object
 - [ ] `row_map` has to be written again for every new DTO class
-- [x] The hand-written `find` returns a wrong `Album`, with no error, if its query is changed to `SELECT *`
-- [x] The same `row_map` builds another DTO when it gets that class as `dto_type`, with a mapping that fits it
+- [x] With `SELECT *`, the hand-written `find` silently builds a wrong `Album`
+- [x] The same `row_map` can build other DTO classes, given a fitting mapping
 
-- **Python does not check types here,** so a wrong mapping gives a wrong object silently. That is why the mapping must be built with care.
-- **`row_map` is generic:** the class and the mapping are parameters, so one function serves every DTO.
-- **The hand-written `find`** works only while its `SELECT` lists the columns in constructor order. `SELECT *` returns the table's order, with `year` first.
+- Python does not check types here, so a title can become 1959.
+- `row_map` gets the class and the mapping as parameters, so one function serves all.
+- `SELECT *` uses the table's order, with `year` first.
 :::
 :::
 
@@ -1177,19 +1160,17 @@ member_id  day         branch  minutes
 ```
 
 :::check id=prac-sql-constraints-q1
-Each insert is tried on its own, on the data shown. Which of them fail?
+Each new member is tried on its own, on the data shown. Which inserts fail?
 
-- [x] `INSERT INTO members(id, name, plan_id) VALUES (13, 'Adi', 3)`
-- [ ] `INSERT INTO members(id, name, plan_id) VALUES (14, 'Lior', 1)`
-- [x] `INSERT INTO members(id, email, plan_id) VALUES (15, 'gal@mail.com', 1)`
-- [ ] `INSERT INTO members(id, name, email, plan_id) VALUES (16, 'Noa', 'noa2@mail.com', 2)`
-- [x] `INSERT INTO members(id, name, email, plan_id) VALUES (17, 'Ziv', 'omer@mail.com', 1)`
+- [x] Adi, on plan 3
+- [ ] Lior, on plan 1, with no email
+- [x] A member with no name
+- [ ] A second member called Noa, with a new email
+- [x] Ziv, using Omer's email
 
-- **Adi:** plan 3 does not exist, so the foreign key on `plan_id` rejects the row.
-- **Lior** is fine. His `email` is null, which is allowed, because `email` is not `NOT NULL`. Two missing values do not count as equal, so Tal's null is no clash with `UNIQUE`.
-- **Member 15 has no name,** and `name` is `NOT NULL`.
-- **A second Noa** is fine. `name` is not `UNIQUE`, and her id and email are new.
-- **Ziv** reuses Omer's email, and `email` is `UNIQUE`.
+- Plan 3 does not exist, so the foreign key fails. The name is `NOT NULL`, and email is `UNIQUE`.
+- An empty email is allowed, and two empty values do not count as equal.
+- Names are not `UNIQUE`.
 :::
 
 :::check id=prac-sql-constraints-q2
@@ -1269,15 +1250,15 @@ FROM (passengers INNER JOIN bookings ON passengers.id = bookings.passenger_id)
 ```
 
 :::check id=prac-sql-join-steps-q1
-Which query returns exactly the right rows?
+What makes a query return exactly the real bookings, with the right passenger and flight?
 
-- [ ] Query A
-- [ ] Query B
-- [x] Query C
+- [ ] Matching each passenger's id with a flight's id
+- [ ] Listing the three tables, with no matching condition
+- [x] Matching each booking to its passenger and to its flight
 
-- **Query C** follows the two foreign keys: each booking is matched to its passenger through `passenger_id`, and to its flight through `flight_id`.
-- **Query B** has no join condition, so it is the Cartesian product: every passenger with every flight and every booking.
-- **Query A** compares a passenger's id with a flight's id. Those two numbers mean different things, so the match is meaningless.
+- A join follows the foreign keys, here the two that `bookings` holds.
+- With no condition you get every combination of rows.
+- Passenger ids and flight ids mean different things.
 :::
 
 :::check id=prac-sql-join-steps-q2
@@ -1343,31 +1324,15 @@ The query returns Gil with {{=3|5|1}} and Rona with {{=2|5|1}}. Paz {{=does not 
 :::
 
 :::check id=prac-sql-group-q2
-Which query returns the average tip of each zone?
+You want the average tip of each zone. What should the rows be grouped by?
 
-```sql
--- Query A
-SELECT zone, AVG(tip)
-FROM deliveries
-GROUP BY courier_id
+- [ ] By courier
+- [ ] No grouping at all
+- [x] By zone
 
--- Query B
-SELECT zone, AVG(tip)
-FROM deliveries
-
--- Query C
-SELECT zone, AVG(tip)
-FROM deliveries
-GROUP BY zone
-```
-
-- [ ] Query A
-- [ ] Query B
-- [x] Query C, which gives `north` 20 and `south` 35
-
-- **Group by what you want one row for.** One row for each zone means `GROUP BY zone`. The three `north` tips, 10, 30, and 20, average to 20. The two `south` tips, 20 and 50, average to 35.
-- **Query A** groups by courier, so each average mixes both zones.
-- **Query B** has no `GROUP BY`, so `AVG` runs over all five tips together and gives one row, 26.
+- Group by what you want one row for: `north` gives 20, `south` gives 35.
+- Grouping by courier mixes the zones.
+- With no grouping you get one average, 26.
 :::
 
 :::check id=prac-sql-group-q3
@@ -1432,53 +1397,25 @@ Which of these are true about the design? The graders' notes took points off for
 :::
 
 :::check id=exam-15a-q4-q2
-In the query of Part B, the row of Ringo Starr is found with `Subscribers.Name = 'Ringo Starr'`.
+The query of Part B finds the messages received by Ringo Starr's family members.
 
-The received messages are the activities with `Activities.Type =` {{='Message Received'|'Ringo Starr'|'Relatives'}}.
+`Relatives` is used to find {{=the phone numbers of Ringo's relatives|the messages themselves|Ringo's own name}}.
 
-The activities that are wanted are those whose `Activities.Subscriber` equals {{=Relatives.FamilyMember|Relatives.Subscriber|Subscribers.PhoneNumber}}.
+From `Activities` we want the rows that belong to {{=each relative|Ringo himself|every customer}}, and whose type is {{='Message Received'|'Ringo Starr'|'Relatives'}}.
 
-- **`Activities.Subscriber`** is the customer the action belongs to. The query wants the actions of the relatives.
-- **In the rows of `Relatives` that start from Ringo,** `Relatives.Subscriber` is Ringo's own number, and `Relatives.FamilyMember` is the relative's number.
+- A row of `Relatives` links the customer's number to one relative's number.
+- The activities wanted are the relatives' actions, not Ringo's.
 :::
 
 :::check id=exam-15a-q4-q3
-Which query returns the messages received by the family members of Ringo Starr?
+In what order should the query of Part B connect the tables?
 
-```sql
--- Query A
-SELECT Activities.Content
-FROM (Subscribers JOIN Relatives
-        ON Subscribers.PhoneNumber = Relatives.Subscriber)
-     JOIN Activities
-        ON Relatives.Subscriber = Activities.Subscriber
-WHERE Subscribers.Name = 'Ringo Starr' AND
-      Activities.Type = 'Message Received'
+- [ ] Ringo's row, then `Relatives`, then Ringo's own activities
+- [ ] Ringo's row, then straight to his activities
+- [x] Ringo's row, then `Relatives`, then each relative's activities
 
--- Query B
-SELECT Activities.Content
-FROM Subscribers JOIN Activities
-        ON Subscribers.PhoneNumber = Activities.Subscriber
-WHERE Subscribers.Name = 'Ringo Starr' AND
-      Activities.Type = 'Message Received'
-
--- Query C
-SELECT Activities.Content
-FROM (Subscribers JOIN Relatives
-        ON Subscribers.PhoneNumber = Relatives.Subscriber)
-     JOIN Activities
-        ON Relatives.FamilyMember = Activities.Subscriber
-WHERE Subscribers.Name = 'Ringo Starr' AND
-      Activities.Type = 'Message Received'
-```
-
-- [ ] Query A
-- [ ] Query B
-- [x] Query C
-
-- **The path of Query C:** from Ringo's row in `Subscribers`, through `Relatives` to each relative's number, and then to that relative's activities.
-- **Query B** skips `Relatives`, so it returns Ringo's own messages. That mistake lost 2 points.
-- **Query A** goes through `Relatives`, but then matches `Relatives.Subscriber`, which is Ringo's number again. It returns Ringo's own messages, once for each relative.
+- The path goes through each relative's number to that relative's actions.
+- Skipping `Relatives` returns Ringo's own messages. That lost 2 points.
 :::
 
 :::check id=exam-15a-q4-q4
@@ -1534,43 +1471,26 @@ Which of these are true about this model?
 :::
 
 :::check id=exam-16a-q4-q2
-The query of Part B ends like this. Fill in the two blanks.
+In the query of Part B, the tapes must be from January 1969, oldest first.
 
-```sql
-WHERE Tapes.Date >= '1969-01-01' AND Tapes.Date {{=<= '1969-01-31'|= '1969-01-31'|>= '1969-12-31'}} AND
-      Tapes.Band = 'The Beatles' AND
-      Participants.Name = 'Billy Preston' AND
-      Participants.Role = 'Keyboards'
-ORDER BY Tapes.Date {{=ASC|DESC}}
-```
+The date filter keeps dates {{=from January 1 to January 31|equal to January 31 only|from January 1 onward, with no end}}.
 
-- **January 1969** is every date from the first of the month to the last, so the second condition is "up to January 31".
-- **`ASC`** sorts in ascending order, the oldest tape first.
+The results are sorted by date in {{=ascending|descending}} order.
+
+- A whole month needs both a start and an end.
+- Ascending order puts the oldest tape first.
 :::
 
 :::check id=exam-16a-q4-q3
-The query of Part B starts with `SELECT Tapes.Song, Tapes.Take`. Which `FROM` part is right?
+The query of Part B needs each tape with its participants. How should it connect `Tapes` to `Participants`?
 
-```sql
--- Version A
-FROM Tapes INNER JOIN Participants ON Tapes.Band = Participants.Name
+- [ ] Match the tape's band name with the participant's name
+- [x] Go through `TapeParticipants`, matching each id to its own table
+- [ ] Go through `TapeParticipants`, matching tape ids with participant ids
 
--- Version B
-FROM Tapes INNER JOIN TapeParticipants ON Tapes.Id = TapeParticipants.TapeId
-     INNER JOIN Participants ON Participants.Id = TapeParticipants.ParticipantId
-
--- Version C
-FROM Tapes INNER JOIN TapeParticipants ON Tapes.Id = TapeParticipants.ParticipantId
-     INNER JOIN Participants ON Participants.Id = TapeParticipants.TapeId
-```
-
-- [ ] Version A
-- [x] Version B
-- [ ] Version C
-
-- **Version B follows the foreign keys:** a tape to its rows in `TapeParticipants`, and each of those rows to its participant.
-- **Version A** matches a band's name to a person's name, and skips the junction table.
-- **Version C** crosses the keys: it compares a tape's id with a participant's id. Those are unrelated numbers.
+- `TapeParticipants` links a tape to each of its participants.
+- A band's name is not a person's name.
+- A tape id and a participant id are unrelated numbers.
 :::
 
 :::
@@ -1668,15 +1588,14 @@ The receipts report: {{=Receipts.find_all|Receipts.insert|Products.find}}.
 :::
 
 :::check id=exam-17a-q4-q2
-What does `find_all` return in place of the `...`?
+`fetchall()` returns a list of rows from `receipts`. What should `find_all` return?
 
-- [ ] `Receipt(*all)`
-- [x] `[Receipt(*r) for r in all]`
-- [ ] `Receipt(all[0], all[1], all[2])`
+- [ ] One `Receipt` built from the whole list
+- [x] A list with one `Receipt` for each row
+- [ ] The first three rows, as one `Receipt`
 
-- **`fetchall()`** returns a list of rows, and each row is a tuple of three values.
-- **Each row becomes one DTO:** `Receipt(*r)` spreads the row's three values into the constructor, and the list comprehension does it for every row.
-- **`Receipt(*all)`** would pass whole rows as the constructor's arguments, one row for each argument.
+- Each row is a tuple of three values, one for each field of the DTO.
+- So every row becomes its own object.
 :::
 
 :::check id=exam-17a-q4-q3
@@ -1744,39 +1663,38 @@ class Assignments(object):
 ```
 
 :::check id=exam-17b-q4-q1
-`assignments` is an object of the DAO class `Assignments`. The manager assigns worker 7 to job 4 with:
+`assignments` is an object of the DAO class `Assignments`. The manager assigns worker 7 to job 4.
 
-`assignments.insert(Assignment(7, 4,` {{=0|1|None}}`))`
+The new row is inserted with `finished` set to {{=0|1|None}}.
 
 Later, `finish(4)` runs an {{=UPDATE|DELETE|INSERT}} statement.
 
-- **The manager states that the job is not finished yet,** so the new row gets 0 in `finished`. The field is `NOT NULL`, so it cannot be left empty.
-- **Finishing a job** changes a field of an existing row. That is an `UPDATE`.
+- The job is not finished yet, and the field cannot be left empty.
+- Finishing a job changes a row that already exists.
 :::
 
 :::check id=exam-17b-q4-q2
-Which statement does `find_unfinished` run, to get the numbers of the jobs in progress?
+How does `find_unfinished` get the numbers of the jobs in progress?
 
-- [ ] `SELECT num FROM jobs WHERE finished = 0`
-- [ ] `SELECT job_num FROM assignments WHERE finished = 1`
-- [x] `SELECT job_num FROM assignments WHERE finished = 0`
+- [ ] Search `jobs` for rows marked as not finished
+- [ ] Search `assignments` for rows marked as finished
+- [x] Search `assignments` for rows marked as not finished
 
-- **The field `finished` is in `assignments`,** not in `jobs`. So the first statement names a field that `jobs` does not have.
-- **Only job numbers are asked for,** and `assignments` already has them, so no join is needed.
-- **The second statement** returns the finished jobs.
+- The field `finished` is in `assignments`, not in `jobs`.
+- `assignments` already holds the job number, so no join is needed.
 :::
 
 :::check id=exam-17b-q4-q3
 Which of these are true about this design?
 
-- [x] `finish` runs `UPDATE assignments SET finished = 1 WHERE job_num = ?`, with `[job_num]` as its values
+- [x] `finish` marks the row of that job as finished
 - [ ] `finish` should delete the row of the assignment
-- [x] `Assignments` needs no `delete` method, because none of the garage's needs deletes data
-- [x] Assigning a worker to a job whose number is not in `jobs` breaks a foreign key
+- [x] `Assignments` needs no `delete` method
+- [x] Assigning a worker to a job missing from `jobs` breaks a foreign key
 
-- **The worker reports only the job number,** so the `WHERE` part uses only `job_num`.
-- **Deleting the row** would lose the record that the job was assigned and done. The need is to mark the job as done.
-- **Both `worker_id` and `job_num` are foreign keys,** so an assignment can only name a worker and a job that exist.
+- Deleting the row would lose the record of the work.
+- No need of the garage removes data.
+- An assignment can only name a worker and a job that exist.
 :::
 
 :::
@@ -1813,64 +1731,36 @@ CREATE TABLE grades (
 ```
 
 :::check id=exam-18a-q4-q1
-The primary key of `questions2years` is {{=question_id_A, question_id_B, year|question_id_A, question_id_B|no key at all}}.
+The primary key of `questions2years` is {{=the two questions and the year|the two questions only|no key at all}}.
 
-The primary key of `grades` is {{=question_id, year|question_id, grade|no key at all}}.
+The primary key of `grades` is {{=the question and the year|the question and the grade|no key at all}}.
 
-- **Every table must have a primary key,** so "no key" is never the answer.
-- **`question_id_A, question_id_B`** is not enough: the same pair of questions may come back in another year, and that row would be rejected. The exam's answer adds the year.
-- **`question_id, grade`** would let one question have two different grades in the same year. A question is given once in a year, so it has one grade for each year.
+- Every table must have a primary key.
+- The same pair of questions may return in another year.
+- A question has one grade per year, so the grade is not part of the key.
 :::
 
 :::check id=exam-18a-q4-q2
-With the two keys of the exam's answer, the tables hold these rows:
+With the exam's keys, questions 3 and 8 were paired in 2018, and question 3 has grade 50 for 2018. Which new rows are rejected?
 
-- `questions2years`: `(3, 8, 2018)`
-- `grades`: `(3, 50, 2018)`
+- [ ] The pair 3 and 8 for 2019
+- [x] The pair 3 and 8 for 2018
+- [x] Grade 70 for question 3 in 2018
+- [ ] Grade 50 for question 3 in 2019
 
-Questions 3 and 8 exist. Each insert is tried on its own. Which of them are rejected?
-
-- [ ] `INSERT INTO questions2years VALUES (3, 8, 2019)`
-- [x] `INSERT INTO questions2years VALUES (3, 8, 2018)`
-- [x] `INSERT INTO grades VALUES (3, 70, 2018)`
-- [ ] `INSERT INTO grades VALUES (3, 50, 2019)`
-
-- **The same pair of questions in 2019** is a new key, because the year is part of the key. A question may come back in another year.
-- **The same pair in 2018 again** is a duplicate key.
-- **A second grade for question 3 in 2018** is a duplicate key, even though the grade is different: the grade is not part of the key.
-- **A grade for question 3 in 2019** is a new key.
+- A repeated key is rejected, and a new year gives a new key.
+- The grade is not part of the key, so a different grade does not help.
 :::
 
 :::check id=exam-18a-q4-q3
-Which query returns the texts of the questions that were given in moed B in place of the moed A questions of 2018 whose average grade was below 56?
+You want the texts of the moed B questions that replaced weak moed A questions of 2018 (average grade below 56). Which plan works?
 
-```sql
--- Query 1
-SELECT questions.text
-FROM grades JOIN questions ON grades.question_id = questions.id
-WHERE grades.year = 2018 AND grades.grade < 56;
+- [ ] Find low grades, and return those same questions' texts
+- [ ] Check the moed B question's grade, and return its text
+- [x] Check the moed A question's grade, and return the moed B text
 
--- Query 2
-SELECT questions.text
-FROM questions2years JOIN questions ON questions2years.question_id_B = questions.id
-     JOIN grades ON questions.id = grades.question_id
-WHERE questions2years.year = 2018 AND grades.grade < 56;
-
--- Query 3
-SELECT questions.text
-FROM questions2years JOIN questions ON questions2years.question_id_B = questions.id
-     JOIN grades ON questions2years.question_id_A = grades.question_id
-WHERE questions2years.year = 2018 AND grades.grade < 56;
-```
-
-- [ ] Query 1
-- [ ] Query 2
-- [x] Query 3
-
-- **Two different questions are involved.** The grade is checked on the moed A question, and the text is taken from the moed B question.
-- **Query 3** joins `questions` through `question_id_B`, for the text, and `grades` through `question_id_A`, for the grade. This is the exam's answer.
-- **Query 2** joins `grades` to the moed B question, so it checks the wrong grade.
-- **Query 1** never reads `questions2years`, so it returns the texts of the weak questions themselves.
+- Two different questions are involved: one for the grade, one for the text.
+- `questions2years` is what links them.
 :::
 
 :::
@@ -1913,71 +1803,38 @@ CREATE TABLE Rentals (
 :::check id=exam-19a-q4-q1
 Complete the keys of Part A.
 
-In `Properties`: `FOREIGN KEY(host_id) REFERENCES` {{=Users(id)|Properties(property_id)|Rentals(user_id)}}
+`host_id` in `Properties` points at {{=a user|a property|a rental}}.
 
-In `Rentals`: `FOREIGN KEY(user_id) REFERENCES Users(id)` and `FOREIGN KEY(property_id) REFERENCES` {{=Properties(property_id)|Users(id)|Rentals(property_id)}}
+A row of `Rentals` points at {{=its guest and its property|its guest and its host|its property only}}.
 
-In `Rentals`: `PRIMARY KEY(`{{=property_id, check_in|property_id|user_id, property_id}}`)`
+The primary key of `Rentals` is {{=the property and the check-in date|the property alone|the guest and the property}}.
 
-- **A host is a user,** so `host_id` points at `Users`. There is one table of people, because the same user can be a guest and a host.
-- **A rental** points at its guest and at its property. The host is known from the property, so `Rentals` has no `host_id`.
-- **`property_id, check_in`** identifies a rental: a property has one rental that starts on a given day.
-- **`property_id` alone** would let a property be rented only once ever. **`user_id, property_id`** would stop a guest from coming back to the same property.
-- **A key should be minimal.** Answers that put both dates in the key lost a point.
+- A host is a user. The host of a rental is known from its property.
+- The property alone would allow only one rental ever.
+- Guest and property would stop a guest from returning.
 :::
 
 :::check id=exam-19a-q4-q2
-Part B asks for the DTO and the DAO of the table `Users`. Fill in the blanks.
+Part B asks for the DTO and the DAO of the table `Users`, which has an id and a name.
 
-```python
-class User(object):
-    def __init__(self, {{=id, name|conn|user_id}}):
-        self.id = id
-        self.name = name
+The DTO holds {{=one field for each column|the database connection|only the id}}.
 
-class _Users:
-    def __init__(self, conn):
-        self._conn = conn
+The DAO's `insert` passes the values to the SQL {{=separately, through placeholders|by gluing them into the text|as part of the table name}}.
 
-    def insert(self, user_id, name):
-        self._conn.cursor().execute("""
-            INSERT INTO Users (id, name) VALUES ({{=?, ?|id, name|user_id, name}})
-        """, [{{=user_id, name|self.id, self.name|name}}])
-```
-
-- **The DTO** holds all the columns of its table, and `Users` has two: `id` and `name`.
-- **The SQL text holds a `?` for each value.** The values themselves are passed separately, in the list.
-- **The list** gives the values in the order of the `?` marks: first the id, then the name.
+- A DTO mirrors one row of its table.
+- Placeholders keep the values apart from the SQL text, in the same order.
 :::
 
 :::check id=exam-19a-q4-q3
-Part C: for a given property, return every recommendation that its guests wrote: the guest's name, the check-out date, and the recommendation (`rec_on_host`). Rentals with no recommendation are filtered out. `$property_id` stands for the given property. Which query is right?
+Part C: for a given property, return what its guests recommended, with each guest's name and check-out date. Which plan is right?
 
-```sql
--- Query A
-SELECT name, check_out, rec_on_host
-FROM Rentals INNER JOIN Users ON user_id = Users.id
-WHERE rec_on_host IS NOT NULL AND Rentals.property_id = $property_id
+- [x] Join rentals to the guest, and skip empty recommendations
+- [ ] Join rentals to the property's host, and skip empty recommendations
+- [ ] Join rentals to the guest, and keep every rental
 
--- Query B
-SELECT name, check_out, rec_on_host
-FROM Rentals INNER JOIN Properties ON Rentals.property_id = Properties.property_id
-     INNER JOIN Users ON Properties.host_id = Users.id
-WHERE rec_on_host IS NOT NULL AND Rentals.property_id = $property_id
-
--- Query C
-SELECT name, check_out, rec_on_host
-FROM Rentals INNER JOIN Users ON user_id = Users.id
-WHERE Rentals.property_id = $property_id
-```
-
-- [x] Query A
-- [ ] Query B
-- [ ] Query C
-
-- **Query A** joins each rental to its guest through `user_id`, and keeps the rentals of the given property that have a recommendation.
-- **Query B** joins `Users` through the property's `host_id`, so `name` is the host's name, not the guest's. The solution marks this condition as a significant mistake.
-- **Query C** has no `IS NOT NULL` test, so it also returns the rentals whose recommendation is missing.
+- The name wanted is the guest's, found through `user_id`.
+- Going through `host_id` gives the host's name. That is a significant mistake.
+- Rentals with no recommendation must be filtered out.
 :::
 
 :::
@@ -2023,60 +1880,41 @@ CREATE TABLE Movie_watches (
 :::check id=exam-20a-q4-q1
 Complete the keys of Part A.
 
-The `??` after `id INT`, in `Users` and in `Movies`, is {{=PRIMARY KEY|FOREIGN KEY|NOT NULL}}.
+The `id` of `Users` and of `Movies` is {{=the primary key|a foreign key|an optional field}}.
 
-In `Movie_watches`: `FOREIGN KEY(user_id) REFERENCES Users(id)` and `FOREIGN KEY(movie_id) REFERENCES` {{=Movies(id)|Users(id)|Movie_watches(movie_id)}}
+A row of `Movie_watches` points at {{=a user and a movie|a user only|another watch}}.
 
-In `Movie_watches`: `PRIMARY KEY(`{{=user_id, movie_id, date|user_id, movie_id|movie_id, date}}`)`
+Its primary key is {{=user, movie and date|user and movie|movie and date}}.
 
-- **Each user and each movie** is identified by its `id`.
-- **A watch** points at its user and at its movie, so it has two foreign keys.
-- **`user_id, movie_id, date`** identifies a watch, because a user does not watch the same movie twice on the same day.
-- **`user_id, movie_id`** would stop a user from watching a movie again on another day. **`movie_id, date`** would let only one user watch a movie on a given day.
+- Each user and movie is identified by its id.
+- User and movie alone would forbid watching again another day.
+- Movie and date alone would allow one viewer per day.
 :::
 
 :::check id=exam-20a-q4-q2
-Part B: when a user starts to watch a movie, a row is added to `Movie_watches`. At the end, the user may give a score and a review. The exam asks for the DTO `Movie_watch`, and for the DAO methods `insert(self, user_id, movie_id, date)` and `update(self, user_id, movie_id, date, score, review)`. Which of these are true about the solution?
+Part B: when a user starts a movie, a row is added to `Movie_watches`. At the end, the user may add a score and a review. Which of these are true about the solution?
 
-- [x] The constructor of `Movie_watch` takes all five fields: `user_id`, `movie_id`, `date`, `score`, and `review`
-- [ ] The constructor of `Movie_watch` takes only `user_id`, `movie_id`, and `date`, because a new row has only these
-- [x] `insert` runs `INSERT INTO Movie_watches (user_id, movie_id, date) VALUES (?,?,?)`
-- [x] `update` runs `UPDATE Movie_watches SET score = (?), review = (?) WHERE user_id = (?) AND movie_id = (?) AND date = (?)`
-- [ ] `update` needs only `WHERE movie_id = (?)` to find the right row
+- [x] The DTO `Movie_watch` holds all five fields
+- [ ] The DTO holds only the three fields known at the start
+- [x] `insert` fills only user, movie and date
+- [x] `update` finds the row by user, movie and date
+- [ ] `update` can find the row by the movie alone
 
-- **A DTO represents a whole row of its table,** so it holds all five fields. The solution notes that many students wrote only the first three.
-- **`insert`** fills the three fields that are known when the watch starts. `score` and `review` may be empty, so they stay null.
-- **`update`** must find one row, and a row is identified by its primary key: the user, the movie, and the date. `movie_id` alone would change the watches of every user.
+- A DTO represents a whole row. Many students wrote only three fields.
+- Score and review stay empty until the end.
+- One row is identified by its whole primary key.
 :::
 
 :::check id=exam-20a-q4-q3
-Part C: for a user's `id` and a year, return the list of that user's watches in that year: the date, the movie's name, the score, and the review. The exam gives a hint: `YEAR(date)` takes the year out of a date. `$id` and `$year` stand for the given values. Which query is right?
+Part C: list one user's watches in a given year, with each movie's name. Which plan is right?
 
-```sql
--- Query A
-SELECT date, Movies.name, Movie_watches.score, Movie_watches.review
-FROM Movies INNER JOIN Movie_watches ON Movies.id = Movie_watches.user_id
-WHERE user_id = $id AND YEAR(date) = $year
+- [ ] Match each movie's id with the watch's user id
+- [x] Match each watch to its movie, then filter by user and year
+- [ ] List both tables with no matching condition, then filter
 
--- Query B
-SELECT date, Movies.name, Movie_watches.score, Movie_watches.review
-FROM Movies INNER JOIN Movie_watches ON Movies.id = Movie_watches.movie_id
-WHERE user_id = $id AND YEAR(date) = $year
-
--- Query C
-SELECT date, Movies.name, Movie_watches.score, Movie_watches.review
-FROM Movies, Movie_watches
-WHERE user_id = $id AND YEAR(date) = $year
-```
-
-- [ ] Query A
-- [x] Query B
-- [ ] Query C
-
-- **Query B** joins each watch to its movie through the foreign key `movie_id`, then keeps the given user's watches of the given year.
-- **Query A** compares a movie's id with a user's id. Those are unrelated numbers.
-- **Query C** has no join condition, so every watch of the user is paired with every movie.
-- **`Movie_watches.score`** is written with its table, because `Movies` has a `score` field too.
+- The foreign key `movie_id` links a watch to its movie.
+- Movie ids and user ids are unrelated numbers.
+- With no condition, each watch pairs with every movie.
 :::
 
 :::

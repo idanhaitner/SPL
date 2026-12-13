@@ -504,15 +504,13 @@ public:
 };
 ```
 
-- [x] `_number` now gets its value in the only place a `const` member can get it
-- [x] `_owner` is built once, instead of being built empty and then assigned
-- [ ] The `const` in `const std::string& owner` means `_owner` can never change later
-- [ ] The initializer list runs after the constructor body
+- [x] It is the only place `_number` can get its value
+- [x] `_owner` is built once, not built empty and then assigned
+- [ ] The `const` on `owner` means `_owner` can never change
+- [ ] It runs after the constructor body
 
-- **`_number`:** the initializer list comes before the body, while the member is being created.
-- **`_owner`:** in the old version it was first built as an empty string and then assigned, which did the work twice.
-- **The `const` on the parameter:** it is a promise about the caller's string during the call. It says nothing about the member `_owner`, which is not `const`.
-- **The order:** the list comes first, and the body runs once every member exists.
+- The list runs before the body, while the members are being created.
+- `const` on the parameter protects the caller's string, not the member `_owner`.
 :::
 
 :::check id=prac-classes-seat-q3
@@ -593,15 +591,14 @@ public:
 ```
 
 :::check id=prac-classes-factory-q1
-Which line compiles in a function outside the class?
+How can a function outside the class get a new `Student`?
 
-- [ ] `Student a("Avi");`
-- [ ] `Student* b = new Student("Benni");`
-- [x] `Student* c = Student::create("Gadi");`
+- [ ] Declare a local `Student` and pass it a name
+- [ ] Use `new` to call the constructor
+- [x] Call `Student::create` with a name
 
-- **The constructor is `private`:** in a `class`, members are `private` unless you say otherwise, and the constructor comes before `public:`. So nobody outside the class can call it.
-- **The first two lines:** both call the constructor directly. Using `new` does not change that.
-- **The third line:** `create` is `public` and `static`, so it needs no object. It is inside the class, so it may call the `private` constructor.
+- **The constructor is `private`,** so outside code cannot call it, with or without `new`.
+- **`create`** is `public` and `static`: it needs no object and, being inside the class, may call the constructor.
 :::
 
 :::check id=prac-classes-factory-q2

@@ -672,16 +672,16 @@ static <T> T max(T[] arr, Comparator<T> comp) {
 ```
 
 :::check id=dolav-ps5-lambda-capture-q1
-Which calls find the heaviest cow in `Cow[] cows`?
+`cows` is an array of cows. Which comparators make `max` return the heaviest one?
 
-- [x] `max(cows, (a, b) -> a.getWeight() - b.getWeight())`
-- [x] `max(cows, new Comparator<Cow>() { public int compare(Cow a, Cow b) { return a.getWeight() - b.getWeight(); } })`
-- [ ] `max(cows, (a, b) -> b.getWeight() - a.getWeight())`
-- [ ] `max(cows, a -> a.getWeight())`
+- [x] A lambda returning `a`'s weight minus `b`'s
+- [x] An anonymous `Comparator` class that does the same
+- [ ] A lambda returning `b`'s weight minus `a`'s
+- [ ] A lambda that takes one cow and returns its weight
 
-- **The lambda and the anonymous class** are the same comparator, written two ways. Both return a positive number when `a` is heavier.
-- **`b - a`** reverses the order, so `max` returns the lightest cow.
-- **`a -> a.getWeight()`** takes one parameter, but `compare` takes two, so it does not compile.
+- A lambda and an anonymous class are two ways to write the same comparator.
+- `b` minus `a` reverses the order, so `max` returns the lightest cow.
+- `compare` takes two parameters, so a one-parameter lambda does not compile.
 :::
 
 :::check id=dolav-ps5-lambda-capture-q2
