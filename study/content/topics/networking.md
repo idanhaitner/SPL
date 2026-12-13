@@ -363,18 +363,6 @@ Why does UDP fit this exchange?
 - **A lost reply is fine here,** because a fresh number comes 2 seconds later.
 :::
 
-:::check id=ps9-tcp-udp-q2
-The reply datagram is lost on its way to the sign. Which are true?
-
-- [x] The sign keeps waiting and is never told.
-- [ ] The server notices the loss and resends.
-- [x] The sign needs its own timeout and resend.
-- [ ] The sign may get only half the reply.
-
-- **UDP is best-effort:** the sign cannot tell a lost reply from a slow server.
-- **A datagram is never split.**
-:::
-
 :::check id=ps9-tcp-udp-q3
 The team rewrites the sign with TCP. It now opens `new Socket("10.0.0.7", 9100)`, writes the bytes of `FREE? level2`, and reads the reply from the socket's `InputStream`.
 
@@ -437,27 +425,6 @@ Which change fixes the client on every machine?
 - **Both sides must name the same charset,** or they match only by luck.
 :::
 
-:::check id=ps9-encoding-q3
-Which are true about the classes in the two pieces of code?
-
-- [x] `InputStreamReader` turns incoming bytes into characters.
-- [x] `BufferedReader` splits characters into lines.
-- [ ] `PrintWriter` turns the characters into bytes.
-- [x] Code that names no charset may fail elsewhere.
-
-- **`OutputStreamWriter` applies the charset on the way out.**
-- **Machines can have different default charsets.**
-:::
-
-:::check id=ps9-encoding-q4
-After the fix, the client answers with the letter ב. What must its side do so the server reads it correctly?
-
-The characters are turned into bytes by {{=OutputStreamWriter|BufferedReader|InputStreamReader}}.
-
-That object must be given {{=the same charset the server reads with|the client machine's default charset|no charset at all}}.
-
-- **On the way out, the writer encodes,** and the server's reader must decode with the same charset.
-:::
 :::
 
 To sum up, processes talk through sockets given by the transport layer, and choose between UDP, which sends whole datagrams with no connection or guarantees, and TCP, which keeps a reliable, ordered stream of bytes over a connection.

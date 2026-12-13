@@ -666,19 +666,6 @@ int n = channel.write(buf);      // line 4: this time n == 3
 - **`flip`** sets `limit` to the current `position`, and then `position` to 0.
 - **The channel is non-blocking,** so `write` sends only what fits now. Here it took 3 of the 4 bytes.
 
-:::check id=ps10-flip-q1
-Which of these are true right after line 2, before `flip`?
-
-- [ ] `limit` is 4, because four bytes were stored
-- [x] `position` is 4
-- [ ] `capacity` is 8, because four bytes are used
-- [x] `limit` is 12
-
-- **A new buffer** starts with position 0, and with limit and capacity both 12.
-- **`put` moves only `position`.** After four bytes it is 4. Limit and capacity are still 12.
-- **`capacity` never changes** for the whole life of the buffer.
-:::
-
 :::check id=ps10-flip-q2
 Right after line 3, `position` is {{=0|4|12}}, `limit` is {{=4|12|0}}, and `capacity` is {{=12|4|8}}.
 
@@ -750,18 +737,6 @@ R2 starts {{=when R1 completes|when the selector thread has no events|when every
 - While R1 runs, R2 waits in the handler's own queue.
 - When R1 completes, the pool starts the handler's next task, R2. So one client's messages run one at a time, in order.
 :::
-
-:::check id=ps11-actor-order-q3
-While R1 is running, a second client sends `BID vase 15`. The selector thread submits it as R3, with that client's handler as the actor. Which are true in version B?
-
-- [ ] R3 waits until R1 and R2 are done.
-- [x] R3 can run at the same time as R1.
-- [x] The selector thread only submits tasks and never runs the protocol.
-- [ ] R2 may run before R1 if a worker is free.
-
-- **Order is kept inside one actor only.** Tasks of different actors run at the same time.
-- **R2 never passes R1,** because both belong to the same handler.
-:::
 :::
 
 :::problem id=ps11-write-interest title="Watching for write" source="materials/sessions/SPL_PS11.pptx" kind=exercise solution_origin=derived
@@ -782,7 +757,7 @@ class ScoreHandler {
         while (!writeQueue.isEmpty()) {
             ByteBuffer top = writeQueue.peek();
             chan.write(top);                      // writes what fits now
-            if (top.hasRemaining()) return;       // line A
+            if (top.hasRemaining()) return;
             writeQueue.remove();
         }
         key.interestOps(SelectionKey.OP_READ);    // line B
@@ -806,18 +781,6 @@ A student deletes line B. All replies were sent, and no client is sending. What 
 - **Line B is the cure:** once the queue is empty, watch only for reading.
 :::
 
-:::check id=ps11-write-interest-q2
-At line A, `top.hasRemaining()` is true. This means that {{=the channel took only a part of the reply|the whole reply was sent|the client closed the connection}}.
-
-The method returns, and the interest set stays {{=OP_READ together with OP_WRITE|OP_READ alone|OP_WRITE alone}}.
-
-The selector calls `continueWrite` again when {{=the channel has room again|a new reply is added to the queue|the pool has a free worker}}.
-
-- A non-blocking `write` sends only what fits now. Bytes left in `top` mean the channel is full.
-- The reply stays at the head of the queue, and `OP_WRITE` stays set, since there is still something to send.
-- When the channel has room again, the selector reports a write event, and `continueWrite` goes on from where it stopped.
-:::
-
 :::check id=ps11-write-interest-q3
 When should the selector watch a channel for writing?
 
@@ -830,17 +793,6 @@ When should the selector watch a channel for writing?
 - **A non-blocking write may send only a part,** so someone must say when there is room for the rest.
 :::
 
-:::check id=ps11-write-interest-q4
-A worker thread calls `send(reply)` itself, while the selector thread is inside `select`. Which are true?
-
-- [x] The write queue is shared, so it must be thread-safe.
-- [x] The worker's change of interest set may block.
-- [ ] Deleting line B is the right fix.
-- [x] Better: the worker asks the selector thread to make the change.
-
-- **Only the selector thread should change registrations.** Others leave it a task and wake it with `wakeup`.
-- **Deleting line B** brings back the spin, which is a different bug.
-:::
 :::
 
 :::problem id=ps10-stomp title="STOMP frames" source="materials/sessions/SPL_PS10.pptx" kind=exercise solution_origin=derived
@@ -866,9 +818,6 @@ The frames in this problem:
 | `CONNECTED` | server | `version` | The `CONNECT` was accepted |
 | `SUBSCRIBE` | client | `id`, `destination` | Asks to receive what is sent to that destination |
 | `MESSAGE` | server | `subscription`, `message-id`, `destination` | Delivers one message to a subscriber |
-| `DISCONNECT` | client | `receipt` | The client is about to leave |
-| `RECEIPT` | server | `receipt-id` | The client's frame that carried this receipt number was processed |
-| `ERROR` | server | `message` | Something went wrong |
 
 A client has just opened a TCP socket to the server. It wants to receive the messages of `/topic/a`.
 
@@ -884,18 +833,6 @@ What must the client do before messages from the topic can reach it?
 - **`MESSAGE` is sent only by the server.**
 :::
 
-:::check id=ps10-stomp-q2
-The client sends the `SUBSCRIBE` frame. Which are true?
-
-- [x] If subscribing fails, the server answers with `ERROR`.
-- [ ] The server rejects headers that come in another order.
-- [x] Later messages to the topic reach this client.
-- [ ] On success, the server sends `CONNECTED` again.
-
-- **After an `ERROR` frame** the server closes the connection.
-- **Header order does not matter,** and `CONNECTED` answers only `CONNECT`.
-:::
-
 :::check id=ps10-stomp-q3
 The server reads a client's frames from a TCP stream, byte by byte.
 
@@ -908,18 +845,6 @@ If one read from the socket brings a frame and a half, the half {{=is kept until
 - **Framing:** every STOMP frame ends with `'\0'`. That is how the receiver finds message boundaries in a stream of bytes.
 - **The blank line** only separates the headers from the body.
 - **TCP does not keep message boundaries,** so the decoder must keep the bytes of an unfinished frame until the rest arrives.
-:::
-
-:::check id=ps10-stomp-q4
-The client wants to leave, and to be sure everything it sent was processed. It sends `DISCONNECT` with a receipt number. What does it wait for before closing the socket?
-
-- [ ] A second `CONNECTED` frame.
-- [x] A `RECEIPT` frame with the same number.
-- [ ] An `ERROR` frame that ends the session.
-- [ ] Nothing, it may close right away.
-
-- **The receipt asks the server to confirm the frame.**
-- **A client that just closes** cannot know that the server got everything it sent.
 :::
 :::
 
@@ -944,13 +869,7 @@ public class ChatEncoderDecoder implements MessageEncoderDecoder<String> {
     private byte[] bytes = null;       // null: the next byte is a length
     private int count = 0;
 
-    public byte[] encode(String message) {
-        byte[] text = message.getBytes(StandardCharsets.UTF_8);
-        byte[] out = new byte[text.length + 1];
-        out[0] = (byte) text.length;                    // the length first
-        System.arraycopy(text, 0, out, 1, text.length); // then the text
-        return out;
-    }
+    public byte[] encode(String message) { ... }        // the length byte, then the text
 
     public String decodeNextByte(byte nextByte) {
         if (bytes == null) {                            // a length byte
@@ -993,16 +912,6 @@ Which are true about this decoder and the design?
 - **Nothing is lost between reads,** because the decoder keeps the unfinished message in its fields.
 :::
 
-:::check id=prac-reactor-encdec-q3
-`encode("join")` returns {{=5|4|6}} bytes.
-
-The first of them has the value {{=4|5|0}}.
-
-The decoder on the other side uses that first byte to know {{=how many bytes to wait for|which client sent the message|which charset to use}}.
-
-- **`"join"` is 4 bytes in UTF-8.** The encoder puts the length, 4, in front, so it returns 5 bytes.
-- **The two sides must match:** the encoder writes the length exactly where the decoder expects it. With a delimiter protocol, the encoder would add the delimiter at the end instead.
-:::
 :::
 
 :::problem id=prac-reactor-factories title="One protocol object per quiz client" source="materials/lectures/Chapter 11 - Reactor.pptx" kind=exercise solution_origin=derived
@@ -1087,23 +996,6 @@ Ann's bytes `ANS` arrive. Then Ben's bytes `QUIT;` arrive, before the rest of An
 - **So each client needs its own decoder.**
 :::
 
-:::check id=prac-reactor-factories-q3
-The server is started correctly:
-
-```java
-new QuizServer(7000, () -> new QuizProtocol(), () -> new SemicolonDecoder()).serve();
-```
-
-Three clients connect, and each sends 10 messages. Which are true?
-
-- [x] Three protocol objects are created, one per client.
-- [ ] Thirty protocol objects are created, one per message.
-- [x] Every client has its own score.
-- [ ] One shared protocol works too, because `score` is private.
-
-- **The server calls the factory once per accepted client,** and each call creates a new object.
-- **`private` hides a field from other classes.** It does not give each client a copy.
-:::
 :::
 
 :::problem id=prac-reactor-models title="Choosing a concurrency model" source="materials/lectures/Chapter 11 - Reactor.pptx" kind=exercise solution_origin=derived
@@ -1158,19 +1050,6 @@ With model 4 and a pool of 8, the socket I/O of all 5,000 clients is done by {{=
 - **Model 2:** one thread for each client, never reused. Thousands of threads can exhaust the server's memory.
 - **Model 3:** a pool thread runs a whole conversation, so 8 threads serve 8 clients. The other 4,992 handlers sit in the pool's queue, even when the 8 served clients are silent.
 - **Model 4:** one communication thread does all the I/O. The 8 pool threads only process messages, one message per task, so every client gets a turn.
-:::
-
-:::check id=prac-reactor-models-q3
-A connected client is silent for ten minutes in mid-conversation. Which are true?
-
-- [x] In model 3, a pool thread stays blocked on it.
-- [ ] In model 3, the thread is freed between messages.
-- [x] In model 4, no thread waits for this client.
-- [ ] In model 4, one pool thread is blocked reading it.
-- [x] In model 4, pool threads move on to other clients.
-
-- **Model 3:** a task is a whole conversation, so the thread stays with its client.
-- **Model 4:** only the communication thread touches sockets, without blocking, and a task is one message.
 :::
 :::
 
@@ -1247,30 +1126,6 @@ The list of replies, `_outData`, now holds pairs of {{=buffer and address|channe
 - **Replying:** each task remembers the sender's address, so the reply can go back to the right client through the same channel, with `send`.
 - **The output list** therefore holds pairs of (buffer, address): what to send, and to whom.
 :::
-
-:::check id=exam-15a-q3-q3
-The exam asks for one advantage and one disadvantage of moving from TCP to UDP. Which pair is right?
-
-- [ ] Every message arrives, but each client needs a socket.
-- [x] Cheaper communication, but messages may be lost or reordered.
-- [ ] Order is kept, but each message needs a handshake.
-- [ ] Faster accept, but messages may be merged.
-
-- **The gain:** no connection and no resending.
-- **The price:** a message may be lost, or arrive out of order.
-:::
-
-:::check id=exam-15a-q3-q4
-Which are true?
-
-- [x] One TCP socket cannot serve all the clients.
-- [ ] A UDP channel per client would be faster.
-- [x] More channels would not help one I/O thread.
-- [x] Over UDP, message order need not be kept.
-
-- **A TCP connection is between exactly two sockets.**
-- **One thread does all the reading and writing,** and UDP promises no order to begin with.
-:::
 :::
 
 :::problem id=exam-16b-q3 title="Executor fairness" source="materials/exams/16-b.pdf" kind=exam solution_origin=derived
@@ -1335,16 +1190,6 @@ Client A has moved far more bytes than client B. Which scenario shows that A can
 - **The same scenario works for "more handled requests".**
 :::
 
-:::check id=exam-16b-q3-q2
-Tasks are put in the executor by {{=the selector thread only|the pool threads|one thread per client}}.
-
-Their order is decided by {{=the order of the ready keys|each client's byte count|each client's request count}}.
-
-The reactor never takes into account {{=what happened in the past|which clients are ready|which handler owns a key}}.
-
-- **Tasks are submitted as the selector thread walks the ready keys,** with no history kept.
-:::
-
 :::check id=exam-16b-q3-q3
 Now fix it, so that the executor serves first the client that used the server less.
 
@@ -1359,20 +1204,6 @@ To count bytes sent, `write` adds {{=the number of bytes actually written|the si
 - **Each task counts for its own client,** so the order reflects each client's share.
 :::
 
-:::check id=exam-16b-q3-q4
-The fixed task keeps two counters. Which needs synchronization?
-
-- One counts bytes. It is changed in `read` and `write`, and read when the task is queued.
-- One counts handled requests. It is changed in `run`, and read when the task is queued.
-
-- [ ] Both counters.
-- [ ] Neither, because each client has its own task.
-- [x] Only the request counter.
-- [ ] Only the byte counter.
-
-- **The byte counter is used only by the selector thread.**
-- **The request counter is changed by a pool thread** and read by the selector thread, so `volatile` or `AtomicInteger` is needed.
-:::
 :::
 
 :::problem id=exam-17a-q3 title="Where framing runs" source="materials/exams/17-a.pdf" kind=exam solution_origin=derived
@@ -1428,18 +1259,6 @@ class ActorThreadPool<T> {
 - **`compThroughput()`** returns `processedMessages / (time * threadPoolSize)`.
 - **`time`** is the time since the server started, in milliseconds.
 
-:::check id=exam-17a-q3-q1
-In the student's design, `continueRead` returns {{=a list of Runnables, one for each complete message|one Runnable for the whole buffer|the messages themselves, as strings}}.
-
-The loop that calls `decodeNextByte` now runs on the {{=selector thread|pool thread}}.
-
-`handleReadWrite` then {{=submits every task of the list to the pool|runs the tasks itself|submits only the first task}}.
-
-- **One read can hold several messages,** so `continueRead` must return a list of tasks. An answer that handled only one message lost points.
-- **Each task** only calls `protocol.process` on its message, and queues the response.
-- **`handleReadWrite`** loops over the list and calls `pool.submit(handler, task)` for each task.
-:::
-
 :::check id=exam-17a-q3-q2
 With the student's design, can the actor pool be replaced by an ordinary fixed thread pool?
 
@@ -1463,18 +1282,6 @@ Messages: {{=after the message was processed|when the decoder finds the message|
 
 - **Count where the thing really happens.** A queued reply is not yet written.
 - **A message counts only after it was executed.**
-:::
-
-:::check id=exam-17a-q3-q4
-Which are true about implementing the two methods?
-
-- [x] The counters need synchronization, such as `AtomicInteger`.
-- [x] The server must remember when it started.
-- [ ] Both throughputs divide only by the time.
-- [x] The number of pool threads must be saved.
-
-- **Several threads update and read the counters.**
-- **Computation throughput is per pool thread,** so it divides by the time and the number of threads.
 :::
 
 :::
@@ -1512,18 +1319,6 @@ Can Shraga's proposal reduce the load on the selector thread?
 
 - **The load comes from traffic,** so the reads and writes of the selector thread are the heavy part.
 - **Workers only run the protocol.**
-:::
-
-:::check id=exam-18a-q3-q2
-Why does Nahum's proposal work?
-
-- [ ] The protocol work moves to the second selector thread.
-- [ ] The second thread takes over accepting clients.
-- [x] Reads and writes are split between two threads.
-- [ ] Two threads wait on the same selector.
-
-- **Each selector thread does I/O only for its own clients,** with its own `Selector`.
-- **Accepting stays on the first thread.**
 :::
 
 :::check id=exam-18a-q3-q3
@@ -1582,21 +1377,6 @@ public class ActorThreadPool<T> {
 
 The reactor calls `pool.submit(handler, task)`: the actor is the client's connection handler, and the task handles the requests found in one read.
 
-The handler's write side, which the selector thread runs on a write event:
-
-```java
-public void continueWrite() {
-    while (!writeQueue.isEmpty()) {
-        ByteBuffer top = writeQueue.peek();       // one buffer is one response
-        chan.write(top);                          // non-blocking: writes what fits now
-        if (top.hasRemaining()) return;
-        writeQueue.remove();
-    }
-    if (protocol.shouldTerminate()) close();
-    else reactor.updateInterestedOps(chan, SelectionKey.OP_READ);
-}
-```
-
 :::check id=exam-19a-q3-q1
 The task of Request-2 is submitted while the task of Request-1 of the same client is still running.
 
@@ -1624,40 +1404,6 @@ Which of these explain why the two promises hold?
 - **An ordinary pool** may run two tasks of one client in any order.
 :::
 
-:::check id=exam-19a-q3-q3
-The exam asks to change `continueWrite` so that one write event sends exactly one response, completely:
-
-```java
-if (!writeQueue.isEmpty()) {
-    ByteBuffer top = writeQueue.peek();
-    while (top.hasRemaining())
-        chan.write(top);
-    writeQueue.remove();
-}
-```
-
-Why does this go against the idea of the reactor?
-
-- [ ] A pool thread now writes to the channel.
-- [ ] The client cannot join a response sent in parts.
-- [x] The selector thread waits on one client, stalling the others.
-- [ ] Watching for write is never turned off.
-
-- **The selector thread must never wait on one client.**
-- **The loop lasts until the channel has room for the whole response.**
-:::
-
-:::check id=exam-19a-q3-q4
-The server must send `Welcome!` to each client right after accepting it, keeping the division of work. Which solution does that?
-
-- [ ] The accept code writes the text straight to the channel.
-- [ ] A pool task asks to write, then queues the reply.
-- [x] A pool task builds and queues the reply, then asks to write.
-- [ ] The accept code builds the string and only watches for write.
-
-- **The protocol creates the message and the encoder-decoder encodes it,** in a task for the pool.
-- **Queue first, then ask for `OP_WRITE`.** The selector thread does the writing.
-:::
 :::
 
 :::problem id=exam-19b-q3 title="The next request on the same worker" source="materials/exams/19-b.pdf" kind=exam solution_origin=derived
@@ -1668,7 +1414,6 @@ public class ActorThreadPool<T> {
     // playingNow: the set of actors that have a task in 'threads' now
     private final Map<T, Queue<Runnable>> acts = new WeakHashMap<>();   // pending tasks of each actor
     private final ExecutorService threads;
-    private final ReadWriteLock actsRWLock = new ReentrantReadWriteLock();
 
     public void submit(T act, Runnable r) {
         synchronized (act) {
@@ -1692,32 +1437,7 @@ public class ActorThreadPool<T> {
         }
     }
 
-    private Queue<Runnable> pendingRunnablesOf(T act) {
-        actsRWLock.readLock().lock();
-        Queue<Runnable> pending = acts.get(act);
-        actsRWLock.readLock().unlock();
-        if (pending == null) {
-            actsRWLock.writeLock().lock();
-            acts.put(act, pending = new LinkedList<>());
-            actsRWLock.writeLock().unlock();
-        }
-        return pending;
-    }
-}
-```
-
-On a write event, the selector thread runs the handler's `continueWrite`:
-
-```java
-public void continueWrite() {
-    while (!writeQueue.isEmpty()) {
-        ByteBuffer top = writeQueue.peek();       // one buffer is one response
-        chan.write(top);                          // non-blocking: writes what fits now
-        if (top.hasRemaining()) return;
-        writeQueue.remove();
-    }
-    if (protocol.shouldTerminate()) close();
-    else reactor.updateInterestedOps(chan, SelectionKey.OP_READ);
+    private Queue<Runnable> pendingRunnablesOf(T act) { ... }   // the actor's queue in 'acts'
 }
 ```
 
@@ -1749,19 +1469,6 @@ Which principle does this new version go against?
 - **A client that keeps sending** can hold a thread and starve the others.
 :::
 
-:::check id=exam-19b-q3-q3
-Which are true about the code in this problem?
-
-- [x] One write event may send only part of a response.
-- [x] One write event may send all the waiting responses.
-- [ ] One write event always sends exactly one response.
-- [x] Reading the map needs a lock, because others add to it.
-- [ ] Only one thread at a time can hold the read lock.
-
-- **`continueWrite` sends until the queue is empty or the channel is full.**
-- **Many threads can hold the read lock together.** Only the write lock is exclusive.
-- **Reads are common and additions are rare,** so this beats `synchronized`.
-:::
 :::
 
 :::problem id=exam-20a-q3 title="A logger for the reactor" source="materials/exams/20-a.pdf" kind=exam solution_origin=derived
@@ -1782,7 +1489,7 @@ public class Logger {
 }
 ```
 
-The places in the reactor that do those actions:
+A shared `logger` is added to the reactor, and each action calls `logger.log` right where it happens:
 
 ```java
 // class Reactor, selector thread
@@ -1817,23 +1524,8 @@ public void continueWrite() {                     // selector thread, on a write
 }
 ```
 
-:::check id=exam-20a-q3-q1
-A shared `logger` is added to the reactor. Each report sits next to the action it reports. Where does each call go?
-
-"connected" goes in {{=handleAccept|continueRead|the worker's task}}.
-
-"read" goes in {{=continueRead|the worker's task|handleAccept}}.
-
-"processed" goes in {{=the worker's task|continueRead|continueWrite}}.
-
-"written" goes in {{=continueWrite|the worker's task|handleAccept}}.
-
-- **Report after the action happened,** not when it was only planned.
-- **Three calls run on the selector thread,** and one on a worker thread.
-:::
-
 :::check id=exam-20a-q3-q2
-After this change, which threads may become blocked, and why?
+Which threads may become blocked because of the log, and why?
 
 - [x] The selector thread, because it logs too.
 - [x] A worker thread, because it logs too.
@@ -1858,17 +1550,6 @@ The queued messages are written by {{=the selector thread, when the file is read
 - **A partial write stays in the queue** for the next event.
 :::
 
-:::check id=exam-20a-q3-q4
-A student only swapped in a non-blocking `FileChannel`. His `log` is not synchronized and writes straight to the file. He got half the points. What is wrong?
-
-- [ ] A file channel cannot be used without a selector.
-- [x] Writes can collide or be partial, so bytes get lost.
-- [ ] The selector thread still blocks on a busy disk.
-- [ ] Every message is now written twice.
-
-- **A non-blocking write sends zero or more bytes,** not always the whole message.
-- **Two threads must not write at once,** and writes should happen only when the file is ready.
-:::
 :::
 
 :::problem id=exam-24a-q3 title="Communication threads" source="materials/exams/24-a.pdf" kind=exam solution_origin=derived
@@ -1964,31 +1645,6 @@ In the end the channel is registered for {{=OP_READ only, and the new response i
 
 - **In the original reactor** `continueWrite` runs on the selector thread, which changes the registration at once. A worker's change is a task that runs later, so the final state is `OP_READ | OP_WRITE`.
 - **Here both changes are tasks,** and the wrong one can be the last. The selector thread goes back to sleep in `select`, and the response waits in the queue.
-:::
-
-:::check id=exam-24a-q3-q3
-The exam asks to fix the code and keep the two extra threads. Which fix solves all the problems?
-
-- [ ] Use an actor pool for the two threads, nothing else.
-- [ ] Make the read and write methods synchronized.
-- [x] Use an actor pool, and also lock the write queue's updates.
-- [ ] Remove the two threads and use the selector thread.
-
-- **The actor pool** keeps one client's communication tasks apart and in order.
-- **A worker is in another pool,** so "queue empty, stop writing" and "add reply, start writing" must lock the same queue.
-- **Synchronized methods** still let tasks reach the workers in the wrong order.
-:::
-
-:::check id=exam-24a-q3-q4
-Another student suggests only this instead: keep a single communication thread. Does it solve the problems?
-
-- [ ] Yes, all problems came from two threads per client.
-- [x] No, it can still race with a worker thread.
-- [ ] No, one thread can still read twice at once.
-- [ ] Yes, it is now the selector thread again.
-
-- **One thread stops two reads or two writes at once.**
-- **It is still not the selector thread,** so its late change can cancel the worker's request to write.
 :::
 :::
 

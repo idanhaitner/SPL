@@ -55,39 +55,6 @@ Now the phone sends the two reports as two UDP datagrams, `A1B2#` and then `C3D4
 - **UDP does not promise delivery or order.** Each datagram may be lost, and the two may arrive in either order.
 - **A datagram that does arrive is whole.** It is never split, and never merged with another one.
 :::
-
-:::check id=br6-what-arrives-q3
-The TCP server finds the reports with this decoder. The server passes it every byte it reads, one call per byte.
-
-```java
-class ReportDecoder {
-    private String soFar = "";          // the unfinished report
-
-    // a report when one is complete, else null
-    public String decodeNextByte(byte nextByte) {
-        if (nextByte != '#') {
-            soFar = soFar + (char) nextByte;
-            return null;
-        }
-        String report = soFar;
-        soFar = "";
-        return report;
-    }
-}
-```
-
-By mistake, the server creates one `ReportDecoder` and uses it for two couriers, each on its own connection. Courier X sends `A1B2#` and courier Y sends `C3D4#`. The server reads `A1` from X, then `C3` from Y, then `B2#` from X, then `D4#` from Y, and passes the bytes to the shared decoder in that order.
-
-The first report the decoder returns is {{=A1C3B2|A1B2|C3D4}}.
-
-Nobody sent that report. It happened because the field `soFar` holds {{=one unfinished report, and two connections added to it|a copy of every report that arrived|nothing between one call and the next}}.
-
-The server needs {{=one decoder for each connection|one decoder for each report|one decoder for each worker thread}}.
-
-- **The decoder has state:** the text of the report collected so far. That state belongs to one conversation.
-- **Two connections that share it mix their bytes.** The second report it returns is `D4`, which is also wrong.
-- **That is why a server gets a factory for decoders,** and calls it once for every client it accepts.
-:::
 :::
 
 ## The layers of the server
@@ -269,26 +236,6 @@ What happens when the app sends a `PlaceOrder` now?
 - **The check happens when writing,** which throws `NotSerializableException`.
 :::
 
-:::check id=br6-what-travels-q3
-`PlaceOrder` has a field of type `Courier`, and sending the command fails:
-
-```java
-class Courier {                          // does not implement Serializable
-    String name = "Dana";
-}
-```
-
-Which changes, each by itself, let the command be sent?
-
-- [x] Make the field `transient`.
-- [ ] Make the field `final`.
-- [x] Make `Courier` implement `Serializable`.
-- [ ] Nest `Courier` inside `PlaceOrder`.
-
-- **A `transient` field is skipped,** so the server's copy holds `null`.
-- **A serializable courier** travels along with the command.
-- **`final` and nesting change nothing:** the field is still written.
-:::
 :::
 
 :::problem id=br6-two-clients-one-counter title="Two customers, one free courier" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
@@ -322,17 +269,6 @@ class AssignCourier implements Command<CourierPool> {
     }
 }
 ```
-
-:::check id=br6-two-clients-one-counter-q1
-What does the actor thread pool promise about these two commands?
-
-- [ ] They run one after the other.
-- [ ] The one read first runs first.
-- [x] Nothing, so two workers may run them together.
-- [ ] Both run on the selector thread.
-
-- **The pool orders only the tasks of one connection.** A and B are different connections.
-:::
 
 :::check id=br6-two-clients-one-counter-q2
 Follow a run in which two workers are inside `execute` at the same time.

@@ -342,12 +342,6 @@ Which bodies are required?
 - **When the generated members are fine:** when every member already manages its own memory, as `std::string` or `std::vector` do.
 - **Why the second option is wrong:** sharing the chain is exactly the bug the rule of three prevents.
 :::
-
-:::check id=ps3-rule-of-three-q3
-Copy-and-swap builds a {{=temporary|second list|reference}}, swaps the two `head` pointers, and lets that object's destructor release the old chain.
-
-This way, assignment needs no new code of its own: it reuses the copy constructor to build the temporary and the destructor to release the old chain.
-:::
 :::
 
 :::problem id=prac-r3-which-member title="Which special member runs?" source="materials/lectures/Chapter 4 - Rule of Thee.pptx" kind=exercise solution_origin=derived
@@ -400,14 +394,6 @@ Which of the two calls, `show(a)` and `peek(a)`, makes a copy of `a`?
 - **`show` takes its parameter by value,** so the copy constructor builds `img` as a copy of `a`.
 - **`peek` takes a reference,** so `img` is just another name for `a`, and nothing is copied.
 :::
-
-:::check id=prac-r3-which-member-q3
-`img`, the parameter of `show`, is destroyed {{=when show returns|at the end of main|never}}. At the end of `main`, the three images are destroyed in the order {{=c, b, a|a, b, c|b, a, c}}.
-
-- **`img` is a local of `show`,** so its destructor runs as soon as `show` returns, and releases only `img`'s own buffer.
-- **Local objects are destroyed in the reverse order of their creation:** `c` was created last, so it goes first, and `a` goes last.
-- **`peek` destroys nothing,** because its reference is not a new object.
-:::
 :::
 
 :::problem id=prac-r3-shallow-trace title="Following a shallow copy" source="materials/lectures/Chapter 4 - Rule of Thee.pptx" kind=exercise solution_origin=derived
@@ -456,39 +442,6 @@ What happens when `main` ends?
 
 - **Objects are destroyed in reverse order,** so `yours` goes first and releases the one array.
 - **`mine._songs` is now a dangling pointer.** Its destructor releases the same array again, which is a double free, and the behavior is undefined.
-:::
-
-:::check id=prac-r3-shallow-trace-q3
-Which copy constructor fixes the bug?
-
-```cpp
-// Version A
-Playlist(const Playlist& other)
-    : _songs(other._songs), _size(other._size) { }
-
-// Version B
-Playlist(const Playlist& other)
-    : _songs(new int[other._size]), _size(other._size) {
-    for (int i = 0; i < _size; i++)
-        _songs[i] = other._songs[i];
-}
-
-// Version C
-Playlist(const Playlist& other) : _size(other._size) {
-    delete[] _songs;
-    _songs = new int[_size];
-    for (int i = 0; i < _size; i++)
-        _songs[i] = other._songs[i];
-}
-```
-
-- [ ] Version A
-- [x] Version B
-- [ ] Version C
-
-- **Version A** is exactly what the compiler already generates: it copies the address, so the bug stays.
-- **Version B** is a deep copy: a new array of its own, then every song copied into it.
-- **Version C** releases `_songs` before it ever held anything. A copy constructor builds a new object, so there is no old array to release, and `delete[]` on an uninitialized pointer is undefined behavior. Releasing the old array is the job of the assignment operator.
 :::
 :::
 
@@ -560,15 +513,6 @@ In `a = b`, which array does `temp`'s destructor release when the function retur
 - **`temp`** starts with a new copy of `b`'s songs.
 - **The swap** gives that copy to `a`, and gives `a`'s old array to `temp`.
 - **When `temp` is destroyed,** its destructor releases `a`'s old array, exactly once. `b` is never touched.
-:::
-
-:::check id=prac-r3-assignment-q3
-Copy and swap needs {{=no self-assignment check|a self-assignment check|a second delete[]}}, because `temp` is {{=always a separate copy|the same object as other|a reference to this}}.
-
-If `new` throws while building `temp`, `a` is {{=left unchanged|left with a released array|left empty}}.
-
-- **No check needed:** in `p = p`, `temp` is a copy of `p`, so swapping with it leaves `p`'s songs unchanged.
-- **Safe when allocation fails:** the only allocation happens inside `temp`, before `a` is touched. If it throws, `a` still holds its old array.
 :::
 :::
 
@@ -652,40 +596,12 @@ private:
 };
 ```
 
-:::check id=exam-17b-q2-q1
-What should the constructor `Terrain(int w, int h)` store in `_cells`?
-
-- [x] `new T[w * h]`
-- [ ] `nullptr`
-- [ ] `new T[w + h]`
-
-- The board needs one cell per square: `w * h`.
-- `nullptr` allocates no board at all.
-:::
-
 :::check id=exam-17b-q2-q2
-Which version of the copy constructor makes a deep copy?
+Each version copies `_w` and `_h` from `other`. Which version of the copy constructor makes a deep copy?
 
-```cpp
-// Version A
-Terrain(const Terrain& other)
-    : _w(other._w), _h(other._h), _cells(other._cells) {}
-
-// Version B
-Terrain(const Terrain& other)
-    : _w(other._w), _h(other._h), _cells(new T[other._w * other._h]) {}
-
-// Version C
-Terrain(const Terrain& other)
-    : _w(other._w), _h(other._h), _cells(new T[other._w * other._h]) {
-    for (int i = 0; i < _w * _h; i++)
-        _cells[i] = other._cells[i];
-}
-```
-
-- [ ] Version A
-- [ ] Version B
-- [x] Version C
+- [ ] A: set `_cells` to `other._cells`
+- [ ] B: set `_cells` to `new T[_w * _h]`, and stop there
+- [x] C: set `_cells` to `new T[_w * _h]`, then copy every cell of `other` into it
 
 A deep copy needs two steps: allocate an array of its own, then copy every cell into it.
 
@@ -706,20 +622,6 @@ Which of these are true about the destructor and the copy constructor of `Terrai
 - **The shared board:** the compiler's copy constructor copies only the pointer `_cells`. When one of the two objects is destroyed, the other is left pointing at released memory.
 - **The rule of three at work:** once the class needs that destructor, it also needs its own copy constructor.
 - **`_w` and `_h`** are plain `int`s inside the object. They were never allocated with `new`, so there is nothing to release.
-:::
-
-:::check id=exam-17b-q2-q4
-`Terrain` still uses the compiler-generated assignment operator.
-
-After `a = b`, where both boards already exist, `a._cells` holds {{=the same address as b._cells|a new copy of b's cells|nullptr}}.
-
-The array that `a` held before is {{=never released|released by the assignment|moved into b}}.
-
-To fix both, the rule of three asks for one more method: {{=a copy assignment operator|a second destructor|a default constructor}}.
-
-- **The generated assignment** copies the fields one by one, so `a._cells` gets the same address as `b._cells`, and the two boards are now shared.
-- **`a`'s old array is leaked:** nothing points at it anymore, and nothing releases it.
-- **The fix** is a copy assignment operator, for example with copy and swap, which builds a full copy first and then swaps it in.
 :::
 :::
 

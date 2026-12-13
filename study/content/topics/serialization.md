@@ -401,14 +401,6 @@ The file moves to a different JVM, where `Player.total` is still 0, and that JVM
 - **Why not 7:** the value 7 was never written to the file.
 - **Why the read does not fail:** `total` is not in the stream, so there is nothing to compare.
 :::
-
-:::check id=prac-ser-fields-q3
-In `copy`, `cachedRank` is {{=null|0|3}}. If it were declared `transient int` instead, it would be {{=0|null|3}}.
-
-- A `transient` field isn't written, so the new object gets its type's default.
-- `Integer` is a reference: default `null`.
-- `int`: default 0.
-:::
 :::
 
 :::problem id=prac-ser-thread-field title="A field that breaks the write" source="materials/lectures/Chapter 12 - Serialization.pptx" kind=exercise solution_origin=derived
@@ -451,18 +443,10 @@ You still want to send `user`. Which change fixes the write?
 - **`private`:** access rules do not matter to the stream, so a `private` field is still written.
 - **`try` and `catch`:** you would catch the failure, but the session would still not be written.
 :::
-
-:::check id=prac-ser-thread-field-q3
-`worker` is now declared `public transient Thread worker;`, and `new Session("Noa", new Thread())` is written and read back. In the object that `readObject` returns, `user` is {{=Noa|null|empty}} and `worker` is {{=null|the same thread|a new thread}}.
-
-- `user`: ordinary field, so it's in the stream.
-- `worker`: `transient`, so not written. The new object gets the default.
-- If the object needs a thread, your code must set one after the read.
-:::
 :::
 
 :::problem id=prac-ser-version title="Reading an old file" source="materials/lectures/Chapter 12 - Serialization.pptx" kind=exercise solution_origin=derived
-A file was written with this version of the class, holding one player named `Noa` with score 80. Now you change the class and try to read that old file.
+A file was written with this version of the class. Now you change the class and try to read that old file.
 
 ```java
 public class Player implements Serializable {
@@ -484,13 +468,6 @@ After which of these single changes can the new class still read the old file?
 - **Compatible:** adding a field, reordering fields, and changing a field between `public`, `protected`, and `private` are all on the compatible list.
 - **Changing a field's type:** this is on the incompatible list, because the bytes in the file hold an `int`.
 - **Changing `serialVersionUID`:** a mismatch makes the read fail, even if the fields themselves would have matched.
-:::
-
-:::check id=prac-ser-version-q2
-You add `public int level;` and `public String nickname;`, then read the old file. In the new object, `level` is {{=0|80|-1}} and `nickname` is {{=null|Noa|empty}}.
-
-- The old file has no values for the new fields, so each gets its default: 0 for `int`, `null` for a reference.
-- The `score` and `name` values in the file stay with their own fields.
 :::
 
 :::check id=prac-ser-version-q3
@@ -520,7 +497,6 @@ You write a `Badge` to a file. Then you add one small method, `public String sho
 :::problem id=prac-ser-frame title="Framing sensor readings" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
 - A weather station sends `Reading` objects to a server over one socket.
 - `ReadingFramer` puts a **four-byte length** in front of each object, most significant byte first.
-- `encode` builds one frame: the 4 length bytes, then the object's bytes.
 - `decodeNextByte` is called once for every byte that arrives. It returns `null` until a whole object is in.
 
 ```java
@@ -534,21 +510,6 @@ public class ReadingFramer {
     private int lengthCount = 0;                   // length bytes so far
     private byte[] body = null;                    // the object's bytes
     private int bodyCount = 0;                     // object bytes so far
-
-    public byte[] encode(Reading r) throws IOException {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        ObjectOutputStream out = new ObjectOutputStream(bytes);
-        out.writeObject(r);
-        out.flush();
-        byte[] object = bytes.toByteArray();
-        byte[] frame = new byte[4 + object.length];
-        frame[0] = (byte) (object.length >> 24);
-        frame[1] = (byte) (object.length >> 16);
-        frame[2] = (byte) (object.length >> 8);
-        frame[3] = (byte) object.length;
-        System.arraycopy(object, 0, frame, 4, object.length);
-        return frame;
-    }
 
     public Reading decodeNextByte(byte next) throws IOException, ClassNotFoundException {
         if (lengthCount < 4) {                     // still reading the length
@@ -603,28 +564,6 @@ The 13 bytes are fed to `decodeNextByte` one at a time, and the calls are number
 - **The second frame:** calls 8 to 11 collect the length, call 12 the first object byte, and call 13 returns the second `Reading`.
 - **Why not 3 and 5, or 7 and 9:** those counts forget that the length bytes of a frame also go through `decodeNextByte`.
 - **Why not only call 13:** the decoder does not wait for the stream to end. It returns each object the moment its last byte arrives.
-:::
-
-:::check id=prac-ser-frame-q3
-Which of these are true of `ReadingFramer`?
-
-- [x] If `writeObject` produces 80 bytes for a `Reading`, `encode` returns an array of 84 bytes
-- [ ] For that 80-byte object, the four length bytes of the frame hold the number 84
-- [x] Right after a call returns a `Reading`, the next byte is taken as the first length byte of a new frame
-- [ ] A call that brings a length byte can return a `Reading`
-
-- **84 bytes:** the frame is the 4 length bytes plus the 80 object bytes.
-- **The length holds 80, not 84:** `encode` stores `object.length`, which counts only the object's bytes.
-- **A new frame:** the call that returns a `Reading` first sets both counters back to 0. So the next byte goes into `lengthBytes[0]`.
-- **Length bytes:** while `lengthCount < 4`, every call ends with `return null`.
-:::
-
-:::check id=prac-ser-frame-q4
-The four length bytes of a frame are `00 00 00 C8`. Stored in a Java `byte`, the value `C8` is {{=-56|200|72}}. After `& 0xff` it becomes the `int` {{=200|-56|56}}. Without the four masks, `bytesToInt` would return {{=-56|200|0}}.
-
-- A Java `byte` is signed. The bits `C8` mean 200 as an unsigned number, and 200 - 256 = -56 as a signed one.
-- `& 0xff` removes the sign, so the value is 200 again.
-- Without the masks, the byte turns into the negative `int` -56, and the length comes out wrong.
 :::
 :::
 
@@ -697,16 +636,6 @@ Each change is made alone. After which changes does the command fail to run on t
 - Access rules do not matter to the stream, and a text reply is legal.
 :::
 
-:::check id=prac-ser-command-q3
-A second command, `PointsOfCommand`, only reads a player's points from the `ScoreBoard`.
-
-Its result must be {{=serializable|nothing at all|a thread}}, because {{=it travels back to the client|the board is deleted|the client runs the command}}.
-
-The board it reads is {{=the server's board|a copy the client sends|a new empty board}}.
-
-- The server runs the command on its own data.
-- The return value is the reply, so it must cross the network.
-:::
 :::
 
 :::problem id=exam-20b-q3 title="A price server" source="materials/exams/20-b.pdf" kind=exam solution_origin=derived
@@ -763,18 +692,6 @@ For a store that does not sell the product, the command {{=leaves the store out|
 
 - The command object is serialized with its fields.
 - `execute` reads the server's `Stores` and returns a new table as the reply.
-:::
-
-:::check id=exam-20b-q3-q2
-**Part a, continued.** The command `AddStoreProducts` adds products to a store on the server. It has nothing to report, but `Command` says `execute` returns a `Serializable`. What should it return?
-
-- [ ] Nothing, after changing the return type to `void`
-- [ ] The whole `Stores` object
-- [x] `null`
-- [ ] The command itself
-
-- The interface requires a return value, and the given classes must not change.
-- Sending a whole object back would be wasted traffic.
 :::
 
 :::check id=exam-20b-q3-q3

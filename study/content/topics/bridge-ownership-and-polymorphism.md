@@ -223,20 +223,4 @@ What should a move constructor of `Frame` do?
 - **Cloning** is a copy, which loses the point of moving.
 :::
 
-:::check id=br3-copy-a-frame-q3
-`Frame` now has the destructor, the `clone` copy constructor, and the move constructor.
-
-This runs: `{ Frame a(new Circle(2)); Frame b = a; Frame c = std::move(a); }`
-
-By the closing brace, how many `Circle` objects are created, and how many are destroyed?
-
-- [ ] One created, one destroyed.
-- [x] Two created, two destroyed.
-- [ ] Three created, three destroyed.
-- [ ] Two created, three destroyed.
-
-- **Created:** one by `new Circle(2)`, and one by `clone` in `Frame b = a;`. The move creates nothing.
-- **Destroyed:** `b` deletes its clone, `c` deletes the original, and `a` deletes `nullptr`, which does nothing.
-- **Each `delete` goes through a `Shape*`** and reaches `~Circle` because the destructor is virtual.
-:::
 :::

@@ -93,7 +93,6 @@ int* remember(int value) {
 
 int main() {
     int* kept = remember(7);
-    int* also = kept;
     delete kept;
     return 0;
 }
@@ -128,18 +127,6 @@ Right after `remember` returns, which of these still exist?
 - **Gone:** `copy` and `slot` were in `remember`'s frame, and the frame was popped.
 - **Still there:** `hits` is static, and a heap block does not care which function returns.
 - **Why the block is not lost:** the function returns by value, so the address inside `slot` was copied into `kept` before `slot` disappeared.
-:::
-
-:::check id=br1-who-outlives-q3
-After `delete kept;`, what is true of `also`?
-
-- [ ] It is `nullptr`, because `delete` clears every pointer to the block.
-- [x] It still holds the old address, and reading or writing `*also` is undefined behavior.
-- [ ] The block is only half released, so `delete also;` is needed to finish the job.
-- [ ] It still points at a live `int`, because `also` was never deleted.
-
-- **`delete` releases the block, not the pointers.** `kept` and `also` both still hold the same old address.
-- **One block, one `delete`.** Calling `delete also;` would release the same block twice, which is also undefined behavior.
 :::
 :::
 
@@ -177,7 +164,7 @@ int main() {
     data[0] = 4;
     data[1] = 9;
     data = grow(data, 2);
-    delete data;
+    delete[] data;
     return 0;
 }
 ```
@@ -206,19 +193,6 @@ Which changes stop the leak?
 - **Both correct fixes release the old block after its values were copied** and while some pointer still holds its address. They differ only in who is responsible: the caller or `grow`.
 - **Releasing before the loop** makes the loop read a block that is already gone.
 - **`old = nullptr;`** changes only the local copy of the address. It releases nothing.
-:::
-
-:::check id=br1-grow-and-lose-q3
-What is wrong with the last line, `delete data;`?
-
-- [ ] Nothing. `data` is one pointer, so one plain `delete` is right.
-- [x] The block came from `new int[n + 1]`, so it must be released with `delete[] data;`.
-- [ ] `data` was returned from a function, so it lives on the stack and must not be deleted.
-- [ ] It should be `delete *data;`.
-
-- The form of `delete` follows the `new` that made the block, not the pointer's type.
-- Block from `new[]`: release with `delete[]`.
-- Plain `delete` on it: undefined behavior.
 :::
 :::
 

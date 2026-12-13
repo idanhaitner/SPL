@@ -596,17 +596,6 @@ Which of these lines or statements in the four fragments are faults?
 - **Not a fault:** `int* r = new int` stores a valid address of a new `int`.
 :::
 
-:::check id=ps2-pointer-dangers-q2
-What is true of `*r = 5` after `delete r`?
-
-- [ ] The line is rejected at compile time.
-- [x] The line still compiles. `r` holds the old address, and that address no longer designates an object.
-- [ ] `delete r` clears `r`, so the assignment stores into a new `int`.
-
-- **It compiles:** the compiler does not track whether memory was released, so it accepts the line.
-- **It is still wrong:** `delete` does not change `r`, which still holds the old address, but no object lives there anymore. Writing to it is undefined behavior.
-:::
-
 :::check id=ps2-pointer-dangers-q3
 Which repair matches the safe pattern after `delete b`?
 
@@ -639,14 +628,6 @@ What is the right way to release every block?
 
 - **Rows go first:** their addresses are stored in the pointer array, which must still be readable.
 - **`delete[]` everywhere:** each block came from `new[]`.
-:::
-
-:::check id=ps2-delete-2d-q2
-Each `arry[i]` is an array on the {{=heap|stack|code region}} and is released with {{=delete[]|delete|no delete}}. The array of pointers is released with {{=delete[]|delete|no delete}}. `delete` releases {{=one object|an array|the stack frame}}.
-
-- Each `arry[i]` came from `new int[colCount]`: release with `delete[]`.
-- The pointer array came from `new int*[rowCount]`: also `delete[]`.
-- Plain `delete` is only for a single object.
 :::
 
 :::check id=ps2-delete-2d-q3
@@ -691,12 +672,6 @@ Which of these are true about how `emphasize2` and `emphasize3` receive the stri
 - [x] `emphasize3` receives a pointer. Changes through that pointer modify the caller's string, and the pointer may be `nullptr`
 
 A reference always refers to a real object, so it can never be `nullptr`. A pointer, by contrast, may be `nullptr`.
-:::
-
-:::check id=ps3-pass-by-value-q3
-The body of `emphasize3` has to check for {{=nullptr|a reference|a copy}} before it uses the pointer.
-
-Dereferencing a `nullptr` is undefined behavior, so a function that takes a pointer must check for `nullptr` before using it.
 :::
 :::
 

@@ -450,16 +450,6 @@ While `open` runs, which of these are on the heap?
 - **The characters are on the heap too:** `_name` keeps only their address and the length in its two cells, and the `string` owns the characters.
 - **The `Bag` is on the heap:** it has its own `new`, so it is a separate object, and `_bag` only holds its address.
 :::
-
-:::check id=prac-classes-layout-q3
-To reach `pr->_bag`, the compiler uses {{=a fixed position from the start of the object|a search through the fields at run time|the field's name stored in the object}}.
-
-That works because the fields are placed {{=in the order they are declared|in alphabetical order|wherever memory is free}}.
-
-- The layout follows a fixed rule, so the compiler always knows each field's offset.
-- It never searches for a field.
-- No names are kept in the cells.
-:::
 :::
 
 :::problem id=prac-classes-seat title="A constructor for Seat" source="materials/lectures/Chapter 3 - Classes and Objects.pptx" kind=exercise solution_origin=derived
@@ -513,15 +503,6 @@ public:
 - `const` on the parameter protects the caller's string, not the member `_owner`.
 :::
 
-:::check id=prac-classes-seat-q3
-A reference member such as `const std::string& _label` must get its value in {{=the initializer list|the constructor body|the destructor}}.
-
-An ordinary member such as `int _year` is {{=also best initialized there|only allowed in the body|never initialized at all}}.
-
-- `const` and reference members can't be assigned after they exist, so the list is the only place.
-- Other members may be assigned in the body.
-- The list still gives each value directly, so it's the better habit.
-:::
 :::
 
 :::problem id=prac-classes-const-calls title="Calls on a const object" source="materials/lectures/Chapter 3 - Classes and Objects.pptx" kind=exercise solution_origin=derived
@@ -566,13 +547,6 @@ Someone adds `static int getYear() { return _year; }` to the class. The compiler
 - **Why `private` is not the problem:** a `static` function is still part of the class. The factory's `create` calls a `private` constructor in just this way.
 - **Why `const` does not help:** `const` on a member function is a promise about the object in `this`, and a `static` function has no `this`.
 :::
-
-:::check id=prac-classes-const-calls-q3
-In the call `a.print()`, the hidden pointer `this` holds {{=the address of a|a copy of a|the address of print}}, and inside `print` its type is {{=const Student*|Student*|Student&}}.
-
-- There is one copy of `print`, shared by all objects. `this` tells it which object to print.
-- In a `const` member function, `this` points to a `const` object, so members can't change.
-:::
 :::
 
 :::problem id=prac-classes-factory title="Creating through a factory" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
@@ -613,14 +587,6 @@ After `Student* c = Student::create("Gadi");`, which statements are true?
 - **`create` does not delete it:** only the local variable `ret` goes away when `create` returns. The object stays, and the caller now has its address.
 - **Who deletes:** whoever holds the variable with the object's address must call `delete` on it.
 - **No stack version:** this is the pattern's drawback. Every instance must be created on the heap.
-:::
-
-:::check id=prac-classes-factory-q3
-Registering a student with the university server belongs in {{=create, after the constructor has finished|the constructor body|the destructor}}.
-
-That way the server is never sent {{=a student whose constructor has not finished|a student on the stack|a copy of the factory}}.
-
-That is one of the reasons for the pattern. `create` first builds the object completely, then does the extra initialization, and only then returns the address.
 :::
 :::
 
@@ -673,16 +639,6 @@ Now remove the line `delete _bag;`. What happens?
 - **Why no `Bag`:** the mechanism runs only on fields that are themselves objects. `_bag` is one cell holding an address, so releasing that cell does nothing to the `Bag`.
 - **The result is a leak:** nothing calls `~Bag`, and nothing has the address anymore.
 - **Why it still compiles:** the compiler does not check that you deleted your pointers. That is your job, in the destructor.
-:::
-
-:::check id=prac-classes-destructor-q3
-If `main` used `Student s;` in a block instead, you would write {{=no delete at all|one delete for s|one delete for the block}}.
-
-The same destructors would run {{=when the block ends|when the program ends|only if you call them}}.
-
-- A stack object is removed when its block ends: same steps, then its cells are popped.
-- So you never `delete` a stack variable.
-- Its destructor still releases the `Bag`.
 :::
 :::
 

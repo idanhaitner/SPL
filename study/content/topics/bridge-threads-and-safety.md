@@ -243,19 +243,6 @@ So the run is {{=neither safe nor correct|safe but not correct|safe and correct}
 - **Here:** both threads checked before either one wrote, so both saw room. The level reaches 10, above the capacity of 8, so the invariant is broken.
 - **Not correct either:** 10 is not a result that any serial order gives.
 :::
-
-:::check id=br4-one-tank-two-threads-q3
-In the capacity-8 run, thread B called `fill(5)` when there was no room. B did check the precondition first. What went wrong?
-
-- [ ] Nothing. B checked, so the contract was kept.
-- [x] The check and the call are two separate steps, and A changed the tank between them, so the precondition was no longer true when `fill` ran.
-- [ ] `fill` should have checked the precondition again and thrown an exception.
-- [ ] `hasRoom` returned a wrong answer.
-
-- **`hasRoom` told the truth** at the moment it ran.
-- **A contract assumes the object does not change between the check and the call.** With one thread that is always so. With two threads on one object, another thread can run in between.
-- **The cure is to make check and act one step** that no other thread can split. That is the subject of the next chapter.
-:::
 :::
 
 :::problem id=br4-a-tank-each title="A tank for each thread" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived

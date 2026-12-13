@@ -303,16 +303,6 @@ Which of these are true about how Java source is compiled and linked?
 
 Java has no `.o` files. Its linking happens while the program runs, each time the JVM loads a class.
 :::
-
-:::check id=ps1-link-vs-java-q3
-When does C++ linking run, relative to `g++ -c`?
-
-- [x] As a separate step, before the executable exists
-- [ ] Inside `g++ -c`, which already resolves every external symbol
-- [ ] While the program runs, when a class is loaded
-
-After `g++ -c`, external symbols are still unresolved. The linker runs as a separate step, and the executable exists only after it finishes.
-:::
 :::
 
 :::problem id=ps1-makefile-first-target title="The first target of make" source="materials/sessions/SPL_PS1 (1).pptx" kind=exercise solution_origin=source
@@ -343,17 +333,6 @@ What does that run do?
 Running `clean` executes its recipe, `rm -rf bin`, which deletes the build products. Nothing gets built.
 :::
 
-:::check id=ps1-makefile-first-target-q3
-Which of these build the program?
-
-- [x] Run `make hello`
-- [ ] Run `make` with no arguments
-- [x] Move `hello` so it is the first target, then run `make`
-
-- **`make hello`** names the target explicitly, so it builds the program.
-- **Moving `hello` to the top** makes it the default target, so a plain `make` builds it.
-- **A plain `make`** keeps running `clean` for as long as `clean` is the first target.
-:::
 :::
 
 To sum up, a run-time environment sits between a program and the layer below it. It preserves what that layer offers, hides its details, gives it a better interface, and adds services. The operating system does this for the hardware, and the JVM does it again for the operating system.

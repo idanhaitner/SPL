@@ -154,19 +154,6 @@ While it waits it should call {{=wait|notifyAll|sleep}}, because that call {{=re
 - With the lock held, nobody could enter `collect` to free a hook.
 :::
 
-:::check id=br5-drain-that-waits-q3
-`hang` now uses `while`. Every thread that waits on this coat check waits for the same thing, a free hook, and each `collect()` frees exactly one hook. Someone replaces `notifyAll()` in `collect` with `notify()`. What is the result?
-
-- [ ] `freeHooks` can drop below 0 again.
-- [ ] The woken visitor does not take the lock back, so two threads can be inside `hang` together.
-- [x] The class is still correct: one freed hook wakes one waiter, and any waiter can use it.
-- [ ] A visitor can stay in `wait()` forever while a hook is free.
-
-- **`notify` wakes one waiting thread, chosen at random.** That is safe only when every waiter waits for the same condition, so whichever one wakes can go on.
-- **Here that is true.** If a newly arrived visitor takes the hook first, the woken one checks again in its `while` and waits, and no hook is left unused.
-- **It stops being true with a second kind of waiter.** Suppose a cleaner waited for all the hooks to be free. Then `notify` could wake the cleaner, who cannot go on, while a visitor who could use the hook keeps sleeping.
-- **A woken thread always takes the lock back** before it returns from `wait`, with `notify` and with `notifyAll`.
-:::
 :::
 
 ## When threads stop making progress

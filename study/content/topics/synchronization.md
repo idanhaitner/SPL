@@ -634,34 +634,6 @@ Now only `running` is changed, to `static volatile boolean running = true;`. Whi
 - **The loop must end:** every read of a `volatile` field goes to memory, so the heater sees `false` after main writes it.
 - **0 is ruled out:** main writes `target = 21` before the `volatile` write, so a thread that reads `running` as `false` also sees 21.
 :::
-
-:::check id=dolav-ps7-ready-flag-q3
-`running` is `volatile`, as in `static volatile boolean running = true;`.
-
-A write to a `volatile` variable happens-before every {{=later read of that same variable|read of any other variable|earlier read of that same variable}}.
-
-Main writes `target` {{=before|after}} it writes `running`, so a heater that reads `running` as `false` is sure to see `target` as {{=21|0|0 or 21}}.
-
-- **Happens-before** means the earlier action, and everything its thread did before it, is visible to the later action.
-- **The order in main matters:** if main wrote `running = false` first and `target = 21` second, the heater could still print 0.
-:::
-
-:::check id=dolav-ps7-ready-flag-q4
-A new version starts **two** heater threads. Each one runs this loop, on a new field declared `static volatile int cycles = 0;`.
-
-```java
-while (running) { cycles = cycles + 1; }
-```
-
-After both heaters end, does `cycles` hold the exact number of rounds the two loops made?
-
-- [ ] Yes. Every read and write of `cycles` goes to memory, so no round is lost
-- [ ] No. `volatile` has an effect only on `boolean` fields
-- [x] No. Each round is still a read, an add, and a write, so two threads can read the same value and one round is lost
-
-- **`volatile` gives visibility, not mutual exclusion.** Two heaters can both read 7 and both write 8.
-- **To count exactly,** do the three steps as one action: inside one `synchronized` block, or with an `AtomicInteger`.
-:::
 :::
 
 :::problem id=ps6-average-safe title="A parallel average" source="materials/sessions/PS6-2026-1.pptx" kind=exercise solution_origin=derived
@@ -731,23 +703,6 @@ Which of these are true?
 - `volatile` does not make the three steps atomic.
 :::
 
-:::check id=ps6-average-safe-q3
-The version with the shared field does this in every thread:
-
-```java
-totalSum += sum;      // totalSum is a static long, shared by all the threads, and starts at 0
-```
-
-It runs with `data = {4, 8, 6, 2}` and two threads, so the first thread's `sum` is 12 and the second's is 8.
-
-With no lost addition, `totalSum` ends as {{=20|12|8}} and the average is {{=5.0|2.0|3.0}}.
-
-Now both threads read `totalSum` as 0, and the second thread stores its result last. Then `totalSum` ends as {{=8|12|20}}, and the average is {{=2.0|3.0|5.0}}.
-
-- **No loss:** 12 + 8 = 20, and 20 / 4 = 5.0.
-- **Lost addition:** the first thread stores 0 + 12, then the second stores 0 + 8 over it. The 12 is gone, and 8 / 4 = 2.0.
-:::
-
 :::
 
 :::problem id=ps8-singleton title="One configuration object" source="materials/sessions/SPL_PS8.pptx" kind=exercise solution_origin=derived
@@ -810,56 +765,6 @@ Which claims about `SyncConfig` are true?
 - **The race is gone:** a second thread cannot run the `if` until the first one has left the method, and by then `instance` is set.
 - **The cost:** `synchronized` is part of the method, so every call takes the lock, forever.
 - **This cost is about speed, not safety.** The class is correct, only slower than it has to be.
-:::
-
-:::check id=ps8-singleton-q3
-The second fix uses a **holder class**: a small nested class whose only job is to hold the instance in a static field.
-
-```java
-class HolderConfig {
-    private HolderConfig() { }
-
-    private static class Holder {
-        static final HolderConfig INSTANCE = new HolderConfig();
-    }
-
-    public static HolderConfig getInstance() {
-        return Holder.INSTANCE;
-    }
-}
-```
-
-The JVM initializes a class the first time it is used. So `Holder` is initialized {{=at the first call to getInstance|when the program starts|on every call to getInstance}}.
-
-The JVM runs that initialization {{=exactly once|once per thread|once per call}}, and `getInstance` reads the field {{=with no lock of its own|inside a synchronized block|after a join}}.
-
-- **The JVM initializes a class once, and fully, before any thread can use it.** It does the locking for you.
-- **So `INSTANCE` is built once,** and every thread sees it.
-- **Still lazy:** nothing touches `Holder` until the first `getInstance`.
-:::
-
-:::check id=ps8-singleton-q4
-A third version is **eager**: the singleton class itself holds the instance in a static field that is filled in when the class is initialized.
-
-```java
-class EagerConfig {
-    private static final EagerConfig INSTANCE = new EagerConfig();
-
-    private EagerConfig() { }
-
-    public static EagerConfig getInstance() { return INSTANCE; }
-}
-```
-
-Which claims about `EagerConfig` are true?
-
-- [x] It is safe with no lock, because the JVM builds `INSTANCE` once when the class is initialized
-- [ ] It has a check-then-act race on the field `INSTANCE`
-- [ ] Each call to `getInstance` builds a new object
-- [x] The instance is built when the class is initialized, even if `getInstance` is never called
-
-- **No race:** `getInstance` has no check and no assignment. It only reads a `final` field that the JVM filled in once.
-- **The difference from the holder class:** the eager version builds the instance as soon as `EagerConfig` itself is initialized. The holder version waits for the first `getInstance`.
 :::
 
 :::
@@ -925,37 +830,6 @@ Every task locks before printing. Why must all tasks use the **same** mutex?
 - `join` waits, like in Java.
 :::
 
-:::check id=ps10-lock-guard-q3
-`main` starts a thread and returns, without joining or detaching it.
-
-When the thread object is destroyed, the program {{=is terminated|waits for the thread|lets the thread keep running}}.
-
-So every thread must be {{=joined or detached|locked|declared volatile}} before its object is destroyed.
-
-- C++ does not choose for you: an unhandled thread object ends the program.
-:::
-
-:::check id=ps10-lock-guard-q4
-This version of `run` skips tasks with a negative id.
-
-```cpp
-void Task::run() {
-    std::lock_guard<std::mutex> guard(mutex);
-    if (taskId < 0) return;                  // early return
-    std::cout << taskId << std::endl;
-}
-```
-
-Which of these are true?
-
-- [ ] On the early return the mutex stays locked, so the next task blocks forever
-- [x] The mutex is unlocked by the destructor of `guard`, when `guard` leaves the scope
-- [ ] The code must call `guard.unlock()` before each `return`
-- [x] The mutex is unlocked on the early return too
-
-- **The unlock is in the destructor of `guard`,** and a destructor runs however the scope ends: at the closing brace, or at a `return`.
-- **Nothing to remember:** `lock_guard` has no `unlock` method at all. This is RAII.
-:::
 :::
 
 :::problem id=prac-sync-immutable title="An immutable vote tally" source="materials/lectures/Chapter 8 - Concurrency.pptx" kind=exercise solution_origin=derived
@@ -1008,39 +882,13 @@ System.out.println(t.get());
 - `t` still refers to the old object, holding 10.
 - **Fix:** `t = t.plus(5);`. With an immutable object you must use the returned copy.
 :::
-
-:::check id=prac-sync-immutable-q3
-Two counting stations start from the same `Tally`. Each one adds its own ballots, on its own thread.
-
-```java
-class Station implements Runnable {
-    Tally t;
-    final int ballots;
-    Station(Tally t, int ballots) { this.t = t; this.ballots = ballots; }
-    public void run() { t = t.plus(ballots); }     // its own new Tally
-}
-
-Tally start = new Tally(100);
-Station s1 = new Station(start, 30), s2 = new Station(start, 50);
-// run s1 and s2 on two threads, then join both
-```
-
-After both joins, `s1.t.get()` is {{=130|180|100}} and `start.get()` is {{=100|180|130}}.
-
-The merge `s1.t.get() + s2.t.get() - start.get()` gives {{=180|280|230}}.
-
-- **Each station gets its own new copy,** built from the shared `start`: 130 for `s1` and 150 for `s2`.
-- **`start` itself never changes,** so the two threads need no lock.
-- **The merge** adds what each station contributed: 130 + 150 - 100 = 180.
-:::
 :::
 
 :::problem id=prac-sync-protocols title="Locks for a parking garage" source="materials/lectures/Chapter 8 - Concurrency.pptx" kind=exercise solution_origin=derived
-Three protocols for using locks in a class:
+Two protocols for using locks in a class:
 
 - **Protocol A, full synchronization:** every access to a field, reading or writing, holds the lock on `this`.
 - **Protocol B, partial synchronization:** methods that touch different fields use different locks.
-- **Protocol C:** one lock object stands for several objects that are used together.
 
 This `Garage` counts cars and bikes. It uses protocol B.
 
@@ -1088,17 +936,6 @@ What is wrong with it?
 - **Every access to a field must hold that field's lock.** `bikes` belongs to `bikeLock`.
 - **A lock keeps out only threads that want the same lock.** `bikeIn` holds `bikeLock` and `bikeOut` holds `carLock`, so `bikes++` and `bikes--` can interleave and one update is lost.
 - **A second cost:** `bikeOut` now also waits for the car methods, for no reason.
-:::
-
-:::check id=prac-sync-protocols-q3
-A restaurant has two plain lists, `waiting` and `seated`. `seatNext` moves a guest between them while holding `tablesLock`. `guests` adds both sizes, and must never miss a guest mid-move.
-
-`guests` must lock {{=tablesLock|this|the waiting list}}.
-
-So here {{=one lock covers both lists|each list has its own lock|each list locks itself}}.
-
-- The move must look like one step to every reader.
-- Only the lock that `seatNext` holds keeps `guests` out.
 :::
 :::
 
@@ -1149,43 +986,6 @@ Which change makes `callNext` correct?
 - A second check only makes the gap smaller.
 :::
 
-:::check id=prac-sync-add-if-absent-q3
-`callNext` is now fixed like this.
-
-```java
-public String callNext() {
-    synchronized (patients) {
-        if (patients.isEmpty())
-            return null;
-        return patients.remove(0);
-    }
-}
-```
-
-This is called {{=client-side locking|delegation|optimistic try and fail}}: the user of the class takes {{=the same lock that the class's own methods use|a private lock of its own|no lock at all}}.
-
-It works only because every method of the vector locks {{=the vector object itself|the Nurse that called it|a hidden inner lock}}.
-
-- **Client-side locking** means the client of a thread-safe class locks it from outside, to make several calls into one action.
-- **It depends on knowing which lock the class uses.** If the vector used a hidden lock, `synchronized (patients)` would keep nobody out.
-:::
-
-:::check id=prac-sync-add-if-absent-q4
-Two designs put `callNext` in a class of its own. Both make it `synchronized`.
-
-- Design 1: the new class **extends** `Vector`.
-- Design 2: the new class keeps a **private** `Vector` inside.
-
-Which of these are true?
-
-- [ ] Design 1 is safe just because of the word `synchronized`
-- [x] Design 1 relies on `Vector` locking on `this`
-- [ ] Design 2 needs its callers to lock the inner vector
-- [x] In design 2, every access goes through the outer object's lock
-
-- A parent class does not have to promise which lock it uses.
-- Outside code cannot reach a private vector.
-:::
 :::
 
 :::problem id=exam-20b-q2 title="Ordering threads with atomic variables" source="materials/exams/20-b.pdf" kind=exam solution_origin=source
@@ -1229,65 +1029,6 @@ After `C`, `t3` frees {{=the A flag|the B and C flag}}.
 - After `C`, only `A` may follow.
 :::
 
-:::check id=exam-20b-q2-q3
-Ben protects `add` with a `volatile` flag `isBusy`. Each thread does this:
-
-```java
-if (!isBusy) {
-    id = Thread.getCurrentThreadId();
-    isBusy = true;
-    if (id == Thread.getCurrentThreadId()) {
-        lst.add(1);          // unsynchronized list
-        isBusy = false;
-    }
-}
-```
-
-Many threads loop on this until their `add` succeeds. Can an added link be lost?
-
-- [ ] No, `volatile` lets only one thread pass the first check
-- [ ] No, the second check lets only one thread through
-- [x] Yes, two threads can pass both checks and add together
-- [ ] Yes, but only because the list head is not `volatile`
-
-- One thread passes the first check and pauses. Another passes both checks. Then the first one passes too.
-- Checking and then setting are two steps, even with `volatile`.
-:::
-
-:::check id=exam-20b-q2-q4
-Look at this loop. Every thread runs it once, and then ends. `Thread.getCurrentThreadId()` stands for "the id of the thread that runs this line".
-
-```java
-// shared by all the threads:
-static volatile int id;
-static volatile boolean isBusy = false;
-
-// in each thread:
-while (true) {
-    if (!isBusy) {
-        id = Thread.getCurrentThreadId();
-        isBusy = true;
-        if (id == Thread.getCurrentThreadId()) {
-            // add a link to the shared list
-            isBusy = false;
-            break;
-        }
-    }
-}
-```
-
-A **deadlock** is a state in which threads are Blocked, waiting for each other forever. Which claim is right?
-
-- [ ] A deadlock is possible, because a thread that finds `isBusy` as `true` moves to Blocked
-- [x] No deadlock is possible, because no thread ever moves to Blocked. But a thread can spin in the loop forever
-- [ ] No deadlock is possible, and every thread is sure to leave the loop in the end
-- [ ] A deadlock is possible, because two threads can each hold the other's `id`
-
-- **No thread is ever Blocked here.** A thread that cannot get in just keeps looping, so by definition there is no deadlock.
-- **The official scenario for spinning forever:** T1 runs up to and including `id = ...`, and stops. T2 runs the whole loop, up to and including `break`, and ends. T1 continues with `isBusy = true`, and then fails the check, because `id` now holds T2's id.
-- **Nobody is left to write `isBusy = false`,** so T1 loops forever. The official solution calls this a livelock.
-:::
-
 :::
 
 :::problem id=exam-24c-q2 title="A set as a linked list" source="materials/exams/24-c.pdf" kind=exam solution_origin=source
@@ -1295,13 +1036,11 @@ The class `SetImpl` keeps the elements of a set in a linked list. It has no sync
 
 - **`add`** walks to the end of the list. It adds a new link only if the element is not there yet.
 - **`clone`** builds a new set with new links that hold the same elements.
-- There is no method that removes an element.
 
 ```java
 public interface Set<T> {
     boolean contains(T obj);
     void add(T obj);
-    Iterator<T> iterator();
     Set<T> clone();
 }
 
@@ -1329,14 +1068,6 @@ class SetImpl<T> implements Set<T> {
         if (curr.data.equals(obj)) return;
         if (curr.next == null) curr.next = new Link<T>(obj, null);
         else add(curr.next, obj);
-    }
-
-    public Iterator<T> iterator() {
-        return new Iterator<T>() {
-            private Link<T> next = head;
-            public boolean hasNext() { return next != null; }
-            public T next() { T ret = next.data; next = next.next; return ret; }
-        };
     }
 
     public Set<T> clone() {
@@ -1382,50 +1113,6 @@ The new `add` returns {{=a new set holding the item|this same set|an empty set}}
 The set it was called on is {{=not changed|one element bigger}}, so the caller must {{=use the returned set|lock the old set}}.
 
 - An immutable object never changes. Commands return a new object.
-:::
-
-:::check id=exam-24c-q2-q3
-For a concurrent program, which version does the official solution recommend: the synchronized one, or the immutable one?
-
-- [ ] The immutable one, because it needs no locks and a thread is never blocked
-- [x] The synchronized one, because the immutable one copies the whole list on every `add`, and merging the copies later is hard
-- [ ] The immutable one, because copying a list is cheaper than taking a lock
-- [ ] Neither, because a linked list cannot be made correct for many threads
-
-- **Immutable objects pay off when copying is cheap and merging is easy,** as with numbers and strings.
-- **Here every `add` copies all the links.** And if two threads each add to their own copy, somebody has to merge the two sets afterward.
-:::
-
-:::check id=exam-24c-q2-q4
-The synchronized `SetImpl`, with `synchronized` on every public method, gets a new method `printAll`. Here are two ways to write it.
-
-```java
-// version 1
-public void printAll() {
-    Iterator<T> it = iterator();
-    while (it.hasNext())
-        System.out.println(it.next());
-}
-
-// version 2
-public void printAll() {
-    Iterator<T> it = clone().iterator();
-    while (it.hasNext())
-        System.out.println(it.next());
-}
-```
-
-Other threads may call `add` while `printAll` runs. Which of these are true, by the official solution?
-
-- [x] Version 2 prints the set as it was at the start of the method
-- [x] Version 1 may also print elements that were added during the walk
-- [ ] Version 1 can fail when an element disappears between `hasNext` and `next`
-- [x] Version 1 is the better choice here: no copy is made, and it has no real problem
-
-- **Version 2 walks a snapshot.** Later `add` calls change the original, not the copy.
-- **Version 1 walks the live list,** so a link that is added at the end during the walk may be printed too. The two versions can print different things.
-- **Nothing can disappear,** because `SetImpl` has no method that removes an element.
-- **So the official solution picks version 1:** it is more efficient, and it has no essential problem.
 :::
 
 :::

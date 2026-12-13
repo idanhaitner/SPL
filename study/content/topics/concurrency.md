@@ -410,14 +410,6 @@ Which fact keeps 3 out of the output?
 - No thread ever reads `main`'s variable.
 :::
 
-:::check id=exam-20a-q2-q3
-The constructor's write happens before {{=start|the assignment a = new A(3)|join}}, and `start` happens before {{=run|main assigns 3|join}}, so both threads print {{=2|3|23}}.
-
-- Java guarantees: everything done before `start` is visible to the new thread.
-- The constructor wrote 2 before `start`, so both threads see 2.
-- The later assignment changes only `main`'s local, not the object.
-:::
-
 :::
 
 :::problem id=prac-threads-run-start title="Calling run or calling start" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
@@ -470,12 +462,6 @@ new Thread(b).start();
 - **`AB` and `BA`:** each task runs on its own thread, and the order depends on the scheduling policies of the environment. Starting `a` first does not mean it runs first.
 - **Why not `AA`:** each task prints its own message once, and only one task holds `A`.
 - **Why not `A` alone:** both threads were started, and each one runs its task to the end.
-:::
-
-:::check id=prac-threads-run-start-q3
-Calling `a.run()` yourself runs the task on {{=the thread that made the call|a new thread|the operating system}}. To run it on a new thread, you create a `Thread` with the task and call {{=start|run|join}}.
-
-`run` only defines what the task does. `start` is the request to the run-time environment to create a thread, and that new thread then runs the task's `run` method.
 :::
 :::
 
@@ -540,14 +526,6 @@ Each thread always prints 1000. Why?
 - **Why not `final`:** it says only that the field `shared` keeps referring to the same `Counter`. It does nothing for `local`, which is safe for its own reason.
 - **Why not `println`:** it runs after the loop, and it has no effect on how the loop runs.
 :::
-
-:::check id=prac-threads-memory-q3
-If these two tasks ran in two separate processes instead, they {{=would not share a Counter|would still share one Counter|would share only local}}.
-
-That is because each process has {{=its own private address space|one stack for both|the same physical memory for all its objects}}.
-
-Threads of one process share the heap. Two processes share no memory, unless a shared-memory mapping is set up explicitly, so each would need its own `Counter`.
-:::
 :::
 
 :::problem id=prac-threads-join title="Waiting for a result" source="materials/sessions/PS6-2026-1.pptx" kind=exercise solution_origin=derived
@@ -600,12 +578,6 @@ Now delete the line `t.join();`. What can the program print?
 - **Why `main` need not finish first:** between any two atomic operations, the run may move from one thread to the other.
 - **Why it still prints:** `main`'s thread reaches the print whatever `t` is doing, because nothing blocks it now.
 :::
-
-:::check id=prac-threads-join-q3
-`t.join()` moves {{=the thread that called it|the thread t|every thread in the process}} to the Blocked state, until {{=the run method of t ends|t has started|main ends}}.
-
-The caller is the one that waits. Here that is `main`'s thread, and `t` keeps running its task as usual.
-:::
 :::
 
 :::problem id=prac-threads-design title="When threads are worth it" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
@@ -637,14 +609,6 @@ A video player reads, decodes, and plays one film. Why are three tasks in one pr
 - **Why not automatic sharing:** each process has its own address space, which no other process can see.
 - **Why not "never Blocked":** a thread does get stuck on I/O. The gain is that the processor can then move to another task.
 - **Why not "guaranteed":** threads may share one core, with the scheduler switching between them.
-:::
-
-:::check id=prac-threads-design-q3
-Switching between threads of one process swaps only {{=the program counter, the registers, and the stack|the whole heap|the code of the program}}.
-
-The heap stays where it is, because {{=all the threads share it|each thread has its own copy|threads do not use the heap}}.
-
-That is why a thread switch is easy compared with the heavy switch from one process to another, which saves and restores much more.
 :::
 :::
 
@@ -682,13 +646,6 @@ static <T> T max(T[] arr, Comparator<T> comp) {
 - A lambda and an anonymous class are two ways to write the same comparator.
 - `b` minus `a` reverses the order, so `max` returns the lightest cow.
 - `compare` takes two parameters, so a one-parameter lambda does not compile.
-:::
-
-:::check id=dolav-ps5-lambda-capture-q2
-A lambda may replace an anonymous class only when the interface has {{=exactly one non-default method|at least one default method|no methods at all}}. The type parameter `<T>` of `max` is written {{=before the return type|after the method name|inside the parameter list}}.
-
-- `Comparator` has the single method `compare`, so a lambda fits it.
-- A generic method lists its type parameters before the return type: `static <T> T max(...)`.
 :::
 
 :::check id=dolav-ps5-lambda-capture-q3

@@ -804,7 +804,7 @@ To sum up the roles:
 :::problem id=ps12-foreign-key title="A teaching assistant's foreign key" source="materials/sessions/SPL_PS12.pptx" kind=exercise solution_origin=derived
 A course stores its teaching assistants and its practical sessions in two tables.
 
-- **A teaching assistant** has an id number that identifies them, a name that must always be filled in, and office hours that may be missing.
+- **A teaching assistant** has an id number that identifies them, a name, and office hours.
 - **A practical session** has a group number that identifies it, the teaching assistant who runs it, a location, and a time.
 - **One teaching assistant** may run several sessions.
 - **The declarations** are left as `???`: the questions decide them.
@@ -838,19 +838,6 @@ ID  Name                 GroupNum  TA_ID
 
 - A foreign key points at the key of a row in another table.
 - `TA_ID` is not unique: groups 11 and 12 both have `TA_ID` 1.
-:::
-
-:::check id=ps12-foreign-key-q2
-Which statements fit the description of the two tables?
-
-- [x] The group number identifies a practical session
-- [ ] `TA_ID` identifies a practical session
-- [x] `ID` identifies a teaching assistant
-- [ ] Office hours must always be filled in
-- [x] A teaching assistant's name must always be filled in
-
-- A primary key never repeats. `TA_ID` repeats, since one assistant may run several sessions.
-- Only the name is required. Office hours may be missing.
 :::
 
 :::check id=ps12-foreign-key-q3
@@ -920,19 +907,6 @@ To get only the matched pairs, with no nulls anywhere, change `LEFT JOIN` to {{=
 - **An inner join** keeps only matched pairs, so the assistants with no session disappear. A right join or a full join would bring in group 13, with a null `Name`.
 :::
 
-:::check id=ps12-join-q3
-Which of these are true about the rows that `PRACTICAL_SESSIONS ps INNER JOIN TEACHING_ASSISTANTS ta ON ps.TA_ID = ta.ID` returns?
-
-- [ ] Matan appears once, with null session columns
-- [x] Shaked appears twice, once for each group
-- [x] Yair does not appear
-- [x] Group 13 does not appear
-
-- **Shaked appears twice,** because the inner join produces one row for each matching session, and Shaked runs two groups.
-- **Matan and Yair do not appear,** because they run no group, and an inner join drops rows with no match.
-- **Group 13 does not appear** for the same reason from the other side: no assistant matches its null `TA_ID`.
-:::
-
 :::
 
 :::problem id=ps13-dto-dao title="A vet clinic's DTOs and DAOs" source="materials/sessions/SPL_PS13_PRES.pptx" kind=exercise solution_origin=derived
@@ -974,24 +948,15 @@ class _Pets:
     def __init__(self, conn):
         self._conn = conn
 
-    def insert(self, pet):
-        self._conn.execute("INSERT INTO pets (id, name, owner_id) VALUES (?, ?, ?)",
-                           [pet.id, pet.name, pet.owner_id])
-
     def find(self, pet_id):
         c = self._conn.cursor()
         c.execute("SELECT id, name, owner_id FROM pets WHERE id = ?", [pet_id])
         return Pet(*c.fetchone())
 
-    def find_all(self):
-        c = self._conn.cursor()
-        all = c.execute("SELECT id, name, owner_id FROM pets").fetchall()
-        return [Pet(*row) for row in all]
-
-class _Owners:      # insert and find, written the same way for the owners table
+class _Owners:      # written the same way for the owners table
     ...
 
-class _Visits:      # insert and find, written the same way for the visits table
+class _Visits:      # written the same way for the visits table
     ...
 
 class _Repository:
@@ -1006,7 +971,7 @@ class _Repository:
 repo = _Repository()
 ```
 
-The `pets` table holds two rows: `(7, 'Loki', 2)` and `(8, 'Mitzi', 2)`.
+The `pets` table holds the row of Loki: `(7, 'Loki', 2)`.
 
 :::check id=ps13-dto-dao-q1
 `Visit` is a {{=DTO|DAO|repository}}, and `_Visits` is a {{=DAO|DTO|repository}}.
@@ -1030,32 +995,6 @@ The clinic wants a report: every visit, with the pet's name and the owner's name
 - **A DTO** holds data only. It never runs a query.
 :::
 
-:::check id=ps13-dto-dao-q3
-The clinic calls `repo.pets.find(7)`.
-
-The call `fetchone()` returns {{=one tuple of values|a list of tuples|a Pet object}}.
-
-`find` then {{=builds a Pet from those values|returns the tuple unchanged|returns the cursor}}.
-
-`find_all` returns {{=a list of Pet objects|a list of tuples|one Pet object}}.
-
-- A database query returns plain tuples, not your classes.
-- The DAO turns each row into a DTO, so the logic sees only objects.
-:::
-
-:::check id=ps13-dto-dao-q4
-Which of these are true about this persistence layer?
-
-- [x] The logic can add a pet without writing any SQL
-- [ ] Each of the three DAOs opens its own connection
-- [x] Creating the tables belongs on the repository, since it concerns all three
-- [ ] Renaming the column `fee` of `visits` forces a change in `_Pets`
-
-- The logic builds a `Pet` and hands it to the DAO. Only the DAO writes SQL.
-- The repository opens one connection and shares it with every DAO.
-- A change in `visits` touches only `Visit` and `_Visits`.
-:::
-
 :::
 
 :::problem id=ps13-orm-find title="Mapping an album row onto a DTO" source="materials/sessions/SPL_PS13_PRES.pptx" kind=exercise solution_origin=derived
@@ -1071,12 +1010,6 @@ class Album:                          # the DTO: one row of albums
         self.title = title
         self.artist = artist
         self.year = year
-
-# written by hand, inside the DAO of albums
-def find(self, title):
-    c = self._conn.cursor()
-    c.execute("SELECT title, artist, year FROM albums WHERE title = ?", [title])
-    return Album(*c.fetchone())
 
 # generic: one row mapper for any DTO
 def row_map(row, col_mapping, dto_type):
@@ -1110,23 +1043,10 @@ Which `col_mapping` builds the right `Album` from it?
 - **`[2, 0, 1]`** answers the opposite question: where each row value goes in the constructor. It builds an album whose title is `'Miles Davis'`.
 - **`[0, 1, 2]`** passes the row unchanged, so the title becomes 1959.
 :::
-
-:::check id=ps13-orm-find-q3
-Which of these are true about `row_map` and the hand-written `find`?
-
-- [x] A wrong mapping raises no error, and silently builds a wrong object
-- [ ] `row_map` has to be written again for every new DTO class
-- [x] With `SELECT *`, the hand-written `find` silently builds a wrong `Album`
-- [x] The same `row_map` can build other DTO classes, given a fitting mapping
-
-- Python does not check types here, so a title can become 1959.
-- `row_map` gets the class and the mapping as parameters, so one function serves all.
-- `SELECT *` uses the table's order, with `year` first.
-:::
 :::
 
 :::problem id=prac-sql-constraints title="Which gym statement fails?" source="materials/lectures/Chapter 13 - Persistance.pptx" kind=exercise solution_origin=derived
-A gym keeps its membership plans, its members, and their check-ins. The database enforces foreign keys.
+A gym keeps its membership plans and its members. The database enforces foreign keys.
 
 ```sql
 CREATE TABLE plans (id INTEGER PRIMARY KEY,
@@ -1138,13 +1058,6 @@ CREATE TABLE members (id INTEGER PRIMARY KEY,
                       email TEXT UNIQUE,
                       plan_id INTEGER,
                       FOREIGN KEY (plan_id) REFERENCES plans(id));
-
-CREATE TABLE checkins (member_id INTEGER,
-                       day TEXT,
-                       branch TEXT,
-                       minutes INTEGER,
-                       PRIMARY KEY (member_id, day, branch),
-                       FOREIGN KEY (member_id) REFERENCES members(id));
 ```
 
 ```text
@@ -1153,10 +1066,6 @@ id  name   monthly_fee     id  name  email          plan_id
 1   basic  120             10  Noa   noa@mail.com   1
 2   gold   200             11  Omer  omer@mail.com  2
                            12  Tal   NULL           2
-
-checkins
-member_id  day         branch  minutes
-10         2024-03-01  north   45
 ```
 
 :::check id=prac-sql-constraints-q1
@@ -1185,20 +1094,6 @@ Each statement is tried on its own, on the data shown.
 - **An `UPDATE` with no `WHERE` changes every row.** Three members with the same email break `UNIQUE`. Adding `WHERE id = 12` would change only Tal, and succeed.
 - **Null for everyone is allowed.** `UNIQUE` forbids two equal values, and missing values do not count as equal. `email` is also not `NOT NULL`.
 - **The foreign key is checked on updates too.** Every `plan_id` must be the id of an existing plan, and there is no plan 3.
-:::
-
-:::check id=prac-sql-constraints-q3
-Noa (member 10) already has one check-in: `2024-03-01`, branch `north`.
-
-A new row for Noa on `2024-03-02` at `north` is {{=allowed|rejected}}.
-
-A new row for Noa on `2024-03-01` at `south` is {{=allowed|rejected}}.
-
-A new row for Noa on `2024-03-01` at `north`, with 60 minutes, is {{=rejected|allowed}}.
-
-- **The primary key of `checkins`** is member, day, and branch together. Only the full combination must be unique.
-- **Another day, or another branch,** gives a new combination, so the row is allowed.
-- **The same member, day, and branch** is a duplicate key. The different `minutes` does not help, because `minutes` is not part of the key.
 :::
 :::
 
@@ -1271,16 +1166,6 @@ In the result of Query C, Ziv {{=does not appear|appears once, with nulls|appear
 - **Query A:** the passenger ids are 1 to 4 and the flight ids are 10 to 12, so no pair is equal, and nothing is returned.
 - **Ziv and Tokyo** match no booking, and an inner join keeps only matched rows. A `LEFT JOIN` from `passengers` would keep Ziv, with nulls.
 :::
-
-:::check id=prac-sql-join-steps-q3
-Query C with `WHERE passengers.country = 'IL'` added returns {{=3|5|2}} rows.
-
-Now also add `ORDER BY passengers.name ASC, bookings.price DESC`. The first row is {{=Maya, Paris, 300|Maya, Rome, 220|Sara, Paris, 280}}, and the last row is {{=Sara, Paris, 280|Maya, Rome, 220|Liam, Paris, 310}}.
-
-- **`WHERE`** keeps only the bookings of passengers from `IL`: two of Maya and one of Sara. Ziv is from `IL` too, but he has no booking to keep.
-- **`ORDER BY`** sorts by name first, so Maya's rows come before Sara's.
-- **Within the same name,** the price goes down, so Maya's 300 comes before her 220.
-:::
 :::
 
 :::problem id=prac-sql-group title="Counting deliveries with GROUP BY" source="materials/lectures/Chapter 13 - Persistance.pptx" kind=exercise solution_origin=derived
@@ -1335,17 +1220,6 @@ You want the average tip of each zone. What should the rows be grouped by?
 - With no grouping you get one average, 26.
 :::
 
-:::check id=prac-sql-group-q3
-To count only the deliveries in the north, `WHERE deliveries.zone = 'north'` goes {{=before GROUP BY|after GROUP BY}}. Then Gil gets {{=2|3|1}} and Rona gets {{=1|2|0}}.
-
-Back to the original query, with `SUM(deliveries.tip)` in place of the `COUNT`: Gil gets {{=60|3|30}} and Rona gets {{=70|2|50}}.
-
-`SELECT DISTINCT couriers.name` over the same join returns {{=2|5|3}} rows.
-
-- **`WHERE` filters rows before they are grouped.** Gil keeps deliveries 1 and 3, and Rona keeps delivery 4.
-- **`SUM`** adds the tips of each group: 10 + 20 + 30 for Gil, and 20 + 50 for Rona.
-- **Without `DISTINCT`,** the join gives one row for each delivery, so the names fill five rows. `DISTINCT` keeps one copy of each identical row: Gil and Rona.
-:::
 :::
 
 :::examnote
@@ -1396,17 +1270,6 @@ Which of these are true about the design? The graders' notes took points off for
 - **A shared family name** does not identify relatives. That assumption lost up to 3 points.
 :::
 
-:::check id=exam-15a-q4-q2
-The query of Part B finds the messages received by Ringo Starr's family members.
-
-`Relatives` is used to find {{=the phone numbers of Ringo's relatives|the messages themselves|Ringo's own name}}.
-
-From `Activities` we want the rows that belong to {{=each relative|Ringo himself|every customer}}, and whose type is {{='Message Received'|'Ringo Starr'|'Relatives'}}.
-
-- A row of `Relatives` links the customer's number to one relative's number.
-- The activities wanted are the relatives' actions, not Ringo's.
-:::
-
 :::check id=exam-15a-q4-q3
 In what order should the query of Part B connect the tables?
 
@@ -1416,17 +1279,6 @@ In what order should the query of Part B connect the tables?
 
 - The path goes through each relative's number to that relative's actions.
 - Skipping `Relatives` returns Ringo's own messages. That lost 2 points.
-:::
-
-:::check id=exam-15a-q4-q4
-Moed B of the same year kept this model and asked to add the kind of each family link (siblings, parent and child, and so on). Where does the new field `Relationship` go?
-
-- [ ] On `Subscribers`, because the link belongs to the customer
-- [x] On `Relatives`, because the kind belongs to a pair of customers
-- [ ] On `Activities`, because that table already has a `Type` field
-
-- **A customer has several relatives,** each with a different kind of link. One field on `Subscribers` could hold only one kind.
-- **Each row of `Relatives` is one pair,** so the kind of that pair's link is a field of that row. This is what the solution of moed B does.
 :::
 
 :::
@@ -1468,17 +1320,6 @@ Which of these are true about this model?
 - **A list in a class becomes one more table.** The list of participants of a tape is the table `TapeParticipants`.
 - **Its two fields** point at the tape and at the participant, and the pair identifies a row.
 - **One row of `Participants` holds one role.** So Billy Preston as `'Keyboards'` and Billy Preston as a singer are two rows, with different ids.
-:::
-
-:::check id=exam-16a-q4-q2
-In the query of Part B, the tapes must be from January 1969, oldest first.
-
-The date filter keeps dates {{=from January 1 to January 31|equal to January 31 only|from January 1 onward, with no end}}.
-
-The results are sorted by date in {{=ascending|descending}} order.
-
-- A whole month needs both a start and an end.
-- Ascending order puts the oldest tape first.
 :::
 
 :::check id=exam-16a-q4-q3
@@ -1598,19 +1439,6 @@ The receipts report: {{=Receipts.find_all|Receipts.insert|Products.find}}.
 - So every row becomes its own object.
 :::
 
-:::check id=exam-17a-q4-q3
-Which of these are true about this solution?
-
-- [x] `Customers` has only `insert`, because the only need that touches customers is registering a new one
-- [ ] `Receipt` should also hold the price, so that the report can print it
-- [x] No DAO has a `delete` method, because none of the shop's needs deletes data
-- [x] `receipts` has two foreign keys, one to the customer and one to the product
-
-- **Only the needed operations:** the exam says not to write operations that the listed needs do not require, such as `delete`.
-- **No repeated data:** the price is stored once, in `products`. A receipt points at its product through `product_type`.
-- **A receipt links a customer to a product,** so each of the two fields is a foreign key.
-:::
-
 :::
 
 :::problem id=exam-17b-q4 title="Garage jobs" source="materials/exams/17-b.pdf" kind=exam solution_origin=derived
@@ -1684,19 +1512,6 @@ How does `find_unfinished` get the numbers of the jobs in progress?
 - `assignments` already holds the job number, so no join is needed.
 :::
 
-:::check id=exam-17b-q4-q3
-Which of these are true about this design?
-
-- [x] `finish` marks the row of that job as finished
-- [ ] `finish` should delete the row of the assignment
-- [x] `Assignments` needs no `delete` method
-- [x] Assigning a worker to a job missing from `jobs` breaks a foreign key
-
-- Deleting the row would lose the record of the work.
-- No need of the garage removes data.
-- An assignment can only name a worker and a job that exist.
-:::
-
 :::
 
 :::problem id=exam-18a-q4 title="A question bank" source="materials/exams/18-a.pdf" kind=exam solution_origin=source
@@ -1738,18 +1553,6 @@ The primary key of `grades` is {{=the question and the year|the question and the
 - Every table must have a primary key.
 - The same pair of questions may return in another year.
 - A question has one grade per year, so the grade is not part of the key.
-:::
-
-:::check id=exam-18a-q4-q2
-With the exam's keys, questions 3 and 8 were paired in 2018, and question 3 has grade 50 for 2018. Which new rows are rejected?
-
-- [ ] The pair 3 and 8 for 2019
-- [x] The pair 3 and 8 for 2018
-- [x] Grade 70 for question 3 in 2018
-- [ ] Grade 50 for question 3 in 2019
-
-- A repeated key is rejected, and a new year gives a new key.
-- The grade is not part of the key, so a different grade does not help.
 :::
 
 :::check id=exam-18a-q4-q3
@@ -1812,17 +1615,6 @@ The primary key of `Rentals` is {{=the property and the check-in date|the proper
 - A host is a user. The host of a rental is known from its property.
 - The property alone would allow only one rental ever.
 - Guest and property would stop a guest from returning.
-:::
-
-:::check id=exam-19a-q4-q2
-Part B asks for the DTO and the DAO of the table `Users`, which has an id and a name.
-
-The DTO holds {{=one field for each column|the database connection|only the id}}.
-
-The DAO's `insert` passes the values to the SQL {{=separately, through placeholders|by gluing them into the text|as part of the table name}}.
-
-- A DTO mirrors one row of its table.
-- Placeholders keep the values apart from the SQL text, in the same order.
 :::
 
 :::check id=exam-19a-q4-q3
@@ -1903,18 +1695,6 @@ Part B: when a user starts a movie, a row is added to `Movie_watches`. At the en
 - A DTO represents a whole row. Many students wrote only three fields.
 - Score and review stay empty until the end.
 - One row is identified by its whole primary key.
-:::
-
-:::check id=exam-20a-q4-q3
-Part C: list one user's watches in a given year, with each movie's name. Which plan is right?
-
-- [ ] Match each movie's id with the watch's user id
-- [x] Match each watch to its movie, then filter by user and year
-- [ ] List both tables with no matching condition, then filter
-
-- The foreign key `movie_id` links a watch to its movie.
-- Movie ids and user ids are unrelated numbers.
-- With no condition, each watch pairs with every movie.
 :::
 
 :::

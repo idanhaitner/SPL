@@ -506,18 +506,6 @@ The body of `increment` is {{=read count into a register|start a new thread|call
 Those are the three steps of `count++`: read `count` into a register, add 1 to the register, and write the register back to `count`.
 :::
 
-:::check id=ps6-counter-race-q3
-Which change would fix the lost update?
-
-- [ ] Calling `getValue` after each `increment`
-- [ ] Starting the two threads in the opposite order
-- [x] Making the three steps of `count++` run as one, with no other thread in between
-
-- **The lost update** happens because the other thread slips in between the read and the write of `count++`.
-- **Only removing that gap helps.** Calling `getValue` reads the damage after it happened, and the start order does not decide which thread runs first.
-- **How to make the steps run as one** is the subject of [Synchronization](topic:synchronization).
-:::
-
 :::
 
 :::problem id=dolav-ps6-five-increments title="Five increments each, fewer than five" source="materials/sessions/raceConditionPS6animated.pptx" kind=exercise solution_origin=derived
@@ -584,18 +572,6 @@ Which of these belong to the contract of `Stack`?
 
 `top` is a query, so its postcondition says `size()` is unchanged. Only `push` makes the size grow by one.
 :::
-
-:::check id=ps5-stack-contract-q3
-Which test checks the precondition of `push`?
-
-- [ ] Record `size()`, push `"a"`, and check that `size` grew by one and that `top` is `"a"`
-- [x] Call `push(null)` and expect rejection
-- [ ] Check `size` before and after, with no null argument
-
-- **Testing the precondition:** call `push(null)`, which breaks the precondition, and expect it to be rejected.
-- **Testing the postcondition:** push `"a"`, then check that the size grew by one and that `top` is `"a"`. That is the first option.
-- **Testing the invariant:** check that `size` is valid before and after the call. That is the third option.
-:::
 :::
 
 :::problem id=prac-dbc-counter title="A contract for a bounded counter" source="materials/lectures/Chapter 9 - Design by Contract.pptx" kind=exercise solution_origin=derived
@@ -629,20 +605,6 @@ The precondition of `inc` is {{=get() < max()|get() <= max()|none}}. Its postcon
 - **`inc` may run only when there is room for one more,** so it needs `get() < max()`. With `<=`, a full counter could go above the maximum.
 - **`@PRE(get())`** is the value when `inc` was entered, so the postcondition says it went up by exactly 1.
 - **`reset`** promises the value 0, whatever it was before.
-:::
-
-:::check id=prac-dbc-counter-q3
-For each failure, whose bug is it?
-
-A caller runs `inc()` when `get() == max()`: the bug belongs to {{=the caller|the method inc|the class}}.
-
-After `reset()`, `get()` returns 1: the bug belongs to {{=the method reset|the caller|the class}}.
-
-After a long run, `get()` returns -1: the bug belongs to {{=the class implementation|the caller|nobody}}.
-
-- **A broken precondition** is the caller's bug: the caller had to make sure there was room before calling `inc`.
-- **A broken postcondition** is the method's bug: `reset` promised 0.
-- **A broken invariant** is the class's bug: no legal sequence of calls may reach a negative value.
 :::
 :::
 
@@ -684,15 +646,6 @@ A run that ends at 3 is {{=neither safe nor correct|safe but not correct|correct
 - **Correct** means the result is in the set of legal results, `{4}`.
 - **2 is even but wrong:** two increments were lost, so the run is safe but not correct.
 - **3 is odd:** one increment was lost, so the invariant is broken, and 3 is not a legal result either.
-:::
-
-:::check id=prac-dbc-safe-correct-q3
-Thread A prints `Hello` and thread B prints `Goodbye`, one letter at a time. The run prints `HelGoodbyelo`.
-
-With no invariant defined for printing, that run is {{=safe but not correct|neither safe nor correct|safe and correct}}.
-
-- **Safe:** safety is defined by invariants, and no invariant was defined for the print task, so nothing was broken.
-- **Not correct:** the serial runs print `Hello Goodbye` or `Goodbye Hello`, and `HelGoodbyelo` is neither.
 :::
 :::
 
@@ -736,16 +689,6 @@ Which of these belong to the contract of the bounded `Stack<T>`?
 - The question allows pushing null, so it breaks nothing.
 :::
 
-:::check id=exam-18a-q2-q3
-Which implementation breaks the postcondition even when only one thread calls it?
-
-- [x] `size` grows past `capacity`, or `push` returns without storing `data`
-- [ ] `capacity()` stays constant across calls
-- [ ] `pop` returns the last element that is still on the stack
-
-- **One thread is not enough to be correct:** keeping other threads out only stops them from interfering. If the code itself lets `size` pass `capacity`, or forgets to store `data`, the contract is still broken.
-- **The other two options** describe correct behavior, so they break nothing.
-:::
 :::
 
 :::problem id=exam-19a-q2 title="The invariant of a tree" source="materials/exams/19-a.pdf" kind=exam solution_origin=derived
@@ -772,7 +715,7 @@ Two facts you need:
 
 - The invariant describes the tree when no method is running.
 - So it may use only the queries `getData`, `getLeft`, and `getRight`.
-- **Task:** decide what a legal tree must satisfy, what the caller must provide, or who is at fault.
+- **Task:** decide what a legal tree must satisfy and what the caller must provide.
 
 :::check id=exam-19a-q2-q1
 Which claims belong to the invariant of `SortedBinaryTree`?
@@ -791,29 +734,6 @@ Which claims belong to the invariant of `SortedBinaryTree`?
 The precondition of `insert` is a {{=non-null|duplicate|negative}} argument.
 
 `insert` compares the new value with `compareTo`, which fails on null, and the invariant forbids null data. So the caller must pass a non-null value.
-:::
-
-:::check id=exam-19a-q2-q3
-Two threads call `insert` on the same tree at the same time, and the tree ends up unsorted. What is at fault?
-
-- [ ] The invariant, because it says nothing about threads
-- [x] The implementation, because its several field updates inside `insert` can interleave with another thread's
-- [ ] Nothing, because the invariant does not have to hold after `insert` returns
-
-- **The invariant describes the tree when no method is running,** so it does not need to mention threads.
-- **The implementation is at fault:** `insert` updates several fields, and another thread can run between those updates and break the invariant.
-- **Whose problem that is:** a concurrency bug in the implementation. The invariant itself is still correctly stated.
-:::
-
-:::check id=exam-19a-q2-q4
-Which postcondition does `insert` establish?
-
-- [ ] All the field writes inside `insert` are one atomic update
-- [ ] An equal key is stored under both children
-- [x] The value is in the tree, the tree is still sorted, and a value that was already present is still present once
-
-- **After `insert(v)`**, `v` is in the tree, and the tree is still sorted.
-- **If `v` was already present**, it still appears exactly once, because duplicates are never added.
 :::
 :::
 

@@ -628,7 +628,6 @@ Exams often show code and ask, for each of the three: can it happen, yes or no, 
 A gym door checks membership badges.
 
 - **`BadgeExpiredException`** is written by the programmer, and extends `Exception`.
-- **`ArithmeticException`** comes with Java, and extends `RuntimeException`. An integer division by zero throws it.
 - **The calls:** `main` calls `enter`, and `enter` calls `check`.
 - **(A)** marks a place in the code that a question fills in.
 
@@ -641,10 +640,6 @@ class GymDoor {
     static void check(int daysLeft) throws BadgeExpiredException {
         if (daysLeft <= 0)
             throw new BadgeExpiredException("badge expired");
-    }
-
-    static int perDoor(int visitors, int doors) {
-        return visitors / doors;      // throws ArithmeticException when doors == 0
     }
 
     static void enter(int daysLeft) throws BadgeExpiredException {
@@ -671,18 +666,6 @@ class GymDoor {
 - A checked exception must be caught or declared by every caller.
 :::
 
-:::check id=ps5-checked-exception-q2
-Which of these are true about what the compiler accepts?
-
-- [ ] `enter` needs no `throws` clause, because it has a `finally`
-- [x] `perDoor` compiles with no `throws` and no `try`
-- [ ] Every caller of `perDoor` must catch its exception
-- [x] An unchecked `BadgeExpiredException` would need no `throws` clause
-
-- `ArithmeticException` is unchecked, so nobody has to declare it.
-- `finally` does not catch anything.
-:::
-
 :::check id=ps5-checked-exception-q3
 (A) is filled in correctly, and the program runs. `main` calls `enter(0)`. What does the program print with `System.out.println` before the JVM stops it and reports the exception?
 
@@ -694,27 +677,6 @@ Which of these are true about what the compiler accepts?
 - **`check(0)` throws,** so the line that prints `welcome` is skipped.
 - **`finally` still runs** on the way out of `enter`, and prints `log`.
 - **Nobody catches the exception.** It leaves `enter`, then leaves `main` before `done` is printed. The JVM then ends the thread and prints the exception with its stack trace.
-:::
-
-:::check id=ps5-checked-exception-q4
-A new method opens a `BadgeReader` in `try-with-resources` and reads. Both `read` and `close` throw.
-
-```java
-try (BadgeReader r = new BadgeReader()) {
-    r.read();   // throws BadgeExpiredException
-}               // close() throws IllegalStateException
-```
-
-Which of these are true?
-
-- [ ] `close` is skipped, because `read` already threw
-- [x] The exception from `read` is the one that propagates
-- [ ] The exception from `close` replaces the first one
-- [x] `close` still runs
-- [x] The exception from `close` is attached as suppressed
-
-- The resource is closed on every exit.
-- The first exception wins, and the second is kept as suppressed.
 :::
 :::
 
@@ -761,20 +723,6 @@ The only version in which the printer thread is Blocked, and checks nothing unti
 - **C, `wait`:** the thread is Blocked until another thread calls `notifyAll` on the tray. It uses no processor time while it waits.
 :::
 
-:::check id=ps7-wait-vs-spin-q2
-Which of these are true about the three versions?
-
-- [x] In A, the printer thread sees the new paper almost at once, but it keeps a processor core busy the whole time
-- [ ] B spends more processor time than A
-- [x] In B, the printer thread may see the new paper about 200 milliseconds after `refill` returned
-- [ ] In C, the waiting thread keeps the tray's lock, so `refill` cannot enter until the wait ends
-- [x] In C, `refill` can enter, because `wait()` released the tray's lock
-
-- **A** reacts with no delay, and burns the processor. It fits only a very short wait.
-- **B** uses much less processor time, and adds up to one sleep of delay.
-- **C:** `wait()` releases the lock of the object it is called on. That is how `refill`, which needs the same lock, gets in. Its `notifyAll` then wakes the printer thread.
-:::
-
 :::check id=ps7-wait-vs-spin-q3
 A programmer adds `synchronized` to version B, and reads `sheets` directly:
 
@@ -803,7 +751,6 @@ The tray is empty, and the printer thread calls this method. What happens?
 A `BackupWorker` copies the changed files, sleeps for 10 minutes, and repeats. The main thread wants it to finish.
 
 - **The flag:** `requestStop` sets the field `shouldStop`.
-- **(A)** marks a place in the code that a question fills in. Until then, (A) is empty.
 
 ```java
 class BackupWorker implements Runnable {
@@ -817,7 +764,7 @@ class BackupWorker implements Runnable {
             try {
                 Thread.sleep(600_000);        // 10 minutes
             } catch (InterruptedException e) {
-                /* (A) */
+                // empty
             }
         }
         System.out.println("backup worker finished");
@@ -854,30 +801,6 @@ Now main calls `t.interrupt()` instead, while the worker is inside `sleep`.
 - **The flag is cleared** when the exception is thrown and caught. Code that still needs the flag must set it again with `Thread.currentThread().interrupt()`.
 :::
 
-:::check id=ps8-interrupt-q3
-Main calls only `t.interrupt()`. The loop tests only `shouldStop`. What must the `catch` block at (A) do, so the worker finishes right away?
-
-- [ ] Nothing, the loop already notices the interrupt
-- [x] Set `shouldStop` to true
-- [ ] Set the interrupted flag again
-- [ ] Stop the thread by force
-
-- With an empty block, the worker loops and sleeps again.
-- Restoring the flag helps only if the loop tests it. Here each sleep would just throw at once.
-:::
-
-:::check id=ps8-interrupt-q4
-A programmer force-stops the worker with `stop` while it is copying files. What can go wrong?
-
-- [x] It is cut off midway, leaving a half-copied file
-- [ ] Nothing, it waits for the next sleep first
-- [ ] Nothing, it only sets a flag like `interrupt`
-- [ ] Nothing, the `catch` block cleans up first
-
-- `stop` kills the thread wherever it is.
-- Ask a thread to finish, with a flag or `interrupt`.
-:::
-
 :::
 
 :::problem id=ps7-liveness-names title="Names for liveness failures" source="materials/sessions/SPL_PS7.pptx" kind=exercise solution_origin=source
@@ -906,19 +829,6 @@ Which repairs are the right ones?
 - **Deadlock (1):** if every thread takes the locks in the same order, no cycle of waiting can form.
 - **Starvation (2):** fair locks, and holding the resource only briefly, give every thread its turn. Priority scheduling is not the fix; it is what caused the starvation here.
 - **Livelock (3):** the threads are running, not blocked, so stopping them is not a repair. Waiting a random time before retrying (backing off), or a lock order, lets one of them finish.
-:::
-
-:::check id=ps7-liveness-names-q3
-Which description of the three failures is right?
-
-- [x] Deadlock leaves both threads blocked, and livelock leaves them running
-- [ ] Livelock is the failure in which the threads are blocked
-- [ ] Starvation means the thread is blocked inside `wait`
-- [ ] All three failures are the same cycle of two locks
-
-- **In a deadlock,** the threads are blocked, each waiting for a lock the other holds.
-- **In a livelock,** the threads keep running, reacting, releasing, and retrying, but no work finishes.
-- **In starvation,** one ready thread is repeatedly passed over. It is not necessarily blocked inside `wait`.
 :::
 
 :::
@@ -1000,20 +910,6 @@ No other thread arrives. Which of these are true now?
 - **The thread that could go on, W2, was never woken.** Now every thread waits, although the work could continue.
 - **`notifyAll`** wakes every waiting thread, and each one checks its own condition in its `while`, so the right one gets through.
 :::
-
-:::check id=prac-wait-queue-q3
-A waiter with a big tray calls `takeTwo`, which takes two plates at once.
-
-It must keep waiting {{=while|if}} there are {{=fewer than 2|exactly 0|more than 2}} plates.
-
-It waits with {{=wait|notifyAll|sleep}}, which releases the lock.
-
-After taking the plates it calls {{=notifyAll|wait}}.
-
-- Waiting only on 0 plates would let 1 plate become -1.
-- Another waiter may get there first, so check again after waking.
-- Cooks waiting for room must be woken.
-:::
 :::
 
 :::problem id=prac-wait-semaphore title="A warehouse gate with five loading docks" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
@@ -1080,40 +976,6 @@ Which of these are true about `DockGate`?
 - **Free placement:** `enter` and `leave` are ordinary method calls, so they may sit anywhere in the code. A `synchronized` block must release its lock where the block ends.
 - **`if (free < docks)`** keeps `free` from passing the number of docks.
 :::
-
-:::check id=prac-wait-semaphore-q3
-In `DockGate`, `leave` may call `notify()` and not `notifyAll()`, because {{=every waiting truck waits for the same thing, an empty dock|notify is faster than notifyAll|only one truck can wait at a time}}.
-
-A fair gate lets the trucks in by order of arrival:
-
-```java
-class FairDockGate {
-    private int free = 5;
-    private final List<Thread> line = new ArrayList<>();   // the waiting trucks; index 0 is first in line
-
-    public synchronized void enter() throws InterruptedException {
-        line.add(Thread.currentThread());
-        while (free == 0 || line.get(0) != Thread.currentThread())
-            wait();
-        line.remove(0);
-        free--;
-        if (free > 0 && !line.isEmpty())
-            notifyAll();
-    }
-
-    public synchronized void leave() {
-        free++;
-        /* (A) */;
-    }
-}
-```
-
-Here (A) must be {{=notifyAll()|notify()|wait()}}, because {{=notify may wake a truck that is not first in line, and that truck just waits again|more than five trucks may wait|notify does not release the lock}}.
-
-- **In `DockGate`,** any truck that wakes up can use the empty dock, so waking one is enough.
-- **In `FairDockGate`,** each truck waits for a different condition: "I am first in line". If `notify` picks a truck that is not first, it goes back to `wait`, and the first in line sleeps on next to an empty dock.
-- **`notifyAll`** wakes every truck. Each checks its own condition, and only the first in line goes on.
-:::
 :::
 
 :::problem id=prac-wait-readers-writers title="A departures board: many displays, one updater" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
@@ -1165,19 +1027,6 @@ The airport has 40 displays. Each one reads the board again and again, so at eve
 
 - **`mayEdit` is never true** while `viewers` is never 0. `mayView` does not look at a waiting updater, so new displays keep getting in.
 - **It is starvation, not deadlock or livelock:** the displays make progress all the time. Only the updater is passed over, again and again.
-:::
-
-:::check id=prac-wait-readers-writers-q3
-The fix counts waiting updaters, and new displays wait while that count is above 0.
-
-An updater raises the count {{=before it starts waiting|after it finishes editing}}, and lowers it {{=when its wait ends|when a display leaves}}.
-
-A display that arrives while an updater waits {{=waits|gets in}}.
-
-The new risk is that {{=displays starve if updaters keep arriving|two updaters edit together|a display and updater deadlock}}.
-
-- Displays already inside leave, so the updater gets in.
-- Now the updaters have the advantage.
 :::
 :::
 
@@ -1266,20 +1115,6 @@ The loop at (4) does the job of {{=notifyAll()|wait()|notify()}}.
 - **Both full is not a deadlock here,** because the first action of each thread is a `pop`, and a `pop` on a full stack goes on at once.
 :::
 
-:::check id=exam-18b-q2-q3
-Both stacks are empty. `T1` is inside `S1.pop()` and `T2` is inside `S2.pop()`. Which of these are true?
-
-- [ ] Each thread holds the lock of one stack and waits for the lock of the other stack
-- [x] Each thread is Blocked in its sleep, and `isFree` is true in both stacks
-- [x] Only a `push` can wake each thread, and the only threads that could call `push` are the two that sleep
-- [ ] The loop (4) at the end of `pop` will wake them up
-- [x] A thread that waits for the lock in this code spins on `compareAndSet`, so it is never Blocked because of a lock
-
-- **This deadlock comes from waiting for a precondition, not from locks.** Line (1) released the lock before the sleep, so both locks are free.
-- **The threads depend on each other:** `T1` needs a value in `S1`, which only `T2` puts there. `T2` needs a value in `S2`, which only `T1` puts there. No other thread exists.
-- **Why a lock answer is wrong here:** a deadlock needs Blocked threads. Waiting for `isFree` is a busy wait, so no thread is ever Blocked on a lock in this code.
-:::
-
 :::
 
 :::problem id=exam-24b-q2 title="A thread barrier" source="materials/exams/24-b.pdf" kind=exam solution_origin=derived
@@ -1333,54 +1168,6 @@ The call of `T1` returns {{=1|0|3}}, and the call of `T3` returns {{=3|0|1}}.
 - **`ret` is saved before the wait,** so each thread returns its own place: 1, 2 and 3.
 - **`T1` and `T2` wait** because `iDone` is below 3 when they arrive.
 - **`T3` is the last:** it sets `iDone` back to 0 for the next phase and wakes the other two.
-:::
-
-:::check id=exam-24b-q2-q3
-Five philosophers share five forks. The exam adds the two `barrier.await()` calls, with `new Barrier(5)`, so that nobody eats while somebody else still thinks.
-
-```java
-class Fork { }
-
-class Philosopher implements Runnable {
-    private Fork left, right;
-    private Barrier barrier;
-
-    Philosopher(Fork left, Fork right, Barrier barrier) {
-        this.left = left; this.right = right; this.barrier = barrier;
-    }
-
-    public void run() {
-        try {
-            while (!Thread.currentThread().isInterrupted()) {
-                think();
-                barrier.await();                 // added
-                Fork first  = System.identityHashCode(left) < System.identityHashCode(right) ? left : right;
-                Fork second = (first == left) ? right : left;
-                synchronized (first) {
-                    synchronized (second) {
-                        eat();
-                    }
-                }
-                barrier.await();                 // added
-            }
-        } catch (InterruptedException e) { }
-    }
-
-    void think() { }
-    void eat() { }
-}
-```
-
-Deadlock {{=cannot happen, with or without the barrier, because the forks are taken in one fixed order|can happen, because each philosopher takes two forks|can happen only after the barrier is added}}.
-
-Without the two `await` calls, starvation {{=can happen, because synchronized is not fair|cannot happen, because the forks are taken in one fixed order|cannot happen, because every philosopher gets a turn}}.
-
-With the two `await` calls, starvation {{=cannot happen, because after each phase every thread waits for all the others|can still happen, because synchronized is not fair|can happen, because await is not fair}}.
-
-- **Deadlock:** resource ordering. Every philosopher locks the fork with the lower identity number first, so no cycle of waiting can form.
-- **Starvation before the change:** `synchronized` does not promise that the thread that waited longest gets the lock, so in theory one philosopher may lose again and again.
-- **Starvation after the change:** a philosopher that ate must wait in `await` until all five have eaten. So the Blocked philosophers must get their forks.
-- **Livelock:** it cannot happen in either version. No thread gives up and tries again.
 :::
 
 :::

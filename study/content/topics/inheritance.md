@@ -717,34 +717,11 @@ What does this `delete` do?
 Deleting a derived object through a base pointer whose destructor is not virtual is undefined behavior. The standard does not promise anything about what happens.
 :::
 
-:::check id=ps3-virtual-destructor-q2
-A `Derived` object is deleted through a `Base*` whose destructor is not virtual. Which of these happen in a typical implementation?
-
-- [x] The derived destructor is skipped, so resources the derived class owns are leaked
-- [ ] The derived destructor still runs
-- [x] The deallocation may use the size of the base subobject
-
-- **In practice,** compilers usually run only `~Base`, so whatever the derived class owns is leaked.
-- **Memory may also be freed incorrectly,** because the deallocation can use the size of the base part rather than of the whole object.
-:::
-
 :::check id=ps3-virtual-destructor-q3
 If a class is meant to be inherited from, give it a {{=virtual|non-virtual|private}} destructor.
 
 - **The rule:** a class that is meant to be inherited from should have a virtual destructor.
 - **In particular,** any class with a virtual function is polymorphic, so it must have one.
-:::
-
-:::check id=ps3-virtual-destructor-q4
-Which claim matches the rest of that rule?
-
-- [x] A pure virtual function, written `= 0`, makes the base an abstract class, and the virtual destructor remains a requirement of its own
-- [ ] Constructors are virtual, so the base constructor dispatches to the derived constructor
-- [ ] A pure virtual function removes the need for a virtual destructor
-
-- **Constructors cannot be virtual.** When an object is being built, its exact type is already known.
-- **A pure virtual function** (`= 0`) makes the base abstract, but that does not make its destructor virtual.
-- **So the virtual destructor is still required** and must be declared separately.
 :::
 :::
 
@@ -782,45 +759,6 @@ The block `{ Student s; }` prints {{=P L S ~S ~L ~P|S L P ~P ~L ~S|P L S ~P ~L ~
 If the declaration were `class Student : public Learning, public Person`, the same block would print {{=L P S ~S ~P ~L|P L S ~S ~L ~P|L P S ~L ~P ~S}}.
 
 The order of the bases comes from the declaration, so swapping them swaps `L` and `P`. Destruction is still the exact reverse of construction.
-:::
-
-:::check id=prac-inh-order-q3
-Now `Person` has fields, and `Student`'s copy constructor does not mention `Person`.
-
-```cpp
-class Person {
-protected:
-    int _id;
-    std::string _name;
-public:
-    Person() : _id(0), _name("nobody") { }
-    Person(int id, const std::string& name) : _id(id), _name(name) { }
-};
-
-class Bag {
-public:
-    Bag(int size);
-    Bag* clone() const;   // a new copy of this bag
-};
-
-class Student : public Person {
-    Bag* _bag;
-public:
-    Student(int id, const std::string& name, Bag* bag)
-        : Person(id, name), _bag(bag) { }
-    Student(const Student& other)
-        : _bag(other._bag->clone()) { }      // no Person(...) here
-};
-```
-
-`ringo` was built as `Student(7, "ringo", new Bag(7))`. What is the `Person` part of `Student copy(ringo);`?
-
-- [ ] `_id` is 7 and `_name` is `"ringo"`
-- [x] `_id` is 0 and `_name` is `"nobody"`
-- [ ] The class does not compile
-
-- **A base that the initializer list does not name** is built with its empty constructor, so the copy gets `Person()`'s values, and `ringo`'s id and name are lost.
-- **The fix** names the base's copy constructor first: `: Person(other), _bag(other._bag->clone())`.
 :::
 :::
 
@@ -865,12 +803,6 @@ Which of these are true about the vtable and the vptr of `Circle`?
 - **Only virtual methods** get entries in the vtable. `name` is bound at compile time, so it needs none.
 - **The `virtual` property is inherited:** `Circle::draw` overrides a virtual method, so it is virtual too.
 :::
-
-:::check id=prac-inh-binding-q3
-`delete s;` runs {{=~Circle and then ~Shape|only ~Shape|only ~Circle}}.
-
-`~Shape` is virtual, so the `delete` uses dynamic binding and reaches `~Circle` first. As with any derived object, the `Shape` part is destroyed after the `Circle` part.
-:::
 :::
 
 :::problem id=prac-inh-vtable title="Reading a v-table" source="materials/lectures/Chapter 6 - Inheritance.pptx" kind=exercise solution_origin=derived
@@ -903,17 +835,6 @@ The code runs `Animal* a = new Dog();` and then `a->sleep();`. The object's firs
 
 - **The first cell** is the vptr. `new Dog()` filled it with the address of `Dog`'s table, 200, whatever the pointer's declared type is.
 - **`sleep` is entry 1** in every table of this hierarchy, so the call reads entry 1 of table 200, which holds 3100: `Animal::sleep`, inherited by `Dog`.
-:::
-
-:::check id=prac-inh-vtable-q3
-What does `a->bark();` do?
-
-- [ ] It runs `Dog::bark`, through entry 2 of `Dog`'s table
-- [x] It does not compile
-- [ ] It runs `Animal::sleep`
-
-- **The compiler checks every call against the declared type.** `a` is an `Animal*`, and `Animal` has no `bark`, so the call is rejected before the program runs.
-- **To call `bark`,** the code needs a `Dog*`, for example from `dynamic_cast<Dog*>(a)`.
 :::
 :::
 
@@ -958,14 +879,6 @@ What is the real class of the object that `b->clone()` returns?
 - **`clone` is virtual,** so the call follows `*b`'s vptr to `Bag7`'s table and runs `Bag7::clone`.
 - **`Bag7::clone`** runs `new Bag7(*this)`, the copy constructor of the real class, which copies `_code` too.
 :::
-
-:::check id=prac-inh-clone-q3
-If `Bag7` did not write its own `clone`, `b->clone()` would run {{=Bag::clone|Bag7::clone}} and return {{=a plain Bag|a Bag7}}. If `clone` in `Bag` were not virtual, `b->clone()` would run {{=Bag::clone|Bag7::clone}}.
-
-- **Without an override,** `Bag7`'s vtable entry for `clone` holds `Bag::clone`, which builds a plain `Bag`.
-- **Without `virtual`,** the call uses static binding on the declared type `Bag*`, so it runs `Bag::clone` even when `Bag7` writes its own.
-- **So `clone` works only when** it is virtual in the base, and every derived class overrides it.
-:::
 :::
 
 :::examnote
@@ -982,7 +895,7 @@ A game engine draws shapes with shaders.
 
 - **The problem:** the compiler picks an overload by the declared type of the argument. `_s[i]` is declared `SHAPE*`, and no shader has a `Render(SHAPE*)`, so this line does not compile, even when the shape really is a `SPHERE`.
 - **The fix, the visitor pattern (also called double dispatch):** every shape gets a virtual method `Accept(SHADER* sh)`, where `sh` is the shader that should draw it. The loop calls `_s[i]->Accept(_r[i])` instead.
-- **The questions below** are closed questions about this fix: the body of `Accept`, the declarations that make `SHAPE` and `SHADER` abstract, and how to copy a `RENDER_MGR`. You do not write code here.
+- **The questions below** are closed questions about this fix: the body of `Accept`, and the declarations that make `SHAPE` and `SHADER` abstract. You do not write code here.
 
 Here is the code the bullets refer to:
 
@@ -1046,28 +959,6 @@ Which body of `SPHERE::Accept(SHADER* sh)` is correct?
 - **`SHAPE`** declares `virtual void Accept(SHADER* sh) = 0`.
 - **Both bases** are therefore abstract, and each also declares a virtual destructor with `= default`.
 :::
-
-:::check id=exam-16a-q2-q3
-Which of these are true about the shader classes and the manager in the visitor design?
-
-- [x] Both `Render` methods in `SHADER` must be `virtual`
-- [ ] Copying the manager's pointer arrays copies the shapes and shaders
-- [x] Each concrete shader overrides both `Render` methods
-
-- Without `virtual`, a call through `SHADER*` runs `SHADER`'s version, not the real shader's.
-- Copying pointers only shares the objects. A correct copy constructor makes new ones.
-:::
-
-:::check id=exam-16a-q2-q4
-Which copy of `RENDER_MGR` is correct?
-
-- [x] The copy constructor allocates new shapes and new shaders. A virtual `clone()` is that deep copy when the hierarchy provides one
-- [ ] The copy constructor copies the pointer values, so the two managers share the objects
-- [ ] The copy constructor allocates new shaders and keeps the original shapes
-
-- **The correct copy constructor** allocates new shapes and new shaders, so the copy owns its own objects.
-- **How to copy a shape you only know through a base pointer:** call a virtual `clone()`, which each derived class overrides to return a copy of its own real type.
-:::
 :::
 
 :::problem id=exam-18a-q1 title="An image destructor" source="materials/exams/18-a.pdf" kind=exam solution_origin=derived
@@ -1093,13 +984,10 @@ private:
 };
 
 void use(Image* p) { delete p; }         // destroys a ColorImage through an Image*
-void take(ColorImage c) { }              // gets a ColorImage by value
 
 int main() {
     Image* p = new ColorImage(100);
-    use(p);                              // in one place: destroyed through an Image*
-    ColorImage c(100);
-    take(c);                             // in another: passed by value
+    use(p);
 }
 ```
 
@@ -1121,27 +1009,6 @@ To make that `delete` reach `~ColorImage`, the `virtual` keyword goes on the des
 `delete` goes through an `Image*`, so `Image`'s destructor must be virtual for the call to dispatch to `~ColorImage`.
 :::
 
-:::check id=exam-18a-q1-q3
-`ColorImage` owns a raw pixel array. Which of these are true about releasing and copying that array?
-
-- [x] `~ColorImage` must apply `delete[]` to the array
-- [x] The copy constructor and the assignment operator must copy the array deeply
-- [ ] A virtual `~Image` releases the pixel array by itself
-
-- **`~ColorImage`** must release its raw array with `delete[]`. A virtual `~Image` only makes sure `~ColorImage` runs; it releases nothing by itself.
-- **The copy constructor and the assignment operator** must make a deep copy of the array, which is the rule of three.
-:::
-
-:::check id=exam-18a-q1-q4
-Apart from the virtual destructor, which of these are true about changing `main` and about passing a `ColorImage` by value?
-
-- [x] Declaring the variable in `main` with the dynamic type fixes that one line. The next `delete` through an `Image*` is still wrong
-- [ ] That change of `main` makes every later `delete` through an `Image*` run `~ColorImage`
-- [x] The copy the compiler generates shares the array, and each of the two destructors releases that same array
-
-- **Changing `main`:** declaring the variable as a `ColorImage*` fixes that one line only. Any other `delete` through an `Image*` is still wrong, so the real fix is the virtual destructor.
-- **The by-value call:** the compiler-generated copy shares the pixel array, so both destructors release the same array, which is a double free.
-:::
 :::
 
 :::problem id=exam-18b-q1 title="Memory of an image hierarchy" source="materials/exams/18-b.pdf" kind=exam solution_origin=derived
@@ -1193,35 +1060,11 @@ Which description of the layout is right during that call?
 - **The stack frame** holds neither the buffer nor the vptr.
 :::
 
-:::check id=exam-18b-q1-q2
-What does the stack hold during the call?
-
-- [x] The pointer parameter and the return address
-- [ ] The pixel buffer and the vtable
-- [ ] The vptr and `n_pixels`
-
-- Stack frame: the pointer parameter and the return address.
-- The object on the heap: the vptr and `n_pixels`.
-- The vtable: the program's static data, not the stack.
-:::
-
 :::check id=exam-18b-q1-q3
 `dynamic_cast<ColorImage*>(p)` returns {{=null|the same pointer p|a new ColorImage}} when `p` does not point at a color image.
 
 - **`dynamic_cast<ColorImage*>(p)`** checks the object's real type at run time. It returns a valid pointer if `p` points at a `ColorImage`, and null if it does not.
 - **A C-style cast** performs no check. It converts the pointer regardless, so a wrong cast goes unnoticed.
-:::
-
-:::check id=exam-18b-q1-q4
-Which of these are true about the vtables, about C-style casts, and about a correct drawing of the layout?
-
-- [x] A grayscale image and a color image have different vtables, so `show` through an `Image*` reaches the override
-- [ ] A C-style cast consults the vtable and returns null when the type does not match
-- [x] The layout is right when every polymorphic subobject shows a vptr and the pixel array is outside the stack frame
-
-- **Different vtables:** each class has its own vtable, so `show` called through an `Image*` reaches the right override.
-- **A C-style cast** never checks the type and never returns null on a mismatch. Only `dynamic_cast` does that.
-- **A correct drawing** shows a vptr in every polymorphic object, and the pixel array outside the stack frame.
 :::
 :::
 

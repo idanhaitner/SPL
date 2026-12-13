@@ -501,12 +501,6 @@ Which of these are true about the copies that `passRef` makes?
 - **Inside:** `local(value)` is one explicit copy, and it always runs, with or without NRVO.
 - **On return:** without NRVO, returning `local` makes a second copy.
 :::
-
-:::check id=ps4-copy-count-q3
-Under NRVO, `local` is constructed directly in the caller's {{=return slot|parameter|heap}}.
-
-With NRVO, `local` is built directly where the caller expects the result, so the return makes no copy at all.
-:::
 :::
 
 :::problem id=ps4-unique-vs-shared title="shared versus unique" source="materials/sessions/SPL_PS4.pptx" kind=exercise solution_origin=source
@@ -525,16 +519,6 @@ auto up1 = std::make_unique<int>(1);
 auto up2 = up1;
 
 ```
-
-:::check id=ps4-unique-vs-shared-q1
-After `sp2 = sp1`, and before the inner block ends, what is the reference count?
-
-- [ ] 0
-- [ ] 1
-- [x] 2
-
-`sp1` and `sp2` now both own the same `int`, so the reference count is 2.
-:::
 
 :::check id=ps4-unique-vs-shared-q2
 Which of these are true about `sp1`, `sp2`, and the `int` when the inner block ends?
@@ -567,7 +551,7 @@ public:
     Image& operator=(Image&& other);           // move assignment
 private:
     int _width, _height;
-    char* _pixels;
+    char* _bytes;
 };
 
 void keep(Image img) { ... }    // by value
@@ -606,19 +590,6 @@ What is left in `a` after line 2?
 - **The move constructor** copied `a`'s pointer into `c`, then set `a._bytes` to `nullptr` and its dimensions to 0.
 - **`a` still exists.** When it is destroyed, its destructor runs `delete[]` on a null pointer, which does nothing.
 - **`std::move` destroys nothing.** It is only a cast that lets the compiler choose the move constructor.
-:::
-
-:::check id=prac-r5-copy-or-move-q3
-Which of these expressions are rvalues?
-
-- [ ] `a`
-- [x] `Image(4, 4)`
-- [x] `std::move(a)`
-- [ ] `b`
-
-- **`a` and `b` are lvalues:** they have names and addresses, and the code may still use them.
-- **`Image(4, 4)`** is a temporary, destroyed at the end of its line.
-- **`std::move(a)`** is `a` cast to an rvalue. `a` itself is still an lvalue.
 :::
 :::
 
@@ -675,15 +646,6 @@ With Version A, the code runs `Playlist p(std::move(q));`, and later both `p` an
 - **Version A copies the pointer and stops there.** `q._songs` still holds the address, so both objects own one array.
 - **Each destructor runs `delete[]` on it,** which is a double free, the same bug as a shallow copy.
 :::
-
-:::check id=prac-r5-move-playlist-q3
-Version C works, but it is {{=a copy, not a move|a move, not a copy|a leak}}: it {{=allocates a new array|takes the other's array|releases the other's array}}.
-
-The parameter type `Playlist&&` binds only to {{=rvalues|lvalues|both lvalues and rvalues}}.
-
-- **Version C** does everything the copy constructor does. The point of a move is to hand over the pointer and copy nothing else.
-- **`Playlist&&`** is an rvalue reference: it binds to a temporary or to the result of `std::move`, a source that nobody will read again.
-:::
 :::
 
 :::problem id=prac-r5-five-or-zero title="Five or zero" source="materials/lectures/Chapter 5 - Rule of Five and Zero.pptx" kind=exercise solution_origin=derived
@@ -722,17 +684,6 @@ Version 2 has only the members that the compiler generates. Which of these are t
 - **Copying:** the generated copy constructor copies each member, and copying a `std::vector` is a deep copy.
 - **Moving:** the generated move constructor moves each member, and moving a vector moves its buffer.
 - **No destructor needed:** the vector's own destructor releases its buffer. That is RAII: the resource lives exactly as long as the object that holds it.
-:::
-
-:::check id=prac-r5-five-or-zero-q3
-Suppose Version 1 writes a destructor and a copy constructor, but no move constructor. What does `Playlist p(std::move(q));` run?
-
-- [x] The copy constructor
-- [ ] A move constructor that the compiler generates
-- [ ] Nothing, because the line does not compile
-
-- **Declaring a copy constructor** (or a destructor) stops the compiler from generating the move operations.
-- **So the move falls back to a copy.** The rvalue `std::move(q)` binds to the `const Playlist&` parameter of the copy constructor. The code is correct, only slower.
 :::
 :::
 
@@ -775,12 +726,6 @@ Which of these are true about `Student`, line 1, and line 2?
 After line 2, `jango._bag` is {{=null|still pointing at the bag|pointing at a copy of the bag}}, and that bag is deleted {{=once, when moved is destroyed|twice, once for each student|never}}.
 
 A moved-from `unique_ptr` is null, so exactly one owner is left. When `moved` is destroyed, its `_bag` deletes the bag, and `jango`'s null `_bag` deletes nothing.
-:::
-
-:::check id=prac-r5-unique-bag-q3
-To let several students share one bag, `_bag` would be a {{=std::shared_ptr<Bag>|std::unique_ptr<Bag>|Bag*}}, and the bag would be deleted when {{=the last student holding it is destroyed|the first student holding it is destroyed|main returns}}.
-
-A `shared_ptr` counts its owners. Copying a student copies `_bag` and adds one to the count, and each destroyed student takes one away. The bag is deleted when the count reaches zero.
 :::
 :::
 

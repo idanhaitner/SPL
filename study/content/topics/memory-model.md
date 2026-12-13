@@ -636,18 +636,6 @@ Where does each object live, and which release matches it?
 - `many`: local pointer on the stack. The ten-int array is on the heap: `delete[] many`, because it's an array.
 - `s`: local pointer on the stack. The `string` is a single heap object: `delete s`.
 :::
-
-:::check id=ps2-stack-vs-heap-q3
-What is true if `demo` returns while those three blocks are still allocated?
-
-- [ ] The return pops the frame and releases the three heap blocks with it.
-- [ ] The three pointers move onto the heap, so the blocks stay reachable.
-- [x] The return pops the frame and the pointers disappear with it. A block left behind is a memory leak on the heap.
-
-- **On return,** the frame is popped, and the three pointers disappear with it.
-- **The heap blocks do not move or disappear.** They stay allocated, and with no pointer left to them, each one is a memory leak.
-- **The fix:** release each heap block before the function returns.
-:::
 :::
 
 :::problem id=mm-pass-by-value title="Pass by value and a leak" source="materials/lectures/Chapter 1 - The Memory Model.pptx" kind=exercise solution_origin=derived

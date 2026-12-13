@@ -199,19 +199,6 @@ When `main` returns, `~Deck` runs for `a` and {{=releases the same block a secon
 - `a` is left with a dangling pointer.
 - The second `delete[]` on the same address: undefined behavior.
 :::
-
-:::check id=br2-by-value-trap-q3
-Which changes make this program correct?
-
-- [x] Give `Deck` a copy constructor that allocates a new array and copies the cards.
-- [x] Change the parameter to `const Deck& d`.
-- [ ] Remove the destructor from `Deck`.
-- [ ] Change the parameter to `Deck* d` and call `top(&a)`, then `delete d;` inside `top`.
-
-- **A deep copy** gives `d` its own array, so destroying `d` leaves `a` alone.
-- **A `const` reference** builds no new object at all, so there is nothing to destroy. `first()` is a `const` member function, so the call through a `const` reference compiles.
-- **Removing the destructor** stops the double release by leaking every deck's array instead.
-:::
 :::
 
 ## Assignment replaces what the object owns
