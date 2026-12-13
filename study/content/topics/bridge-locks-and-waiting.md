@@ -8,23 +8,7 @@ sources:
   - "materials/notes/lecture-notes.docx.pdf"
 ---
 
-The last two chapters gave you the tools for the problems you met earlier: locks that turn several steps into one, and a way for a thread to wait until an object is ready for it. This review uses them on the same tank and the same contract, and closes the concurrency part of the course.
-
-```java
-class Tank {
-    private int level = 0;
-    private final int capacity;
-
-    Tank(int capacity) { this.capacity = capacity; }
-
-    // @inv 0 <= level() <= capacity
-    public synchronized int level() { return level; }
-    public synchronized boolean hasRoom(int n) { return level + n <= capacity; }
-
-    // @pre n >= 0 && hasRoom(n)
-    public synchronized void fill(int n) { level = level + n; }
-}
-```
+The last two chapters gave you the tools for the problems you met earlier: locks that turn several steps into one, and a way for a thread to wait until an object is ready for it. This review uses them in a museum, at the ticket counter, at the coat check, and with the guided-tour groups. It closes the concurrency part of the course.
 
 ## One lock, one step
 
@@ -35,57 +19,71 @@ class Tank {
 - **A lock protects one critical section, not a sequence of them.** Two calls to synchronized methods are two critical sections, and another thread can run between them.
 - **An immutable object needs no lock.** Its fields are `private final`, its class is `final`, and a command returns a new object.
 
-:::problem id=br5-two-safe-calls title="Two safe calls, one unsafe pair" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
-Every method of this `Tank` is `synchronized`. Two threads share one tank of capacity 8, and each runs the `if` at the bottom.
+:::problem id=br5-two-safe-calls title="Two safe calls at the ticket counter" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+- A museum sells tickets for one exhibition. All the cashier threads share one `TicketCounter` object.
+- Every method of `TicketCounter` is `synchronized`, so each one locks the counter for the length of that method.
+- 4 tickets are left. Cashier threads A and B each serve a family of 3, and each runs the `if` at the bottom.
 
 ```java
-class Tank {
-    private int level = 0;
-    private final int capacity;
+class TicketCounter {
+    private int left;
 
-    Tank(int capacity) { this.capacity = capacity; }
+    TicketCounter(int tickets) { left = tickets; }
 
-    // @inv 0 <= level() <= capacity
-    public synchronized int level() { return level; }
-    public synchronized boolean hasRoom(int n) { return level + n <= capacity; }
+    // invariant: left() >= 0
+    public synchronized int left() { return left; }
+    public synchronized boolean canSell(int n) { return n <= left; }
 
-    // @pre n >= 0 && hasRoom(n)
-    public synchronized void fill(int n) { level = level + n; }
+    // call only when n >= 0 && canSell(n)
+    public synchronized void sell(int n) { left = left - n; }
 }
 
-// each thread:
-if (tank.hasRoom(5)) {
-    tank.fill(5);
+// each cashier thread, on the shared counter:
+if (counter.canSell(3)) {
+    counter.sell(3);
 }
 ```
 
 :::check id=br5-two-safe-calls-q1
-Follow the two threads.
+Follow cashiers A and B.
 
-While thread A is inside `fill`, thread B's call to `hasRoom` {{=is blocked until A leaves fill|runs at once|throws an exception}}.
+While A is inside `sell`, a call by B to `canSell` {{=is blocked until A leaves sell|runs at the same time as sell|throws an exception}}.
 
-Between A's `hasRoom` returning and A's `fill` starting, the lock of the tank is {{=free, so B can run hasRoom|still held by A}}.
+After A's `canSell` returns `true`, and before A's `sell` starts, the lock of the counter is {{=free, so B can run canSell|still held by A}}.
 
-So both threads {{=can see room and both fill, reaching level 10|cannot both pass the check}}.
+So A and B {{=can both get true, and both sell|can never both get true}}.
 
-That final state {{=breaks the invariant of the tank|is a legal state of the tank}}.
+In that run, `left` ends at {{=-2|1|4}}, and that state {{=breaks the invariant of TicketCounter|is a legal state of TicketCounter}}.
 
-- **Each method is one critical section.** Inside `fill`, the read, the add, and the write are now one step, so no update is lost.
-- **The `if` is two critical sections.** The lock is released in between, so the check-then-act race from [Safety and correctness](topic:design-by-contract) is still there.
-- **The precondition of `fill` was true when it was checked** and false when `fill` ran.
+- **Each method is one critical section.** Inside `sell`, the read, the subtraction, and the write are one step, so no sale is lost.
+- **The `if` is two critical sections.** The lock is released between them, so B can check while A is on its way to `sell`.
+- **Both checks saw 4 tickets.** Then 4 - 3 - 3 = -2. The condition for the second `sell` was true when it was checked, and false when `sell` ran.
 :::
 
 :::check id=br5-two-safe-calls-q2
-Which changes make the check and the fill one step?
+Which changes make the check and the sale one step, so that `left` can never go below 0?
 
-- [x] The caller wraps the `if` in `synchronized (tank) { ... }`.
-- [x] `Tank` gets a method `public synchronized boolean tryFill(int n)` that checks the room and fills, and the caller uses it instead.
-- [ ] The caller wraps the `if` in `synchronized (this) { ... }`, where `this` is the caller's own task object.
-- [ ] `hasRoom` is made unsynchronized, so that it never has to wait.
+One of the options uses this new method of `TicketCounter`:
 
-- **The lock must be the one the tank's methods use,** which is the tank itself. Then no other thread can enter any of the tank's methods between the check and the fill.
-- **Each thread has its own task object,** so `synchronized (this)` in the task gives each thread a different lock, and they exclude nobody.
-- **An unsynchronized read** breaks protocol A: a thread could read `level` while another is changing it.
+```java
+public synchronized boolean trySell(int n) {
+    if (n > left) return false;
+    left = left - n;
+    return true;
+}
+```
+
+- [ ] `left` is declared `volatile`.
+- [x] Each cashier wraps its `if` in `synchronized (counter) { ... }`.
+- [ ] Each cashier wraps its `if` in `synchronized (this) { ... }`, where `this` is the cashier's own `Runnable` object.
+- [x] Each cashier calls `counter.trySell(3)` in place of its `if`.
+- [ ] `canSell` loses its `synchronized`, so that a cashier never waits for the check.
+
+- **The lock must be the one the counter's methods use,** which is the counter itself. Then no other thread can enter any method of the counter between the check and the sale.
+- **`trySell` does the same from the inside:** the check and the sale sit in one synchronized method.
+- **Each cashier has its own `Runnable` object,** so `synchronized (this)` there gives each thread a different lock, and they exclude nobody.
+- **`volatile` makes each read and write visible.** It does not join a check and an action into one step.
+- **An unsynchronized `canSell`** only adds a problem: it could read `left` while another thread is changing it.
 :::
 :::
 
@@ -112,73 +110,81 @@ synchronized (o) {
 | Check and `wait` in one block | The wake-up arrives between the check and the `wait`, and is missed |
 | `notifyAll`, not `notify` | The one thread that is woken may be one that cannot go on |
 
-:::problem id=br5-drain-that-waits title="A drain that waits" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
-`Tank` gets a `drain` that waits for water instead of failing, and `fill` now announces the change. Its invariant is `0 <= level() <= capacity`.
+:::problem id=br5-drain-that-waits title="A coat check that waits" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+- The museum's coat check has a fixed number of hooks. Each visitor is a thread.
+- A visitor calls `hang()` to leave a coat, and later `collect()` to take it back.
+- `hang` is written to wait when no hook is free.
 
 ```java
-class Tank {
-    private int level = 0;
-    private final int capacity;
+class CoatCheck {
+    private int freeHooks;
 
-    Tank(int capacity) { this.capacity = capacity; }
+    CoatCheck(int hooks) { freeHooks = hooks; }
 
-    public synchronized int level() { return level; }
+    // invariant: freeHooks() >= 0
+    public synchronized int freeHooks() { return freeHooks; }
 
-    public synchronized void drain(int n) throws InterruptedException {
-        if (level < n)
+    public synchronized void hang() throws InterruptedException {
+        if (freeHooks == 0)
             wait();
-        level = level - n;
+        freeHooks--;
     }
 
-    public synchronized void fill(int n) {
-        level = level + n;
+    public synchronized void collect() {
+        freeHooks++;
         notifyAll();
     }
 }
 ```
 
-The tank is empty. Threads T2 and T3 each call `drain(5)`, and both wait. Then T1 calls `fill(5)`.
+Every hook is taken, so `freeHooks` is 0. Visitors V1 and V2 each call `hang()`, and both wait. Then visitor V3 calls `collect()` once.
 
 :::check id=br5-drain-that-waits-q1
-Follow the three threads.
+Follow the three visitors.
 
-While T2 is inside `wait`, the lock of the tank is {{=free, so T3 and T1 can enter synchronized methods|held by T2, so nobody else can enter}}.
+While V1 is inside `wait()`, the lock of the coat check is {{=free, so V2 and V3 can enter its synchronized methods|held by V1, so no other thread can enter}}.
 
-`notifyAll` in `fill` wakes {{=both T2 and T3|only T2|whichever thread waited first}}.
+`notifyAll()` in `collect` wakes {{=both V1 and V2|only one of them, chosen at random|only the one that waited longer}}.
 
-T2 takes the lock first and drains. The level is now {{=0|5|-5}}.
+Say V1 takes the lock first. It runs `freeHooks--`, and `freeHooks` is now {{=0|1|-1}}.
 
-T3 then takes the lock, and because of the `if`, it {{=goes on without checking again and drains|checks again and waits}}.
+Then V2 takes the lock. Because of the `if`, V2 {{=goes on to freeHooks-- without checking again|checks freeHooks again and waits}}.
 
-The level is now {{=-5, which breaks the invariant|0|5}}.
+`freeHooks` ends at {{=-1, which breaks the invariant|0|1}}.
 
-- **`wait` releases the lock.** Otherwise no thread could ever get in to change the condition.
-- **Both waiters wake, one at a time.** Each must take the lock back before it returns from `wait`.
-- **With `if`, a woken thread trusts a check it made long ago.** The run is no longer safe: `level()` is negative.
+- **`wait` releases the lock.** Otherwise V3 could never get in to free a hook.
+- **Both waiters wake, and continue one at a time.** Each must take the lock back before it returns from `wait`.
+- **With `if`, a woken thread trusts a check it made long ago.** One hook was freed, and two coats were hung.
 :::
 
 :::check id=br5-drain-that-waits-q2
-Which single change makes `drain` correct?
+Complete a correct `hang`.
 
-- [x] Replace `if (level < n)` with `while (level < n)`.
-- [ ] Replace `notifyAll()` in `fill` with `notify()`.
-- [ ] Remove `synchronized` from `drain`, so that waiting threads do not hold up the tank.
-- [ ] Move `wait()` after `level = level - n;`.
+```java
+public synchronized void hang() throws InterruptedException {
+    {{=while|if}} (freeHooks == 0)
+        {{=wait()|notifyAll()|Thread.sleep(100)}};
+    freeHooks--;
+}
+```
 
-- **`while` rechecks the precondition** every time the thread wakes, while holding the lock. T3 finds the tank empty again and goes back to waiting.
-- **`notify`** would wake only one of the two, which happens to work here but is not the cause of the bug, and it fails in other cases.
-- **Without `synchronized`,** `wait()` throws `IllegalMonitorStateException`, and the check and the action are no longer one step.
+- **`while` checks again every time the thread wakes,** while it holds the lock. V2 finds no free hook, and goes back to waiting.
+- **`wait()` releases the lock while the thread is blocked.** `Thread.sleep` keeps the lock, so no visitor could ever enter `collect` to free a hook.
+- **`notifyAll()` wakes other threads.** It does not make this thread wait.
 :::
 
 :::check id=br5-drain-that-waits-q3
-`drain` also needs a `notifyAll()` of its own after it changes the level. Who is it for?
+`hang` now uses `while`. Every thread that waits on this coat check waits for the same thing, a free hook, and each `collect()` frees exactly one hook. Someone replaces `notifyAll()` in `collect` with `notify()`. What is the result?
 
-- [ ] Nobody. Only `fill` can make a waiting thread's condition true.
-- [x] A thread that waits in a `fill` that blocks while the tank has no room.
-- [ ] The thread that called `drain`, so that it wakes itself.
-- [ ] The main thread.
+- [ ] `freeHooks` can drop below 0 again.
+- [ ] The woken visitor does not take the lock back, so two threads can be inside `hang` together.
+- [x] The class is still correct: one freed hook wakes one waiter, and any waiter can use it.
+- [ ] A visitor can stay in `wait()` forever while a hook is free.
 
-Every method that changes the state may have made some other thread's precondition true. Draining makes room, and a `fill` written to wait for room is waiting for exactly that.
+- **`notify` wakes one waiting thread, chosen at random.** That is safe only when every waiter waits for the same condition, so whichever one wakes can go on.
+- **Here that is true.** If a newly arrived visitor takes the hook first, the woken one checks again in its `while` and waits, and no hook is left unused.
+- **It stops being true with a second kind of waiter.** Suppose a cleaner waited for all the hooks to be free. Then `notify` could wake the cleaner, who cannot go on, while a visitor who could use the hook keeps sleeping.
+- **A woken thread always takes the lock back** before it returns from `wait`, with `notify` and with `notifyAll`.
 :::
 :::
 
@@ -190,62 +196,64 @@ Every method that changes the state may have made some other thread's preconditi
 - **Deadlock on preconditions:** every thread is in `wait()`, for a condition that only another waiting thread could make true.
 - **Starvation:** one thread never gets its turn while the others keep going. **Livelock:** threads keep running and reacting to each other, and nothing gets done.
 
-:::problem id=br5-two-pumps title="Two pumps, two tanks" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
-`move` pumps water from one tank to another, and needs both tanks to stay still while it works. Every method of `Tank` is `synchronized`, so each one locks its own tank.
+:::problem id=br5-two-pumps title="Two guides, two tour groups" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+- The museum runs guided tours. `moveTo` moves one visitor from one group to another.
+- It changes the counts of both groups, so it locks both of them.
 
 ```java
-class Tank {
-    private int level = 0;
-    private final int capacity;
+class TourGroup {
+    private final int id;          // different for every group, never changes
+    private int visitors;
 
-    Tank(int capacity) { this.capacity = capacity; }
+    TourGroup(int id, int visitors) { this.id = id; this.visitors = visitors; }
 
-    public synchronized int level() { return level; }
-    public synchronized boolean hasRoom(int n) { return level + n <= capacity; }
-    public synchronized void fill(int n) { level = level + n; }
-    public synchronized void drain(int n) { level = level - n; }
-}
+    public int id() { return id; }
 
-static void move(Tank from, Tank to, int n) {
-    synchronized (from) {
-        synchronized (to) {
-            if (from.level() >= n && to.hasRoom(n)) {
-                from.drain(n);
-                to.fill(n);
+    // moves one visitor from this group to the group other
+    public void moveTo(TourGroup other) {
+        synchronized (this) {
+            synchronized (other) {
+                if (visitors > 0) {
+                    visitors--;
+                    other.visitors++;
+                }
             }
         }
     }
 }
 ```
 
-Thread T1 runs `move(a, b, 5)` while thread T2 runs `move(b, a, 5)`.
+The group `red` has id 1 and the group `blue` has id 2. Each has 10 visitors. Thread T1 runs `red.moveTo(blue)` while thread T2 runs `blue.moveTo(red)`.
 
 :::check id=br5-two-pumps-q1
-T1 takes its first lock, and then T2 takes its first lock. What happens next?
+T1 takes its first lock. Before T1 takes its second lock, T2 takes its first lock. What happens next?
 
-T1 holds the lock of {{=a|b}} and is blocked waiting for {{=b|a}}.
+T1 holds the lock of {{=red|blue}} and is blocked waiting for {{=blue|red}}.
 
-T2 holds the lock of {{=b|a}} and is blocked waiting for {{=a|b}}.
+T2 holds the lock of {{=blue|red}} and is blocked waiting for {{=red|blue}}.
 
-This is a {{=deadlock|starvation|livelock|race condition}}.
+This is a {{=deadlock|starvation|livelock}}.
 
-During it, the invariants of `a` and `b` {{=both hold, so the run is still safe|are broken}}.
+The groups now hold {{=10 and 10 visitors|9 and 11 visitors|9 and 10 visitors}}.
 
 - **A cycle of two:** each thread holds what the other needs, and neither will let go.
-- **Nothing illegal has happened to any object.** No water moved. The failure is one of liveness, not of safety.
+- **Not a livelock:** the threads are blocked, not running. **Not starvation:** no other thread keeps winning. Nobody moves at all.
+- **No count is wrong.** No visitor moved. The objects are fine, but the two threads will never finish.
 :::
 
 :::check id=br5-two-pumps-q2
-Which changes prevent the deadlock and keep `move` correct?
+Which changes prevent the deadlock, and still let no other thread touch either group in the middle of a move?
 
-- [x] Lock the two tanks in a fixed global order, for example the one with the smaller `System.identityHashCode` first, whatever the order of the parameters.
-- [x] Use one shared lock object for every `move` in the program.
-- [ ] Remove the inner `synchronized (to)`.
-- [ ] Swap the two `synchronized` lines, so that `to` is locked first.
+- [ ] Swap the two `synchronized` lines, so that `other` is locked first.
+- [x] Lock the group with the smaller `id` first, whichever of the two is `this`.
+- [ ] Delete the inner `synchronized (other)` line, and keep only the lock on `this`.
+- [x] Replace the two nested blocks with one `synchronized (moveLock) { ... }`, where `moveLock` is one `static final Object` of `TourGroup` that every call of `moveTo` uses.
+- [ ] Declare the field `visitors` as `volatile`.
 
-- **Resource ordering:** if both threads lock the same tank first, the second thread waits while holding nothing, and the first one finishes.
-- **One lock for both** is protocol C. It is correct, but two pumps on four unrelated tanks would now wait for each other.
-- **Dropping the lock on `to`** lets another thread change `to` between `hasRoom` and `fill`.
+- **Resource ordering:** with the order by `id`, T1 and T2 both lock `red` first. The second thread waits while holding nothing, and the first one finishes.
+- **One lock for all the groups:** a thread never waits while it holds another lock, so no cycle can form. The cost: two moves on four unrelated groups now wait for each other.
 - **Swapping the lines** only swaps which thread takes which lock. The cycle is still there.
+- **Deleting the inner block** does remove the deadlock, but `other.visitors++` now runs without the lock of `other`. Two threads that move visitors into the same group can lose an update.
+- **`volatile` takes no lock.** It changes neither who waits for whom, nor the lost update.
 :::
 :::
