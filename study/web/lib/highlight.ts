@@ -30,17 +30,19 @@ export async function highlightTokens(code: string, lang: string): Promise<CodeT
 }
 
 export function highlight(code: string, lang: string, markedLine?: number) {
+  const source = code.split("\n");
   return codeToHtml(code, {
     lang,
     theme,
-    transformers: markedLine
-      ? [
-          {
-            line(node, line) {
-              if (line === markedLine) this.addClassToHast(node, "is-marked");
-            },
-          },
-        ]
-      : [],
+    transformers: [
+      {
+        line(node, line) {
+          if (line === markedLine) this.addClassToHast(node, "is-marked");
+          // A wrapped line hangs under its own indent; reader.css reads --hang.
+          const lead = /^[ \t]*/.exec(source[line - 1] ?? "")![0].replace(/\t/g, "    ").length;
+          if (lead > 0) node.properties.style = `--hang:${lead}ch`;
+        },
+      },
+    ],
   });
 }
