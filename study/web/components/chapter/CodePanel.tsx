@@ -1,7 +1,6 @@
+import { LANGUAGE } from "@/lib/code-language";
 import { grammarOf, highlight } from "@/lib/highlight";
 import { CopyButton } from "./CopyButton";
-
-const LANGUAGE: Record<string, string> = { cpp: "C++", c: "C", java: "Java", sql: "SQL", python: "Python", text: "Text", bash: "Shell", sh: "Shell" };
 
 export async function CodePanel({ lang, text, file, output, markedLine }: { lang: string; text: string; file?: string; output?: string; markedLine?: number }) {
   const label = lang || "text";

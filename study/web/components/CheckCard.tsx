@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/home/Icon";
+import { LANGUAGE } from "@/lib/code-language";
 import { Inline } from "@/lib/inline";
 import { readCheck, writeCheck } from "@/lib/session-store";
 import type { Block, CodeToken } from "@/lib/types";
@@ -204,7 +205,9 @@ function renderPrompt(
       cursor.n = filled.next;
       return (
         <div className="code-panel" data-lang={block.lang || "text"} key={key}>
-          <span className="lang">{block.lang || "text"}</span>
+          <div className="code-bar">
+            <span className="lang">{LANGUAGE[block.lang] ?? (block.lang || "text")}</span>
+          </div>
           <div className="code-scroll">
             <pre className="blank-pre">
               <code>{filled.nodes}</code>

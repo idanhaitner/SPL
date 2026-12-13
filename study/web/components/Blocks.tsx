@@ -133,11 +133,11 @@ function splitCheck(children: Block[]) {
   return { mode, prompt: [] as Block[], question, choices, why };
 }
 
-// Colors code that holds blanks. Each blank becomes a slot name so the grammar reads it as an identifier.
+// Colors the code in a fill-in question, which the client renders. Each blank becomes a slot name so the grammar reads it as an identifier.
 async function withCodeTokens(blocks: Block[]): Promise<Block[]> {
   return Promise.all(
     blocks.map(async (block) => {
-      if (block.type === "code" && block.text.includes("{{=")) {
+      if (block.type === "code") {
         let slot = 0;
         const masked = block.text.replace(/\{\{=[^{}]+\}\}/g, () => `BLANKSLOT${slot++}X`);
         return { ...block, tokens: await highlightTokens(masked.replace(/\n$/, ""), block.lang) };
