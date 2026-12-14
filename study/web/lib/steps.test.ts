@@ -20,8 +20,8 @@ describe("stepsOf", () => {
   });
 
   it("gives a bridge one recap per section, then that section's questions, then exercises", () => {
-    const t = bridge([para("intro"), h2("Stack and heap"), para("a"), problem("q1"), h2("Pointers"), para("b"), problem("q2"), problem("q3")], { exercises: [exercise("ex1")] });
-    expect(shape(t)).toEqual(["recap:bridge-x--stack-and-heap", "question:q1", "recap:bridge-x--pointers", "question:q2", "question:q3", "exercise:ex1"]);
+    const t = bridge([para("intro"), h2("Stack and heap"), para("a"), problem("q1"), h2("Pointers"), para("b"), problem("q2"), problem("q3")], { exercises: [exercise("ex1"), exercise("ex2")] });
+    expect(shape(t)).toEqual(["recap:bridge-x--stack-and-heap", "question:q1", "recap:bridge-x--pointers", "question:q2", "question:q3", "exercise:ex1", "exercise:ex2"]);
   });
 
   it("strips problem directives from recap blocks and keeps the rest", () => {
@@ -57,5 +57,32 @@ describe("introOf", () => {
   });
   it("is empty when the file opens on a heading", () => {
     expect(introOf(bridge([h2("One"), para("a")]))).toEqual([]);
+  });
+});
+
+describe("stepsOf trimming", () => {
+  const many = (n: number) => Array.from({ length: n }, (_, i) => problem(`q${i}`));
+  const exercises = (n: number) => Array.from({ length: n }, (_, i) => exercise(`ex${i}`));
+  const count = (t: Topic, kind: string) => stepsOf(t).filter((step) => step.kind === kind).length;
+
+  it("caps a session at ten steps with at least 30% exercises", () => {
+    const t = topic(many(14), { exercises: exercises(3) });
+    expect(stepsOf(t)).toHaveLength(10);
+    expect(count(t, "exercise")).toBe(3);
+  });
+
+  it("drops questions until exercises reach 30%", () => {
+    const t = topic(many(13), { exercises: exercises(1) });
+    expect(shape(t)).toEqual(["question:q3", "question:q9", "exercise:ex0"]);
+  });
+
+  it("keeps up to ten questions when a chapter has no exercises", () => {
+    expect(count(topic(many(12)), "question")).toBe(10);
+  });
+
+  it("keeps every bridge recap and counts it toward the cap, not the ratio", () => {
+    const t = bridge([h2("A"), ...many(4), h2("B"), problem("z1"), problem("z2")], { exercises: exercises(1) });
+    expect(count(t, "recap")).toBe(2);
+    expect(count(t, "question")).toBe(2);
   });
 });

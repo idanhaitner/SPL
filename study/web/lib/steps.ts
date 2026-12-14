@@ -42,13 +42,22 @@ function bridgeSteps(topic: Topic): SessionStep[] {
 
 const questionSteps = (blocks: Block[]): SessionStep[] => problemsIn(blocks).map((block) => ({ kind: "question", id: block.attrs.id, title: block.attrs.title ?? "Question", block }));
 
-// A session is the chapter's own practice in file order, then its coding exercises.
+export const MAX_STEPS = 10;
+// Code exercises must be at least 30% of a session's practice: questions <= exercises * 7 / 3.
+const questionBudget = (exercises: number, recaps: number) => Math.max(0, Math.min(MAX_STEPS - exercises - recaps, exercises === 0 ? MAX_STEPS : Math.floor((exercises * 7) / 3)));
+
+// Keeps `budget` questions spread evenly across the chapter, in file order; every recap and exercise stays.
+function trim(steps: SessionStep[], budget: number): SessionStep[] {
+  const questions = steps.filter((step) => step.kind === "question");
+  if (questions.length <= budget) return steps;
+  const kept = new Set(Array.from({ length: budget }, (_, i) => questions[Math.floor(((i + 0.5) * questions.length) / budget)]));
+  return steps.filter((step) => step.kind !== "question" || kept.has(step));
+}
+
+// A session is the chapter's own practice in file order, then its coding exercises, trimmed to MAX_STEPS.
 export function stepsOf(topic: Topic): SessionStep[] {
-  if (topic.kind === "bridge") {
-    const exercises: SessionStep[] = (topic.exercises ?? []).map((exercise) => ({ kind: "exercise", id: exercise.id, title: exercise.title, exercise }));
-    return [...bridgeSteps(topic), ...exercises];
-  }
-  const questions: SessionStep[] = problemsIn(topic.blocks).map((block) => ({ kind: "question", id: block.attrs.id, title: block.attrs.title ?? "Question", block }));
   const exercises: SessionStep[] = (topic.exercises ?? []).map((exercise) => ({ kind: "exercise", id: exercise.id, title: exercise.title, exercise }));
-  return [...questions, ...exercises];
+  const practice = topic.kind === "bridge" ? bridgeSteps(topic) : questionSteps(topic.blocks);
+  const recaps = practice.filter((step) => step.kind === "recap").length;
+  return [...trim(practice, questionBudget(exercises.length, recaps)), ...exercises];
 }
