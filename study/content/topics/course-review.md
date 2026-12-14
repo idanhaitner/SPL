@@ -6,76 +6,91 @@ sources:
   - "materials/notes/lecture-notes.docx.pdf"
 ---
 
-This last chapter is the review at the end of the lecture notes: the main topics of the course, the list of design patterns, and the structure of the exam.
+You have reached the end of the course. This last chapter looks back over all of it: the story of the four parts and what each one taught, the design patterns the course built, and the structure of the exam.
 
-- **The main topics:** the four parts of the course, and what each one covers.
-- **The design patterns:** every pattern the course built, with the chapter where it appears.
-- **The exam:** its structure, its weights, and how to prepare.
+1. **The main topics:** the four parts of the course, each as one short story.
+2. **The design patterns:** every pattern the course built, what it is for, and where it appears.
+3. **The exam:** its structure, its weights, and how to prepare.
 
 ## The main topics
 
-**Memory** ([Run-time environment](topic:run-time-environment) through [Inheritance and polymorphism](topic:inheritance))
+The course asked one question again and again: what really happens when a program runs? Each part answered it for a different resource: memory, the processor, the network, and the disk.
 
-- Hardware, and the operating system.
-- Models: the stack and the heap.
-- Variables:
-  - representation (content, address), and references,
-  - definition, passing, and returning,
-  - `const`.
-- Objects: structure, initialization, deletion, copying, and assignment (plus the `&&` optimization).
-- Inheritance and polymorphism:
-  - structure, initialization, deletion, copying, and assignment,
-  - how polymorphism is carried out, with dynamic and static binding.
+### Part 1: memory, in C++
 
-**Concurrency** ([Threads](topic:concurrency) through [Waiting and liveness](topic:waiting-and-liveness))
+A running program lives in memory, and in C++ the programmer manages that memory by hand. This part went from the machine up to objects.
 
-- The definition of a thread.
-- The invariant, preconditions, and postconditions, and the definitions of safety and correctness.
-- Methods for keeping safety and correctness:
-  - immutable objects, and snapshots (which require merging copies at the end),
-  - synchronization: lock-based (`synchronized`, `Semaphore`, `ReaderWriter`, `CAS` used as a lock), and lock-free (`cas`),
-  - optimistic try and fail.
-- Waiting mechanisms: `wait` and `notify`.
-- Liveness: measures, scenarios, and solutions.
+- **The machine and the process:** hardware, the operating system, and how source code becomes a running process. See [The run-time environment](topic:run-time-environment).
+- **The stack and the heap:** where each variable lives and for how long. See [The memory model](topic:memory-model).
+- **Variables:** a variable has content and an address. Pointers and references hold addresses. How variables are defined, passed, and returned, and what `const` promises. See [Variables, pointers, and references](topic:pointers).
+- **Objects:** their structure, and their five moments of life: initialization, deletion, copying, assignment, and moving (the `&&` optimization). See [Classes and objects](topic:classes-and-objects), [The rule of three](topic:rule-of-three), and [The rule of five and smart pointers](topic:rule-of-five).
+- **Inheritance and polymorphism:** the same five moments for a class that inherits, and how a virtual call finds its code, with dynamic and static binding. See [Inheritance and polymorphism](topic:inheritance).
 
-**Communication** ([Communication between processes](topic:networking) through [The command-invocation server](topic:serialization))
+The idea to keep: **an object that owns a resource must say how it is copied, moved, and destroyed.**
 
-- The services of the transport layer, and the TCP and UDP protocols.
-- Designing a general server pattern (in the application layer):
-  - encoding, framing, and decoding,
-  - the protocol,
-  - the `ConnectionHandler`,
-  - concurrency: a single thread, a thread per client, a thread pool, the reactor,
-  - the command-invocation server.
+### Part 2: concurrency, in Java
 
-**Databases** ([Databases](topic:persistence))
+Several threads share one memory, and they can damage an object or wait for each other forever. This part defined what "correct" means, and then how to keep it.
 
-- Designing a data model.
-- SQL.
-- An application that includes logic, and storage in a database.
+- **Threads:** what a thread is, and what threads share. See [Threads](topic:concurrency).
+- **Correctness:** the invariant, preconditions, and postconditions, and the definitions of safety and correctness. See [Safety and correctness](topic:design-by-contract).
+- **Keeping an object safe.** See [Synchronization](topic:synchronization).
+  - Immutable objects and snapshots, which need no lock (snapshots require merging the copies at the end).
+  - Lock-based synchronization: `synchronized`, a semaphore, a reader-writer lock, and CAS used as a lock.
+  - Lock-free synchronization with CAS: try optimistically, and retry on failure.
+- **Waiting:** `wait` and `notify`, and the pattern around them. See [Waiting and liveness](topic:waiting-and-liveness).
+- **Liveness:** the measures, the three failures (deadlock, livelock, starvation), and their fixes.
+
+The idea to keep: **safety means nothing bad happens, and liveness means something good eventually happens. A good design needs both.**
+
+### Part 3: communication, in Java
+
+Processes do not share memory, so they exchange messages. This part built one general server, layer by layer.
+
+- **The transport layer:** its services, and the TCP and UDP protocols. See [Communication between processes](topic:networking).
+- **The general server,** in the application layer. See [Server design and the reactor](topic:reactor).
+  - Encoding, framing, and decoding: turning messages into bytes and finding them again.
+  - The protocol: what a message means.
+  - The `ConnectionHandler`: one client, one decoder, one protocol.
+  - The concurrency model: a single thread, a thread per client, a thread pool, or the reactor.
+- **The command-invocation server:** the client sends an object that runs on the server. See [The command-invocation server](topic:serialization).
+
+The idea to keep: **separate the layers. Bytes, messages, meaning, and threads each change without touching the others.**
+
+### Part 4: databases, in SQL and Python
+
+Memory disappears when the process ends. Data that must stay goes into a database. See [Databases](topic:persistence).
+
+- **Designing a data model:** tables, keys, and the links between tables.
+- **SQL:** defining tables, changing rows, and asking questions with queries.
+- **An application** with logic on top and storage in a database underneath, connected by a persistence layer.
+
+The idea to keep: **the logic works with objects, the database works with rows, and one layer translates between them.**
 
 ## The design patterns
 
-| Part | Pattern | Where |
-| --- | --- | --- |
-| Memory | Rule of 3 and rule of 5 | [The rule of three](topic:rule-of-three), [The rule of five](topic:rule-of-five) |
-| Memory | Singleton | [Databases](topic:persistence) (the persistence layer and the repository) |
-| Memory | Smart pointer | [The rule of five](topic:rule-of-five) |
-| Memory | Double dispatch | [Inheritance and polymorphism](topic:inheritance) |
-| Concurrency | Immutable object | [Synchronization](topic:synchronization) |
-| Concurrency | Synchronized class (fully or partially) | [Synchronization](topic:synchronization) |
-| Concurrency | CAS | [Synchronization](topic:synchronization) |
-| Concurrency | Versioned iterator | [Synchronization](topic:synchronization) |
-| Concurrency | Guarded suspension (the wait-notify pattern) | [Waiting and liveness](topic:waiting-and-liveness) |
-| Concurrency | Semaphore | [Waiting and liveness](topic:waiting-and-liveness) |
-| Concurrency | Reader-writer | [Waiting and liveness](topic:waiting-and-liveness) |
-| Communication | BaseServer | [Server design and the reactor](topic:reactor) |
-| Communication | Reactor | [Server design and the reactor](topic:reactor) |
-| Communication | ActorThreadPool | [Server design and the reactor](topic:reactor) |
-| Communication | Remote-command-invocation server | [The command-invocation server](topic:serialization) |
-| Database | Application persistence pattern | [Databases](topic:persistence) |
+A design pattern is a solution that proved itself and got a name. The course built these. If you can say what each one is for, and sketch its code, you know the course.
 
-The factory pattern from [Classes and objects](topic:classes-and-objects) is crossed out of the list in the notes, so it is background rather than exam material.
+| Part | Pattern | What it is for | Where |
+| --- | --- | --- | --- |
+| Memory | Rule of 3 and rule of 5 | A class that owns a resource defines its copying, moving, and destruction | [The rule of three](topic:rule-of-three), [The rule of five](topic:rule-of-five) |
+| Memory | Singleton | Exactly one object of a class, reachable from everywhere | [Databases](topic:persistence) (the persistence layer and the repository) |
+| Memory | Smart pointer | An object that deletes the memory it points to when nobody needs it | [The rule of five](topic:rule-of-five) |
+| Memory | Double dispatch | Choosing code by the dynamic types of two objects | [Inheritance and polymorphism](topic:inheritance) |
+| Concurrency | Immutable object | An object that never changes needs no lock | [Synchronization](topic:synchronization) |
+| Concurrency | Synchronized class (fully or partially) | Every access to the state goes through a lock | [Synchronization](topic:synchronization) |
+| Concurrency | CAS | Change a value only if nobody changed it meanwhile, and retry otherwise | [Synchronization](topic:synchronization) |
+| Concurrency | Versioned iterator | An iterator that notices that its collection changed | [Synchronization](topic:synchronization) |
+| Concurrency | Guarded suspension (the wait-notify pattern) | Wait until a precondition is true | [Waiting and liveness](topic:waiting-and-liveness) |
+| Concurrency | Semaphore | Let a fixed number of threads in | [Waiting and liveness](topic:waiting-and-liveness) |
+| Concurrency | Reader-writer | Many readers, or one writer | [Waiting and liveness](topic:waiting-and-liveness) |
+| Communication | BaseServer | One server skeleton, with the protocol and the concurrency model as parameters | [Server design and the reactor](topic:reactor) |
+| Communication | Reactor | One thread does all the I/O without blocking, and a pool runs the protocol | [Server design and the reactor](topic:reactor) |
+| Communication | ActorThreadPool | Tasks of one client run in order, never two at once | [Server design and the reactor](topic:reactor) |
+| Communication | Remote-command-invocation server | The client sends a command object, and the server runs it | [The command-invocation server](topic:serialization) |
+| Database | Application persistence pattern | DTOs, DAOs, and a repository between the logic and the database | [Databases](topic:persistence) |
+
+The factory pattern from [Classes and objects](topic:classes-and-objects) is crossed out of this list in the lecture notes, so treat it as background.
 
 ## The exam
 

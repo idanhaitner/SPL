@@ -123,7 +123,7 @@ It works with every class that implements `AutoCloseable`. One detail: if the bl
 
 ## An operation that cannot proceed
 
-Now to the subject itself. Recall from [Design by contract](topic:design-by-contract) that an operation has a **precondition**: something that must be true before it runs. `remove` on a queue needs a queue that is not empty. What should a method do when its precondition is false?
+Now to the subject itself. Recall from [Safety and correctness](topic:design-by-contract) that an operation has a **precondition**: something that must be true before it runs. `remove` on a queue needs a queue that is not empty. What should a method do when its precondition is false?
 
 It has four choices:
 
@@ -1073,7 +1073,7 @@ Two small rules complete the list. A stuck thread that **runs** is never in a de
 | Stop a thread | `interrupt()`, and a loop that checks `isInterrupted()` |
 | Prevent deadlock | Take locks in one global order |
 
-- **Next:** [Networking](topic:networking) moves from threads inside one process to communication between processes.
+- **Next:** [Communication between processes](topic:networking) moves from threads inside one process to communication between processes.
 
 ## Practice
 

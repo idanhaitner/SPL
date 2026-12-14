@@ -12,6 +12,8 @@ The last three chapters built a server in layers: bytes on a connection, message
 
 ## What the connection delivers
 
+Everything starts with what the network gives the application. TCP and UDP promise very different things, and the rest of the server is built around that promise.
+
 - **TCP is a session, like a phone call.** It gives a reliable stream of bytes, in the order they were sent. See [Communication between processes](topic:networking).
 - **A stream has no message boundaries.** One read returns whatever bytes have arrived so far: half a message, exactly one, or two glued together.
 - **So a TCP application frames its messages,** with a delimiter such as a newline, or with a length prefix, in an encoding both sides agree on.
@@ -58,6 +60,8 @@ Now the phone sends the two reports as two UDP datagrams, `A1B2#` and then `C3D4
 :::
 
 ## The layers of the server
+
+The server is built in layers, and each layer has one job. Follow a message upward: bytes arrive, the decoder finds a message in them, the protocol decides what it means, and a concurrency model decides which thread does the work.
 
 - **`MessageEncoderDecoder`** turns a message into bytes, and finds messages in a stream of bytes, one byte at a time: `decodeNextByte` returns a message when one is complete, and `null` otherwise. See [Server design and the reactor](topic:reactor).
 - **`MessagingProtocol`** gives a message its meaning: `process` returns the reply, or `null` for none, and `shouldTerminate` says when the conversation is over.
@@ -151,6 +155,8 @@ If one call of `process` takes ten seconds, the bytes of the other restaurants {
 :::
 
 ## Commands, and data that everyone shares
+
+The last step makes the server general. Instead of text messages, the client sends a whole object that knows what to do. That raises two questions: what travels over the connection, and what happens when two clients change the same data.
 
 - **A command is an object that runs itself on the server's data.** The client sends the object. The protocol's `process` calls `execute(data)` and sends back the result.
 - **The command and its result travel as bytes,** so both must be `Serializable`. A `static` field and a `transient` field are not written. A field whose class is not serializable makes the write fail.

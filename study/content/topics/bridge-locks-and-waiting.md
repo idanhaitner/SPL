@@ -77,9 +77,12 @@ Which changes make the check and the sale one step, so `left` never drops below 
 
 ## Waiting for the precondition
 
-- **A method whose precondition is false has three choices:** throw an exception, try again in a loop (busy waiting, which wastes the processor), or wait. See [Waiting and liveness](topic:waiting-and-liveness).
+A thread takes the lock and finds that it cannot do its job yet: the queue is empty, or no hook is free. Another thread will change that soon, so the thread should wait. See [Waiting and liveness](topic:waiting-and-liveness).
+
+- **Spinning or sleeping while holding the lock never ends.** The thread that could change the object cannot get in. `sleep` does not release a lock.
 - **`o.wait()` releases the lock of `o` and blocks the thread** until another thread calls `o.notifyAll()`. Before `wait` returns, the thread takes the lock again.
-- **Both are called while holding the lock of `o`,** on the same object whose lock protects the condition.
+- **Both are called while holding the lock of `o`,** the same object whose lock protects the condition.
+- **A notification is not saved.** If nobody is waiting when it is sent, it is gone. So a thread always checks the condition before it waits.
 - **The pattern has four parts,** and each one prevents a bug.
 
 ```java
@@ -158,11 +161,16 @@ While it waits it should call {{=wait|notifyAll|sleep}}, because that call {{=re
 
 ## When threads stop making progress
 
-- **Safety says nothing bad happens. Liveness says something good eventually happens.** A program can keep every invariant and still be stuck.
-- **Deadlock:** a group of threads is blocked, and only threads of the same group could release them.
-- **Deadlock on locks:** T1 holds lock X and wants Y, while T2 holds Y and wants X. **The standard fix is resource ordering:** every thread takes the locks in the same global order, so a cycle cannot form.
+A program can keep every invariant and still be stuck. **Safety** says that nothing bad happens. **Liveness** says that something good eventually happens. There are three ways to lose it.
+
+| | Deadlock | Livelock | Starvation |
+| --- | --- | --- | --- |
+| The stuck threads are | Blocked | Running | Ready, but passed over |
+| Who is stuck | A whole group, forever | A whole group | Some threads; the others work |
+| The usual fix | One global lock order | A random pause before retrying | A fair lock or semaphore |
+
+- **Deadlock on locks:** T1 holds lock X and wants Y, while T2 holds Y and wants X. With **resource ordering**, every thread takes the locks in the same global order, so a cycle cannot form.
 - **Deadlock on preconditions:** every thread is in `wait()`, for a condition that only another waiting thread could make true.
-- **Starvation:** one thread never gets its turn while the others keep going. **Livelock:** threads keep running and reacting to each other, and nothing gets done.
 
 :::problem id=br5-two-pumps title="Two guides, two tour groups" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
 - The museum runs guided tours. `moveTo` moves one visitor from one group to another.
