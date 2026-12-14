@@ -9,7 +9,7 @@ export const PARTS = [
     title: "Concurrency",
     lang: "Java",
     summary: "Threads, correct results, locks, and how to wait without starving or deadlocking.",
-    ids: ["concurrency", "design-by-contract", "bridge-threads-and-safety", "synchronization", "waiting-and-liveness", "bridge-locks-and-waiting"],
+    ids: ["concurrency", "design-by-contract", "bridge-threads-and-safety", "synchronization", "waiting-and-liveness", "liveness", "bridge-locks-and-waiting"],
   },
   {
     title: "Communication between processes",

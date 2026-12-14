@@ -7,15 +7,15 @@ import { Stem } from "./Stem";
 import { useLeafBrush } from "./useLeafBrush";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { berryLook as berryLookOf, courseStates, hrefOf, lastOpen, leafStates, leavesOf, useLoadedProgress, type ChapterInfo, type ChapterState } from "@/lib/progress";
-import { bridgeSpots, growthDelay, NARROW_STEM, reachPast, spacedLeaves, STEM_GROW, STEM_START, stemTip, WIDE_STEM, type Leaf, type StemCurves } from "@/lib/stem";
+import { bridgeSpots, growthDelay, LEAF_COUNT, NARROW_STEM, reachPast, spacedLeaves, STEM_GROW, STEM_START, stemTip, WIDE_STEM, type Leaf, type StemCurves } from "@/lib/stem";
 
-const wide = spacedLeaves(WIDE_STEM, 16);
+const wide = spacedLeaves(WIDE_STEM, LEAF_COUNT);
 // The crown at the stem's end, placed like a leaf so a spark can open on it.
 const tipOf = (curves: StemCurves) => {
   const { x, y, angle } = stemTip(curves);
   return { x, y, angle };
 };
-const narrow = spacedLeaves(NARROW_STEM, 16, 0.05, 0.98);
+const narrow = spacedLeaves(NARROW_STEM, LEAF_COUNT, 0.05, 0.98);
 
 // A leaf is finished, the one to grow next, or not yet open. Nothing in between gets its own look.
 const looks = (state: ChapterState): ChapterState => (state === "read" ? "done" : state === "ahead" ? "locked" : state);

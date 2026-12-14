@@ -200,7 +200,7 @@ public void next() {
 
 Java's `assert` is off unless you start the program with `java -ea`. So assertions find bugs while you test, but they do not protect a program that runs without that flag. An exception, as in `push`, stays on. None of these checks make `next` thread-safe: two threads can still interleave. They only tell you when a run broke the contract.
 
-**Will we learn how to make the code obey its contract?** Yes. This chapter defines what a legal state is, and how to recognize an illegal one. [Synchronization](topic:synchronization) and [Waiting and liveness](topic:waiting-and-liveness) show the tools (locks, `wait`, and `notify`) that make the steps of a method run as one, so that no other thread can see an object in the middle of an update.
+**Will we learn how to make the code obey its contract?** Yes. This chapter defines what a legal state is, and how to recognize an illegal one. [Synchronization](topic:synchronization) and [Waiting for a condition](topic:waiting-and-liveness) show the tools (locks, `wait`, and `notify`) that make the steps of a method run as one, so that no other thread can see an object in the middle of an update.
 
 **An invariant may be false inside a method.** After the first `val++` in `next`, `val` is odd. With one thread that is fine: nobody looks until `next` returns, and by then `val` is even again. With two threads, another thread may read or write in the middle. That is exactly how Schedule 2 above reached 3.
 

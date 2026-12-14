@@ -612,17 +612,24 @@ topics:
     unlocks: [waiting-and-liveness]
   - id: waiting-and-liveness
     file: topics/waiting-and-liveness.md
-    title: Waiting and liveness
+    title: Waiting for a condition
     exam_weight: core
-    exam_shape: "A guarded wait on a shared queue or resource, or a deadlock to explain and fix. The trap is if instead of while around wait, notify where notifyAll is needed, or a lock order that waits forever."
+    exam_shape: "A guarded wait on a shared queue or resource. The trap is if instead of while around wait, or notify where notifyAll is needed."
     prerequisites: [synchronization]
+    unlocks: [liveness]
+  - id: liveness
+    file: topics/liveness.md
+    title: Synchronizers and liveness
+    exam_weight: core
+    exam_shape: "A semaphore or reader-writer lock built on wait and notify, or a deadlock to explain and fix. The trap is a lock order that waits forever, or a policy that starves one side."
+    prerequisites: [waiting-and-liveness]
     unlocks: [bridge-locks-and-waiting]
   - id: bridge-locks-and-waiting
     file: topics/bridge-locks-and-waiting.md
     title: "Review: locks and waiting"
     kind: bridge
     exam_weight: taught
-    prerequisites: [waiting-and-liveness]
+    prerequisites: [liveness]
     unlocks: [networking]
   - id: networking
     file: topics/networking.md
@@ -719,13 +726,13 @@ glossary:
     topic: concurrency
     definition: "A sequential flow of execution inside a process. It has its own stack and shares the process heap with the other threads."
   - term: deadlock
-    topic: waiting-and-liveness
+    topic: liveness
     definition: "A cycle of waiting in which each thread holds a lock that the next thread needs, so all of them stay blocked forever."
   - term: livelock
-    topic: waiting-and-liveness
+    topic: liveness
     definition: "A failure in which the threads are not blocked, but each spends its time reacting to the others, so no work ever finishes."
   - term: starvation
-    topic: waiting-and-liveness
+    topic: liveness
     definition: "A failure in which a thread that is ready to run is passed over indefinitely, because other threads keep getting the CPU or the lock first."
   - term: TCP
     topic: networking
@@ -768,7 +775,7 @@ glossary:
     topic: synchronization
     definition: "An atomic processor operation that writes a new value to a cell only if the cell still holds an expected old value. It is the basis of lock-free synchronization."
   - term: semaphore
-    topic: waiting-and-liveness
+    topic: liveness
     definition: "A synchronizer with a number of permits. acquire waits until a permit is free and takes it, tryAcquire returns false instead of waiting, and release gives a permit back."
   - term: smart pointer
     topic: rule-of-five
@@ -841,7 +848,7 @@ exams:
       - id: exam-18b-q1
         topic: inheritance
       - id: exam-18b-q2
-        topic: waiting-and-liveness
+        topic: liveness
   - year: 2019
     source: "materials/exams/19-a.pdf"
     pattern: "Virtual dispatch, a contract, a reactor edit, and Airbnb."

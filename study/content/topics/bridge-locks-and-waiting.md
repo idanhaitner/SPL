@@ -2,13 +2,13 @@
 id: bridge-locks-and-waiting
 title: "Review: locks and waiting"
 kind: bridge
-reviews: [synchronization, waiting-and-liveness]
+reviews: [synchronization, waiting-and-liveness, liveness]
 blurb: "A look back at synchronization and waiting: which lock makes a contract hold, how a thread waits for a precondition, and how threads get stuck."
 sources:
   - "materials/notes/lecture-notes.docx.pdf"
 ---
 
-The last two chapters gave you the tools for the problems you met earlier: locks that turn several steps into one, and a way for a thread to wait until an object is ready for it. This review uses them in a museum, at the ticket counter, at the coat check, and with the guided-tour groups. It closes the concurrency part of the course.
+The last three chapters gave you the tools for the problems you met earlier: locks that turn several steps into one, and a way for a thread to wait until an object is ready for it. This review uses them in a museum, at the ticket counter, at the coat check, and with the guided-tour groups. It closes the concurrency part of the course.
 
 ## One lock, one step
 
@@ -77,7 +77,7 @@ Which changes make the check and the sale one step, so `left` never drops below 
 
 ## Waiting for the precondition
 
-A thread takes the lock and finds that it cannot do its job yet: the queue is empty, or no hook is free. Another thread will change that soon, so the thread should wait. See [Waiting and liveness](topic:waiting-and-liveness).
+A thread takes the lock and finds that it cannot do its job yet: the queue is empty, or no hook is free. Another thread will change that soon, so the thread should wait. See [Waiting for a condition](topic:waiting-and-liveness).
 
 - **Spinning or sleeping while holding the lock never ends.** The thread that could change the object cannot get in. `sleep` does not release a lock.
 - **`o.wait()` releases the lock of `o` and blocks the thread** until another thread calls `o.notifyAll()`. Before `wait` returns, the thread takes the lock again.
@@ -161,7 +161,7 @@ While it waits it should call {{=wait|notifyAll|sleep}}, because that call {{=re
 
 ## When threads stop making progress
 
-A program can keep every invariant and still be stuck. **Safety** says that nothing bad happens. **Liveness** says that something good eventually happens. There are three ways to lose it.
+A program can keep every invariant and still be stuck. See [Synchronizers and liveness](topic:liveness). **Safety** says that nothing bad happens. **Liveness** says that something good eventually happens. There are three ways to lose it.
 
 | | Deadlock | Livelock | Starvation |
 | --- | --- | --- | --- |

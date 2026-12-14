@@ -373,7 +373,7 @@ protected void execute(ConnectionHandler handler) {
 }
 ```
 
-Inside, a pool is the producers-consumers design from [Waiting and liveness](topic:waiting-and-liveness): a queue of tasks, and threads that loop on `taskQueue.remove().run()`. `submit` adds a task to the queue, and a free thread takes it.
+Inside, a pool is the producers-consumers design from [Waiting for a condition](topic:waiting-and-liveness): a queue of tasks, and threads that loop on `taskQueue.remove().run()`. `submit` adds a task to the queue, and a free thread takes it.
 
 The pool fixes both problems of model 2. The number of threads is under control, and threads are reused. This is how the bank branch you know works, and how most real systems work.
 
@@ -1048,7 +1048,7 @@ One detail is about memory. When a client disconnects, the selector drops its ke
 
 The fix is a `WeakHashMap`: a map that drops an entry once nothing else refers to its key.
 
-`WeakHashMap` is not thread-safe, so every access to it goes through a `ReadWriteLock`, the reader-writer lock from [Waiting and liveness](topic:waiting-and-liveness):
+`WeakHashMap` is not thread-safe, so every access to it goes through a `ReadWriteLock`, the reader-writer lock from [Synchronizers and liveness](topic:liveness):
 
 - **The read lock** can be held by many threads at once, as long as no thread holds the write lock. It is for operations that do not change the data, here `get`.
 - **The write lock** is held by one thread only, and blocks all readers and writers. It is for changes, here `put`.

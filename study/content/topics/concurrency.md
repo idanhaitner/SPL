@@ -19,7 +19,7 @@ In this course, **concurrency** (מקביליות) means several tasks running a
 - **The Java you need from here on:** generics, default methods, anonymous classes and lambdas, and the `Class` object.
 - **Threads in Java:** defining a task, running it on a new thread, the other operations of the `Thread` class, and executors.
 
-The next chapters ask what can go wrong when threads share data ([Safety and correctness](topic:design-by-contract)), how to prevent it ([Synchronization](topic:synchronization)), and how threads wait for each other ([Waiting and liveness](topic:waiting-and-liveness)).
+The next chapters ask what can go wrong when threads share data ([Safety and correctness](topic:design-by-contract)), how to prevent it ([Synchronization](topic:synchronization)), how threads wait for each other ([Waiting for a condition](topic:waiting-and-liveness)), and how they get stuck ([Synchronizers and liveness](topic:liveness)).
 
 ## Why concurrency
 
@@ -320,7 +320,7 @@ threadHello.join();
 ```
 
 - **`stop`:** stops the run of the thread. **Using this method is strictly forbidden!** Use the `interrupt` mechanism instead.
-- **`interrupt`:** tells the thread that it is being asked to stop working. The thread's code decides what to do in such a case. [Waiting and liveness](topic:waiting-and-liveness) shows how a thread is told to stop.
+- **`interrupt`:** tells the thread that it is being asked to stop working. The thread's code decides what to do in such a case. [Synchronizers and liveness](topic:liveness) shows how a thread is told to stop.
 
 - **Thread confinement:** a local variable lives on its own thread's stack, so no other thread can reach it, and it never needs a lock.
 

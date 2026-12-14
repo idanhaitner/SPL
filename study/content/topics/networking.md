@@ -8,7 +8,7 @@ sources:
   - "materials/sessions/PS9 2026.pptx"
 ---
 
-In the chapters on concurrency, from [Concurrency](topic:concurrency) to [Waiting and liveness](topic:waiting-and-liveness), every program was **one process** with several threads inside it. The threads shared one memory, so they could work on the same objects. The hard part was to keep them from damaging those objects, and you learned to do that with locks and with `wait` and `notify`.
+In the chapters on concurrency, from [Threads](topic:concurrency) to [Synchronizers and liveness](topic:liveness), every program was **one process** with several threads inside it. The threads shared one memory, so they could work on the same objects. The hard part was to keep them from damaging those objects, and you learned to do that with locks and with `wait` and `notify`.
 
 This chapter solves a different problem. Two programs that run as **separate processes**, usually on two different computers, have no shared memory at all. One cannot read a field of the other, and no lock can connect them. The only thing they can do is **send bytes to each other**. The chapter explains how that works, and what a program must decide when all it gets from the other side is bytes.
 
@@ -402,7 +402,7 @@ while (!Thread.currentThread().isInterrupted()) {
 
 The server asks for port 7000, because clients must know where to send. Then, in a loop, it prepares an empty array of 256 bytes, wraps it in an empty packet, and calls `receive`. The call **blocks** until a datagram arrives. When it returns, the bytes of the datagram are in `buf`, and `packet.getLength()` says how many of them there are. The server turns exactly that many bytes back into a string, and prints it.
 
-The loop condition uses `isInterrupted()`, the cancellation mechanism from [Waiting and liveness](topic:waiting-and-liveness), so the server can be asked to stop.
+The loop condition uses `isInterrupted()`, the cancellation mechanism from [Synchronizers and liveness](topic:liveness), so the server can be asked to stop.
 
 ### One message from the client to the screen
 

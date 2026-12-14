@@ -81,9 +81,13 @@ const allSolved =(chapter: ChapterInfo, progress: Progress) => chapter.stepIds.e
 
 // Read means Finish reading was pressed. Students from before that button count as read once all their practice was solved.
 // A bridge has nothing to read, so only its steps count.
+// A chapter split out of another counts as read for a student who had read the original, so the split locks nothing they had opened.
+const SPLIT_FROM: Record<string, string> = { liveness: "waiting-and-liveness" };
+
 export function isRead(chapter: ChapterInfo, progress: Progress) {
   if (chapter.kind === "bridge") return true;
-  if ((progress.read ?? []).includes(chapter.id)) return true;
+  const read = progress.read ?? [];
+  if (read.includes(chapter.id) || (SPLIT_FROM[chapter.id] !== undefined && read.includes(SPLIT_FROM[chapter.id]))) return true;
   return chapter.stepIds.length > 0 && (progress.seen ?? []).includes(chapter.id) && allSolved(chapter, progress);
 }
 

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { bridgeSpots, reachPast, spacedLeaves, WIDE_STEM } from "./stem";
+import { loadCourse } from "./course";
+import { bridgeSpots, LEAF_COUNT, reachPast, spacedLeaves, WIDE_STEM } from "./stem";
+
+describe("LEAF_COUNT", () => {
+  it("has one leaf for every chapter of the course", () => {
+    expect(loadCourse().topics.filter((topic) => topic.kind !== "bridge").length).toBe(LEAF_COUNT);
+  });
+});
 
 const { leaves } = spacedLeaves(WIDE_STEM, 16);
 

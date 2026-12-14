@@ -45,6 +45,9 @@ export function pointAlong(curves: Curve[], along: number) {
   return { x: tidy(here.x), y: tidy(here.y), angle: tidy((Math.atan2(here.y - before.y, here.x - before.x) * 180) / Math.PI) };
 }
 
+// One leaf per chapter of the course, reviews not counted. A test checks it against course.yml.
+export const LEAF_COUNT = 17;
+
 // Spaces `count` points evenly by length along the curves, each with the direction the stem is growing there.
 export function spacedLeaves(curves: Curve[], count: number, from = 0.04, to = 0.97): { leaves: Leaf[]; length: number } {
   const { samples, length } = sampled(curves);

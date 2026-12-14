@@ -20,6 +20,10 @@ describe("progress", () => {
     expect(isDone(ch("a"), { solved: [], read: ["a"] })).toBe(true);
     expect(isDone(ch("a"), { solved: [], seen: ["a"] })).toBe(false);
   });
+  it("counts a split-out chapter as read when the original was read", () => {
+    expect(isRead(ch("liveness"), { solved: [], read: ["waiting-and-liveness"] })).toBe(true);
+    expect(isRead(ch("liveness"), { solved: [], read: [] })).toBe(false);
+  });
   it("keeps a live-site student's finished chapter", () => {
     expect(isRead(ch("a", ["s"]), { solved: ["s"], seen: ["a"] })).toBe(true);
   });

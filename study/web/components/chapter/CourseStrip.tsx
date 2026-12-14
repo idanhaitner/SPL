@@ -7,9 +7,9 @@ import { LeafShape } from "@/components/home/LeafShape";
 import { Stem } from "@/components/home/Stem";
 import { useLeafBrush } from "@/components/home/useLeafBrush";
 import { berryLook, courseStates, hrefOf, leafStates, leavesOf, lastOpen, useProgress, type ChapterInfo, type ChapterState } from "@/lib/progress";
-import { bridgeSpots, reachPast, spacedLeaves, STRIP_STEM } from "@/lib/stem";
+import { bridgeSpots, LEAF_COUNT, reachPast, spacedLeaves, STRIP_STEM } from "@/lib/stem";
 
-const strip = spacedLeaves(STRIP_STEM, 16, 0.03, 0.97);
+const strip = spacedLeaves(STRIP_STEM, LEAF_COUNT, 0.03, 0.97);
 const SIZE: Record<ChapterState, number> = { done: 60, read: 60, here: 78, ahead: 54, locked: 40 };
 const BERRY: Record<ChapterState, number> = { done: 34, read: 34, here: 42, ahead: 30, locked: 24 };
 
@@ -33,7 +33,7 @@ export function CourseStrip({ courseId, chapters: all, currentId }: { courseId: 
   };
   return (
     <nav className="course-strip" aria-label="Your place in the course">
-      <svg ref={plant} viewBox="0 0 1360 176" role="group" aria-label="The 16 chapters of the course">
+      <svg ref={plant} viewBox="0 0 1360 176" role="group" aria-label={`The ${LEAF_COUNT} chapters of the course`}>
         <Stem id="stem-strip" curves={STRIP_STEM} root={7} tip={3} alive={reachPast(strip.leaves, open, 30, berries.filter((_, index) => berryState(index) !== "locked").map((spot) => spot.along))} tipSize={28} finished={states.every((state) => state === "done" || state === "read")} />
         {chapters.map((chapter, index) => {
           const state = states[index];
