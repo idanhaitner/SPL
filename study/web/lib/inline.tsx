@@ -125,8 +125,8 @@ function withCode(text: string, keyBase: string): ReactNode[] {
 
 function withBold(text: string, keyBase: string): ReactNode[] {
   const nodes: ReactNode[] = [];
-  // Allow inline code inside bold: **`a` visibility**
-  const pattern = /\*\*((?:`[^`]*`|[^*])+)\*\*/g;
+  // Allow inline code and italics inside bold: **`a` visibility**, **lock, *try* it**
+  const pattern = /\*\*((?:`[^`]*`|\*[^*\n]+\*|[^*])+)\*\*/g;
   let last = 0;
   let match: RegExpExecArray | null;
   let index = 0;
