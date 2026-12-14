@@ -490,7 +490,7 @@ The producer puts 100 numbers. Whenever it gets 10 ahead of the consumer, `put` 
 So far you have two ways to protect a critical section: `synchronized`, where a thread that cannot enter is blocked, and CAS, where it keeps running and retries. `synchronized` is simple, but it has four limits.
 
 1. **The lock is tied to a block.** It is taken where the block starts and released where it ends. You cannot take it in one method and release it in another.
-2. **You cannot *try*.** A thread that asks for a taken lock is blocked. It cannot say "if it is taken, I will do something else".
+2. **You cannot try.** A thread that asks for a taken lock is blocked. It cannot say "if it is taken, I will do something else".
 3. **Only one thread may be inside.** There is no way to allow, say, five.
 4. **There is no fairness.** The thread that has waited the longest is not necessarily the next one in.
 
@@ -873,7 +873,7 @@ T1 holds `e1` and waits for `e2`. T2 holds `e2` and waits for `e1`. The waiting 
 There are four ways out.
 
 1. **One lock for both objects** (protocol C). It is correct, but every access to either object now excludes access to the other.
-2. **Lock the first, and only *try* the second.** If `tryAcquire` fails, release the first lock and start over. Nobody is blocked while holding a lock, so there is no deadlock. It risks livelock, as you will see.
+2. **Lock the first, and only try the second.** If `tryAcquire` fails, release the first lock and start over. Nobody is blocked while holding a lock, so there is no deadlock. It risks livelock, as you will see.
 3. **Avoid locks altogether,** for example with immutable objects.
 4. **Resource ordering, the standard fix.** All threads take the locks in the same global order.
 
