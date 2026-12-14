@@ -1,6 +1,6 @@
 ---
 title: A mailbox that waits
-chapter: waiting-and-liveness
+chapter: waiting
 order: 1
 lang: java
 ---

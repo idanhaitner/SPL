@@ -20,8 +20,12 @@ describe("progress", () => {
     expect(isDone(ch("a"), { solved: [], read: ["a"] })).toBe(true);
     expect(isDone(ch("a"), { solved: [], seen: ["a"] })).toBe(false);
   });
+  it("reads progress saved under a renamed chapter's old id as the new id", () => {
+    localStorage.setItem("study:c", JSON.stringify({ solved: ["s"], last: "waiting-and-liveness", seen: ["waiting-and-liveness"], read: ["waiting-and-liveness", "waiting"], sections: { "waiting-and-liveness": ["A"], waiting: ["B"] } }));
+    expect(readProgress("c")).toMatchObject({ solved: ["s"], last: "waiting", seen: ["waiting"], read: ["waiting"], sections: { waiting: ["A", "B"] } });
+  });
   it("counts a split-out chapter as read when the original was read", () => {
-    expect(isRead(ch("liveness"), { solved: [], read: ["waiting-and-liveness"] })).toBe(true);
+    expect(isRead(ch("liveness"), { solved: [], read: ["waiting"] })).toBe(true);
     expect(isRead(ch("liveness"), { solved: [], read: [] })).toBe(false);
   });
   it("keeps a live-site student's finished chapter", () => {

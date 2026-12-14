@@ -30,6 +30,10 @@ describe("session store", () => {
     expect(openStep(["b--one", "q1"], { current: "b--gone", skipped: [] }, [], null)).toBe(0);
     expect(openStep(["b--one", "q1"], { current: "b--gone", skipped: [] }, ["b--one"], null)).toBe(1);
   });
+  it("finds a renamed chapter's session under its old id", () => {
+    localStorage.setItem("study:c:session:waiting-and-liveness", '{"current":"q2","skipped":["q1"]}');
+    expect(readSession("c", "waiting")).toEqual({ current: "q2", skipped: ["q1"] });
+  });
   it("survives broken storage", () => {
     localStorage.setItem("study:c:session:x", "not json");
     expect(readSession("c", "x")).toEqual({ skipped: [] });

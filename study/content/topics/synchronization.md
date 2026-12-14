@@ -1119,4 +1119,4 @@ The set it was called on is {{=not changed|one element bigger}}, so the caller m
 
 To sum up, there are three ways to keep a concurrent run safe and correct: avoid shared changing state (immutable objects, copies merged at the end), lock it (`synchronized`, with protocols A, B, and C), or let threads work and retry when a change is detected (the versioned iterator, and the compare-and-swap loop).
 
-- **Next:** [Waiting for a condition](topic:waiting-and-liveness) handles operations that cannot run yet: how a thread waits until another thread changes the object.
+- **Next:** [Waiting for a condition](topic:waiting) handles operations that cannot run yet: how a thread waits until another thread changes the object.

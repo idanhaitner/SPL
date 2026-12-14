@@ -609,9 +609,9 @@ topics:
     exam_weight: core
     exam_shape: "A shared structure. Show a race, or repair it with synchronized, an immutable copy, or an atomic compare-and-set. The trap is protecting the update but not the read that publishes it, or relying on a thread-safe class across two calls."
     prerequisites: [bridge-threads-and-safety]
-    unlocks: [waiting-and-liveness]
-  - id: waiting-and-liveness
-    file: topics/waiting-and-liveness.md
+    unlocks: [waiting]
+  - id: waiting
+    file: topics/waiting.md
     title: Waiting for a condition
     exam_weight: core
     exam_shape: "A guarded wait on a shared queue or resource. The trap is if instead of while around wait, or notify where notifyAll is needed."
@@ -622,7 +622,7 @@ topics:
     title: Synchronizers and liveness
     exam_weight: core
     exam_shape: "A semaphore or reader-writer lock built on wait and notify, or a deadlock to explain and fix. The trap is a lock order that waits forever, or a policy that starves one side."
-    prerequisites: [waiting-and-liveness]
+    prerequisites: [waiting]
     unlocks: [bridge-locks-and-waiting]
   - id: bridge-locks-and-waiting
     file: topics/bridge-locks-and-waiting.md
@@ -892,7 +892,7 @@ exams:
     pattern: "Virtual dispatch, threads, and a reactor that also talks to a database."
     questions:
       - id: exam-24b-q2
-        topic: waiting-and-liveness
+        topic: waiting
   - year: 2024
     source: "materials/exams/24-c.pdf"
     pattern: "The rule of five, threads, and a reactor that also talks to a database."

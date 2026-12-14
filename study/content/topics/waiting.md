@@ -1,5 +1,5 @@
 ---
-id: waiting-and-liveness
+id: waiting
 title: Waiting for a condition
 blurb: "How a thread waits until another thread makes its precondition true: why spinning and sleeping fail, wait and notify, the four rules of the waiting pattern, and producers and consumers."
 sources:

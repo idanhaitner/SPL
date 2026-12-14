@@ -14,7 +14,7 @@ sources:
   - "materials/exams/18-b-solution.pdf"
 ---
 
-In [Waiting for a condition](topic:waiting-and-liveness) you learned to wait correctly. A thread that cannot continue calls `wait` inside a `while` loop, in one critical section with the check and the action, and every change ends with `notifyAll`:
+In [Waiting for a condition](topic:waiting) you learned to wait correctly. A thread that cannot continue calls `wait` inside a `while` loop, in one critical section with the check and the action, and every change ends with `notifyAll`:
 
 ```java
 synchronized (o) {

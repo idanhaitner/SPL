@@ -23,11 +23,18 @@ export function storageKey(courseId: string) {
   return `study:${courseId}`;
 }
 
+// Chapters whose id changed: progress saved under the old id is read as the new one, so nothing a student did is lost.
+export const RENAMED: Record<string, string> = { "waiting-and-liveness": "waiting" };
+const renamed = (id: string) => RENAMED[id] ?? id;
+
 const strings = (value: unknown) => (Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : []);
+const chapterIds = (value: unknown) => [...new Set(strings(value).map(renamed))];
 
 function sectionsOf(value: unknown): Record<string, string[]> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-  return Object.fromEntries(Object.entries(value).map(([chapter, titles]) => [chapter, strings(titles)]));
+  const sections: Record<string, string[]> = {};
+  for (const [chapter, titles] of Object.entries(value)) sections[renamed(chapter)] = [...new Set([...(sections[renamed(chapter)] ?? []), ...strings(titles)])];
+  return sections;
 }
 
 export function readProgress(courseId: string): Progress {
@@ -38,9 +45,9 @@ export function readProgress(courseId: string): Progress {
     const parsed = JSON.parse(raw) as Progress;
     return {
       solved: strings(parsed.solved),
-      last: typeof parsed.last === "string" ? parsed.last : undefined,
-      seen: strings(parsed.seen),
-      read: strings(parsed.read),
+      last: typeof parsed.last === "string" ? renamed(parsed.last) : undefined,
+      seen: chapterIds(parsed.seen),
+      read: chapterIds(parsed.read),
       sections: sectionsOf(parsed.sections),
       openAll: parsed.openAll === true || undefined,
     };
@@ -82,7 +89,7 @@ const allSolved =(chapter: ChapterInfo, progress: Progress) => chapter.stepIds.e
 // Read means Finish reading was pressed. Students from before that button count as read once all their practice was solved.
 // A bridge has nothing to read, so only its steps count.
 // A chapter split out of another counts as read for a student who had read the original, so the split locks nothing they had opened.
-const SPLIT_FROM: Record<string, string> = { liveness: "waiting-and-liveness" };
+const SPLIT_FROM: Record<string, string> = { liveness: "waiting" };
 
 export function isRead(chapter: ChapterInfo, progress: Progress) {
   if (chapter.kind === "bridge") return true;

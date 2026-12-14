@@ -1,4 +1,4 @@
-import { storageKey } from "./progress";
+import { RENAMED, storageKey } from "./progress";
 
 export type SessionState = { current?: string; skipped: string[] };
 
@@ -8,7 +8,10 @@ const sessionKey = (courseId: string, chapterId: string) => `${storageKey(course
 
 export function readSession(courseId: string, chapterId: string): SessionState {
   try {
-    const parsed = JSON.parse(localStorage.getItem(sessionKey(courseId, chapterId)) ?? "null") as Partial<SessionState> | null;
+    // A renamed chapter's session was saved under its old id.
+    const oldId = Object.keys(RENAMED).find((id) => RENAMED[id] === chapterId);
+    const saved = localStorage.getItem(sessionKey(courseId, chapterId)) ?? (oldId ? localStorage.getItem(sessionKey(courseId, oldId)) : null);
+    const parsed = JSON.parse(saved ?? "null") as Partial<SessionState> | null;
     if (!parsed || typeof parsed !== "object") return { skipped: [] };
     return { current: typeof parsed.current === "string" ? parsed.current : undefined, skipped: strings(parsed.skipped) };
   } catch {

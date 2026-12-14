@@ -1,6 +1,6 @@
 ---
 title: A bounded queue that waits
-chapter: waiting-and-liveness
+chapter: waiting
 order: 2
 lang: java
 ---

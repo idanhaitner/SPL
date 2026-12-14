@@ -38,7 +38,7 @@ Several threads share one memory, and they can damage an object or wait for each
   - Immutable objects and snapshots, which need no lock (snapshots require merging the copies at the end).
   - Lock-based synchronization: `synchronized`, a semaphore, a reader-writer lock, and CAS used as a lock.
   - Lock-free synchronization with CAS: try optimistically, and retry on failure.
-- **Waiting:** `wait` and `notify`, and the pattern around them. See [Waiting for a condition](topic:waiting-and-liveness).
+- **Waiting:** `wait` and `notify`, and the pattern around them. See [Waiting for a condition](topic:waiting).
 - **Liveness:** synchronizers built on waiting, the measures, the three failures (deadlock, livelock, starvation), and their fixes. See [Synchronizers and liveness](topic:liveness).
 
 The idea to keep: **safety means nothing bad happens, and liveness means something good eventually happens. A good design needs both.**
@@ -81,7 +81,7 @@ A design pattern is a solution that proved itself and got a name. The course bui
 | Concurrency | Synchronized class (fully or partially) | Every access to the state goes through a lock | [Synchronization](topic:synchronization) |
 | Concurrency | CAS | Change a value only if nobody changed it meanwhile, and retry otherwise | [Synchronization](topic:synchronization) |
 | Concurrency | Versioned iterator | An iterator that notices that its collection changed | [Synchronization](topic:synchronization) |
-| Concurrency | Guarded suspension (the wait-notify pattern) | Wait until a precondition is true | [Waiting for a condition](topic:waiting-and-liveness) |
+| Concurrency | Guarded suspension (the wait-notify pattern) | Wait until a precondition is true | [Waiting for a condition](topic:waiting) |
 | Concurrency | Semaphore | Let a fixed number of threads in | [Synchronizers and liveness](topic:liveness) |
 | Concurrency | Reader-writer | Many readers, or one writer | [Synchronizers and liveness](topic:liveness) |
 | Communication | BaseServer | One server skeleton, with the protocol and the concurrency model as parameters | [Server design and the reactor](topic:reactor) |

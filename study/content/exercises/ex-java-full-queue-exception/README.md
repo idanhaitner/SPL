@@ -1,6 +1,6 @@
 ---
 title: Pass the problem up
-chapter: waiting-and-liveness
+chapter: waiting
 order: 3
 lang: java
 ---

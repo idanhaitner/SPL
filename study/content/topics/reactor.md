@@ -373,7 +373,7 @@ protected void execute(ConnectionHandler handler) {
 }
 ```
 
-Inside, a pool is the producers-consumers design from [Waiting for a condition](topic:waiting-and-liveness): a queue of tasks, and threads that loop on `taskQueue.remove().run()`. `submit` adds a task to the queue, and a free thread takes it.
+Inside, a pool is the producers-consumers design from [Waiting for a condition](topic:waiting): a queue of tasks, and threads that loop on `taskQueue.remove().run()`. `submit` adds a task to the queue, and a free thread takes it.
 
 The pool fixes both problems of model 2. The number of threads is under control, and threads are reused. This is how the bank branch you know works, and how most real systems work.
 
