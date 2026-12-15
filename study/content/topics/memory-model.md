@@ -522,6 +522,66 @@ heap:                        v
 - **A memory leak** is a different mistake: the block is never released at all.
 :::
 
+### Finding leaks with Valgrind
+
+A leak makes no error and no crash, so a program can look correct while it loses memory. **Valgrind** is a tool that runs your program and reports what went wrong with its heap.
+
+- **What it is:** a Linux tool that runs the compiled program on a simulated CPU, and watches every `new`, `delete`, read, and write.
+- **Memcheck,** its default tool, is the part that finds memory errors. It is installed in the course's dev container, next to `g++` and `gdb`.
+- **The cost:** the program runs about 20 to 50 times slower under Valgrind, so use it for testing, not for normal runs.
+
+How to use it, in three steps:
+
+1. **Compile with `-g`,** so Valgrind can name the file and line of each error, not only an address.
+2. **Run the program through Valgrind** with full leak details.
+3. **Read the summary** at the end of the output.
+
+```bash
+g++ -g -Wall -std=c++11 -o bin/main src/main.cpp
+valgrind --leak-check=full --show-leak-kinds=all ./bin/main
+
+```
+
+Running `leaky` from above prints, at the end, a report like this one.
+
+```text
+4 bytes in 1 blocks are definitely lost in loss record 1 of 1
+   at operator new(unsigned long)
+   by leaky() (main.cpp:2)
+   by main (main.cpp:6)
+
+LEAK SUMMARY:
+   definitely lost: 4 bytes in 1 blocks
+
+```
+
+- **"Definitely lost"** is a real leak: a heap block that no pointer reaches anymore. Fix every one of these.
+- **"Indirectly lost"** is a block that only a lost block points to, such as the nodes of a lost list. Fixing the definitely lost block usually fixes it too.
+- **"Still reachable"** is a block that a pointer still reaches when the program exits, for example through a global. It is not a leak of the kind above, but it is still memory that was never deleted.
+- **The stack trace** under each block shows where it was allocated, read from the bottom up: `main` called `leaky`, which called `new` on line 2.
+- **A clean run** ends with `All heap blocks were freed -- no leaks are possible`, and `ERROR SUMMARY: 0 errors`.
+
+Memcheck also reports errors that are not leaks.
+
+- **`Invalid read` or `Invalid write`:** the program touched memory it does not own, for example `arr[10]` in a `new int[10]` array, or a block after it was deleted.
+- **`Mismatched free() / delete / delete []`:** a block from `new[]` was released with `delete`, the mistake from the trap above.
+- **`Conditional jump or move depends on uninitialised value(s)`:** the program used a variable before giving it a value. Add `--track-origins=yes` to see where that value came from.
+- **`Invalid free() / delete / delete[]`:** the same block was deleted twice, or the pointer was never from `new`.
+
+:::check id=chk-valgrind-lost
+Valgrind ends with `definitely lost: 40 bytes in 1 blocks`, and the trace points at `int* pa = new int[10];` in `main`. What is the fix?
+
+- [ ] Compile again with `-g`
+- [x] Add `delete[] pa;` before `pa` goes out of scope
+- [ ] Add `delete pa;` before `pa` goes out of scope
+- [ ] Nothing, because the operating system frees it when the process ends
+
+- **`delete[] pa;`** releases the block with the array form that matches `new[]`, so the block is no longer lost.
+- **`delete pa;`** would trade the leak for a `Mismatched free() / delete / delete []` error.
+- **`-g`** only adds line numbers to the report, and does not change the program.
+- **The operating system** does reclaim the memory at exit, but Valgrind still counts it, and inside a long-running program the leak keeps growing.
+:::
+
 ### All five regions in one run
 
 A single run of a program can use all five regions at the same time, as this example shows.
