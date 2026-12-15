@@ -152,8 +152,14 @@ img[src*="/figures/"] { padding: 8px; border-radius: 10px; background: var(--can
 .practice-peek-toggle[aria-expanded="true"] .gh-icon { transform: rotate(180deg); }
 .practice-peek-body { align-self: stretch; max-height: min(60vh, 560px); margin-top: 8px; padding: 18px; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--rule); border-radius: 18px; background: var(--raised); box-shadow: var(--shadow-float); font-size: 1rem; line-height: 1.5; }
 .session-reading:has(.practice-split) { max-width: 1280px; }
-@container (min-width: 880px) {
-  .practice-split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 40px; align-items: start; }
+@container (min-width: 1080px) { /* below this the code column is too narrow for exam lines, so the setup stacks above the questions */
+  .practice-split { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); column-gap: 32px; align-items: start; }
+  /* Code beside the questions keeps its lines whole: wrapped Java is hard to read, so long lines scroll sideways instead. */
+  .practice-setup .code-panel pre { font-size: 0.8125rem; }
+  .practice-setup .code-panel .line { padding-left: 52px; padding-right: 16px; text-indent: 0; white-space: pre; overflow-wrap: normal; }
+  .practice-setup .code-panel .line::before { width: 34px; }
+  .practice-setup .code-panel .line.is-marked::after { left: 39px; }
+  .practice-setup .code-panel pre code { width: max-content; min-width: 100%; }
   .practice-setup { position: sticky; top: var(--stick-top, 12px); max-height: calc(100dvh - var(--stick-top, 12px) - 16px); overflow: auto; overscroll-behavior: contain; }
   .practice-questions { margin-top: 0; }
   .practice-peek { display: none; }
