@@ -36,15 +36,32 @@
 .section-session .gh-icon { flex: none; }
 .section-menu-list .section-session { margin-top: 12px; }
 .section-solo .section-session { margin-bottom: 0; }
-/* A long section split into pages: its name is a heading on a branch off the stem, and its pages hang a step in, each on a short twig. */
-.section-group { position: relative; margin: 18px 0 2px; padding-left: 38px; color: var(--ink); font: 800 1rem/1.25 var(--gh-display); }
-.section-stem li:first-child .section-group, .section-menu-list li:first-child .section-group { margin-top: 4px; }
-/* A list that opens with a heading starts its stem at that heading's branch. */
-.section-stem ol:has(> li:first-child > .section-group)::before, .section-menu-list ol:has(> li:first-child > .section-group)::before { top: 13px; }
-.section-group::before { content: ""; position: absolute; left: 12px; top: calc(50% - 1.5px); width: 18px; height: 3px; border-radius: 999px; background: var(--rule); }
-.section-stem li.is-sub button, .section-menu-list li.is-sub button { min-height: 38px; padding-left: 16px; font-size: 0.9063rem; }
-.section-stem li.is-sub button::before, .section-menu-list li.is-sub button::before { content: ""; position: absolute; left: 12px; top: calc(50% - 1px); width: 12px; height: 2px; border-radius: 999px; background: var(--rule); }
+/* A long section split into pages is a branch off the stem: folded, it is one line with its name and a meter of pages read; open, its pages hang in a soft panel along a thin vine. */
+.stem-branch { margin-block: 6px; }
+.branch-name { display: flex; flex: 1; flex-direction: column; gap: 5px; min-width: 0; color: var(--ink-soft); font: 700 0.9688rem/1.25 var(--gh-display); transition: color 0.2s ease; }
+.branch-head:hover .branch-name, .stem-branch.is-open .branch-name { color: var(--ink); }
+.stem-branch.holds-here .branch-name { color: var(--ink); font-weight: 800; }
+.branch-meter { display: flex; align-items: center; gap: 8px; color: var(--muted); font: 600 0.75rem/1 var(--gh-body); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.branch-meter-track { position: relative; width: 44px; height: 4px; overflow: hidden; border-radius: 999px; background: var(--rule); }
+.branch-meter-track > span { display: block; height: 100%; border-radius: inherit; background: var(--done); transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.branch-chevron { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 999px; color: var(--muted); transition: transform 0.36s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s ease, color 0.2s ease; }
+.branch-chevron .gh-icon { width: 16px; height: 16px; }
+.branch-head:hover .branch-chevron { background: var(--wash); color: var(--ink); }
+.stem-branch.is-open .branch-chevron { transform: rotate(180deg); }
+.branch-fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.38s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.24s ease; }
+.stem-branch.is-open > .branch-fold { grid-template-rows: 1fr; opacity: 1; }
+.branch-clip { min-height: 0; overflow: hidden; }
+.section-stem ol.branch-list, .section-menu-list ol.branch-list { margin: 2px 0 10px 24px; padding: 6px 10px 6px 14px; border-radius: 16px; background: var(--wash); }
+.section-stem ol.branch-list::before, .section-menu-list ol.branch-list::before { left: 25px; top: 25px; bottom: 25px; width: 2px; background: color-mix(in oklab, var(--edge) 45%, transparent); }
+.branch-list li { opacity: 0; transform: translateY(-6px); transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.stem-branch.is-open .branch-list li { opacity: 1; transform: none; transition-delay: calc(var(--i, 0) * 35ms + 60ms); }
+.section-stem li.is-sub button, .section-menu-list li.is-sub button { gap: 10px; min-height: 38px; font-size: 0.9063rem; }
 .section-stem li.is-sub .stem-node, .section-menu-list li.is-sub .stem-node { transform: scale(0.78); }
+/* The page being read gets a short mark on the panel's edge. */
+.branch-list button[aria-current]::after { content: ""; position: absolute; top: 9px; right: -10px; bottom: 9px; width: 3px; border-radius: 999px 0 0 999px; background: var(--done); }
+@media (prefers-reduced-motion: reduce) {
+  .branch-fold, .branch-list li, .branch-chevron, .branch-meter-track > span { transition: none !important; }
+}
 .part-group { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; color: var(--muted); font-size: 0.9375rem; font-weight: 600; }
 .part-group span { color: var(--muted); font-weight: 400; }
 
@@ -434,7 +451,7 @@ body .not-found :focus-visible { outline-color: var(--leaf); }
   .section-menu summary::-webkit-details-marker { display: none; }
   .section-menu summary b { flex: 1; font-weight: 600; line-height: 1.25; }
   .section-menu summary span { color: var(--muted); white-space: nowrap; }
-  .section-menu[open] .gh-icon { transform: rotate(180deg); }
+  .section-menu[open] > summary .gh-icon { transform: rotate(180deg); }
   .section-menu-list { max-height: 60dvh; overflow-y: auto; padding: 4px var(--gh-gutter) 16px; }
   .masthead .gh-arch-1 { width: 80%; right: -30%; }
   .masthead .gh-arch-2 { width: 56%; right: -18%; }

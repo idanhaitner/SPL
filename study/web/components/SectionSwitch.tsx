@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { FinishReading, type Hop } from "@/components/chapter/FinishReading";
 import { Icon } from "@/components/home/Icon";
 import { LeafMark } from "@/components/home/LeafMark";
@@ -46,6 +46,10 @@ export function SectionSwitch({ courseId, chapterId, stepIds, intro, parts, sess
   const body = useRef<HTMLElement>(null);
   const progress = useProgress(courseId);
   const done = progress.sections?.[chapterId] ?? [];
+  // Branches folded or opened by hand; moving to another section hands the folding back to the reader's place.
+  const [peek, setPeek] = useState<Record<string, boolean>>({});
+  const here = parts[index]?.group?.slug;
+  useEffect(() => setPeek({}), [here]);
 
   useEffect(() => {
     const apply = () => {
@@ -97,17 +101,53 @@ export function SectionSwitch({ courseId, chapterId, stepIds, intro, parts, sess
       <span>Go to the guided session</span>
     </Link>
   );
+  // A split section is a branch: folded to its name and a small meter, or open to its pages. The one being read opens itself.
+  const branches: { slug: string; title: string; items: number[] }[] = [];
+  const rows: (number | (typeof branches)[number])[] = [];
+  parts.forEach((part, item) => {
+    if (!part.group) return void rows.push(item);
+    const last = branches[branches.length - 1];
+    if (last?.slug === part.group.slug) return void last.items.push(item);
+    const branch = { slug: part.group.slug, title: part.group.title, items: [item] };
+    branches.push(branch);
+    rows.push(branch);
+  });
+  const isOpen = (slug: string) => peek[slug] ?? slug === current.group?.slug;
+  const pageRow = (part: SectionPart, item: number, order?: number) => (
+    <li key={part.slug} className={[done.includes(part.title) ? "is-grown" : "", order === undefined ? "" : "is-sub"].join(" ").trim() || undefined} style={order === undefined ? undefined : ({ "--i": order } as CSSProperties)}>
+      <button type="button" aria-current={item === index ? "location" : undefined} onClick={() => show(item)}>
+        <LeafMark className="stem-node" state={nodeState(item)} />
+        <span>{part.label ? <Inline text={part.label} /> : part.group?.title === part.title ? "Overview" : <Inline text={part.title} />}</span>
+      </button>
+    </li>
+  );
   const list = (
     <ol>
-      {parts.map((part, item) => {
-        const opensGroup = part.group && part.group.slug !== parts[item - 1]?.group?.slug;
+      {rows.map((row) => {
+        if (typeof row === "number") return pageRow(parts[row], row);
+        const open = isOpen(row.slug);
+        const read = row.items.filter((item) => done.includes(parts[item].title)).length;
+        const holdsHere = row.items.includes(index);
+        const state = read === row.items.length ? "done" : holdsHere ? "here" : "ahead";
+        const foldId = `fold-${row.slug}`;
         return (
-          <li key={part.slug} className={[done.includes(part.title) ? "is-grown" : "", part.group ? "is-sub" : ""].join(" ").trim() || undefined}>
-            {opensGroup && <p className="section-group"><Inline text={part.group!.title} /></p>}
-            <button type="button" aria-current={item === index ? "location" : undefined} onClick={() => show(item)}>
-              <LeafMark className="stem-node" state={nodeState(item)} />
-              <span>{part.label ? <Inline text={part.label} /> : part.group?.title === part.title ? "Overview" : <Inline text={part.title} />}</span>
+          <li key={row.slug} className={["stem-branch", open ? "is-open" : "", holdsHere ? "holds-here" : ""].join(" ").trim()}>
+            <button type="button" className="branch-head" aria-expanded={open} aria-controls={foldId} onClick={() => setPeek({ ...peek, [row.slug]: !open })}>
+              <LeafMark className="stem-node" state={state} />
+              <span className="branch-name">
+                <Inline text={row.title} />
+                <span className="branch-meter" aria-label={`${read} of ${row.items.length} pages read`}>
+                  <span className="branch-meter-track"><span style={{ width: `${(read / row.items.length) * 100}%` }} /></span>
+                  {read}/{row.items.length}
+                </span>
+              </span>
+              <span className="branch-chevron"><Icon name="down" /></span>
             </button>
+            <div className="branch-fold" id={foldId} inert={!open}>
+              <div className="branch-clip">
+                <ol className="branch-list">{row.items.map((item, order) => pageRow(parts[item], item, order))}</ol>
+              </div>
+            </div>
           </li>
         );
       })}
