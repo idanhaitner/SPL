@@ -5,7 +5,7 @@ kind: bridge
 reviews: [networking, reactor, serialization]
 blurb: "A look back at communication between processes: what TCP really delivers, how a server finds messages and gives them meaning, and what happens when two clients reach the same data."
 sources:
-  - "materials/notes/lecture-notes.docx.pdf"
+  - "materials/notes/lecture-notes.pdf"
 ---
 
 The last three chapters built a server in layers: bytes on a connection, messages found in those bytes, a protocol that gives the messages meaning, and threads that serve many clients at once. This review walks through all the layers in a food-delivery service, with its couriers, menus, and orders. It closes the communication part of the course.
@@ -26,7 +26,7 @@ Everything starts with what the network gives the application. TCP and UDP promi
 | Order | Kept | Not kept |
 | Who finds the messages | The application | The transport layer |
 
-:::problem id=br6-what-arrives title="Position reports from a courier" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br6-what-arrives title="Position reports from a courier" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 - A courier's phone reports its position to the delivery server.
 - The protocol: a report is a short text, and the byte `#` marks its end.
 - The phone sends two reports, one right after the other: first `A1B2#`, then `C3D4#`.
@@ -82,7 +82,7 @@ public interface MessagingProtocol<T> {
 }
 ```
 
-:::problem id=br6-prefix-in-pieces title="A menu item in pieces" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br6-prefix-in-pieces title="A menu item in pieces" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 - A restaurant's tablet sends its menu items to the delivery server over TCP, one message per item.
 - Framing: 2 length bytes, most significant byte first, and then that many bytes of text. Every item has at least one character.
 - The server passes every byte it reads to the decoder, one call per byte.
@@ -170,7 +170,7 @@ public interface Command<T> extends Serializable {
 }
 ```
 
-:::problem id=br6-what-travels title="What travels with an order" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br6-what-travels title="What travels with an order" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 - The delivery server holds one `OrderBook`. A customer's app sends it a `PlaceOrder` command over the network.
 - The app turns the command into bytes with `writeObject`. The server builds the command back from the bytes with `readObject`.
 - The server then calls `execute` on that command with its own `OrderBook`, and sends the returned value back to the app.
@@ -244,7 +244,7 @@ What happens when the app sends a `PlaceOrder` now?
 
 :::
 
-:::problem id=br6-two-clients-one-counter title="Two customers, one free courier" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br6-two-clients-one-counter title="Two customers, one free courier" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 - The delivery server is a reactor. Its workers are an actor thread pool: the pool keeps a separate queue of tasks for each connection.
 - The server holds one `CourierPool`, with 1 free courier.
 - Customers A and B, on two connections, each send one `AssignCourier` command at the same moment.

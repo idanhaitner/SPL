@@ -5,7 +5,7 @@ kind: bridge
 reviews: [run-time-environment, memory-model, pointers]
 blurb: "A look back at the first three chapters: how a program is built and run, where its variables live, and how pointers and references reach them."
 sources:
-  - "materials/notes/lecture-notes.docx.pdf"
+  - "materials/notes/lecture-notes.pdf"
 ---
 
 Three chapters in, you have seen how a program is built and run, where each of its variables lives, and how a pointer or a reference reaches a variable. This review brings those three back and has you use them together.
@@ -27,7 +27,7 @@ Each reminder is short. The questions after it need more than one chapter to ans
 | A local variable or a parameter | When its function is called | Its function returns |
 | A block from `new` | When `new` runs | `delete` runs on its address |
 
-:::problem id=br1-build-or-run title="Decided at build time or at run time?" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br1-build-or-run title="Decided at build time or at run time?" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A small program in two files. No file defines `next` yet.
 
 ```cpp
@@ -78,7 +78,7 @@ No file defines `next`. Which of these are true?
 :::
 :::
 
-:::problem id=br1-who-outlives title="What outlives the call?" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br1-who-outlives title="What outlives the call?" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 Follow one call to `remember`.
 
 ```cpp
@@ -146,7 +146,7 @@ delete one;                  // matches new
 delete[] many;               // matches new[]
 ```
 
-:::problem id=br1-grow-and-lose title="Growing an array" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br1-grow-and-lose title="Growing an array" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 `grow` builds a larger copy of an array.
 
 ```cpp
@@ -211,7 +211,7 @@ Which changes stop the leak?
 | `int& n` | Nothing | The caller's `int` |
 | `int*& p` | Nothing | The caller's pointer, and the `int` through it |
 
-:::problem id=br1-four-returns title="Four ways to hand back a five" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br1-four-returns title="Four ways to hand back a five" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 Each function gives the caller a five.
 
 ```cpp
@@ -248,7 +248,7 @@ After `int got = d();`, the caller has to release {{=nothing|got, with delete|n,
 :::
 :::
 
-:::problem id=br1-reset-three-ways title="Three ways to reset" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br1-reset-three-ways title="Three ways to reset" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 Each function is called on its own, starting from `int* cell = new int(8);` in the caller.
 
 ```cpp

@@ -3,16 +3,16 @@ id: rule-of-three
 title: The rule of three
 blurb: "Copying and assigning an object that owns memory, with a deep copy, and the rule of three."
 sources:
-  - "materials/lectures/Chapter 4 - Rule of Thee.pptx"
-  - "materials/sessions/SPL_PS3.pptx"
-  - "materials/exams/15-a.pdf"
-  - "materials/exams/15-a-solution.pdf"
-  - "materials/exams/20-a.pdf"
-  - "materials/exams/20-a-solution.pdf"
-  - "materials/exams/17-a.pdf"
-  - "materials/exams/17-a-solution.pdf"
-  - "materials/exams/17-b.pdf"
-  - "materials/exams/17-b-solution.pdf"
+  - "materials/lectures/lecture-04-rule-of-three.pptx"
+  - "materials/sessions/ps-03.pptx"
+  - "materials/exams/exam-2015-a.pdf"
+  - "materials/exams/exam-2015-a-solution.pdf"
+  - "materials/exams/exam-2020-a.pdf"
+  - "materials/exams/exam-2020-a-solution.pdf"
+  - "materials/exams/exam-2017-a.pdf"
+  - "materials/exams/exam-2017-a-solution.pdf"
+  - "materials/exams/exam-2017-b.pdf"
+  - "materials/exams/exam-2017-b-solution.pdf"
 ---
 
 This chapter shows what goes wrong when a class owns memory through a pointer, and you let the compiler copy it field by field.
@@ -212,7 +212,7 @@ Copy-and-swap is also safe when allocation fails. An assignment that releases th
 | Self-assignment | cannot occur | must be harmless |
 | Releases the old buffer | no | yes |
 
-:::problem id=worked-copy-and-swap title="Assignment by copy and swap" source="materials/lectures/Chapter 4 - Rule of Thee.pptx" kind=worked solution_origin=source
+:::problem id=worked-copy-and-swap title="Assignment by copy and swap" source="materials/lectures/lecture-04-rule-of-three.pptx" kind=worked solution_origin=source
 `avi` holds buffer A. `benni` holds buffer B. Follow `avi = benni` and say which buffer is released.
 
 ```cpp
@@ -251,7 +251,7 @@ b = a;
 
 ## The rule of three
 
-:::definition id=def-rule-of-three title="The rule of three (חוק השלושה)" source="materials/lectures/Chapter 4 - Rule of Thee.pptx"
+:::definition id=def-rule-of-three title="The rule of three (חוק השלושה)" source="materials/lectures/lecture-04-rule-of-three.pptx"
 Write the destructor, the copy constructor (בנאי העתקה), and the assignment operator (אופרטור השמה) together: if a class needs one of them, it needs all three.
 
 - **The destructor** releases the resources the object is responsible for.
@@ -304,7 +304,7 @@ char c = avi(0, 0);      // calls avi.operator()(0, 0): the color of the first p
 
 ## Practice
 
-:::problem id=ps3-rule-of-three title="The three functions of List" source="materials/sessions/SPL_PS3.pptx" kind=exercise solution_origin=source
+:::problem id=ps3-rule-of-three title="The three functions of List" source="materials/sessions/ps-03.pptx" kind=exercise solution_origin=source
 `List` holds a `Node* head` that points at a chain of nodes allocated with `new`. The class still uses the special members that the compiler generates.
 
 ```cpp
@@ -344,7 +344,7 @@ Which bodies are required?
 :::
 :::
 
-:::problem id=prac-r3-which-member title="Which special member runs?" source="materials/lectures/Chapter 4 - Rule of Thee.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-r3-which-member title="Which special member runs?" source="materials/lectures/lecture-04-rule-of-three.pptx" kind=exercise solution_origin=derived
 `Image` owns a buffer on the heap, so it writes all three special members: a destructor, a copy constructor, and an assignment operator.
 
 ```cpp
@@ -396,7 +396,7 @@ Which of the two calls, `show(a)` and `peek(a)`, makes a copy of `a`?
 :::
 :::
 
-:::problem id=prac-r3-shallow-trace title="Following a shallow copy" source="materials/lectures/Chapter 4 - Rule of Thee.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-r3-shallow-trace title="Following a shallow copy" source="materials/lectures/lecture-04-rule-of-three.pptx" kind=exercise solution_origin=derived
 `Playlist` owns an array of song numbers on the heap. It has a constructor and a destructor, but no copy constructor of its own, so the compiler generates one.
 
 ```cpp
@@ -445,7 +445,7 @@ What happens when `main` ends?
 :::
 :::
 
-:::problem id=prac-r3-assignment title="Assigning one playlist to another" source="materials/lectures/Chapter 4 - Rule of Thee.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-r3-assignment title="Assigning one playlist to another" source="materials/lectures/lecture-04-rule-of-three.pptx" kind=exercise solution_origin=derived
 - `Playlist` owns a heap array of song numbers.
 - It already has a destructor and a deep copy constructor.
 - Below is its assignment operator, the usual way: check self-assignment, release the old array, copy.
@@ -516,7 +516,7 @@ In `a = b`, which array does `temp`'s destructor release when the function retur
 :::
 :::
 
-:::problem id=prac-r3-needs-three title="Which classes need the rule of three?" source="materials/lectures/Chapter 4 - Rule of Thee.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-r3-needs-three title="Which classes need the rule of three?" source="materials/lectures/lecture-04-rule-of-three.pptx" kind=exercise solution_origin=derived
 Each of these classes uses only the special members that the compiler generates. The comments say who owns what.
 
 ```cpp
@@ -576,7 +576,7 @@ If a class needs one of the three special members, it needs {{=all three|only th
 - **The usual traps:** relying on the default memberwise copy, or writing an assignment that releases the old buffer before the new one exists.
 :::
 
-:::problem id=exam-17b-q2 title="A deep copy of a board" source="materials/exams/17-b.pdf" kind=exam solution_origin=derived
+:::problem id=exam-17b-q2 title="A deep copy of a board" source="materials/exams/exam-2017-b.pdf" kind=exam solution_origin=derived
 A game keeps its board in a class `Terrain<T>`. The `<T>` means the class works for any cell type `T`, the way `std::vector<int>` holds `int`s: a `Terrain<int>` is a board of `int`s.
 
 - **The fields:** `_w` and `_h` hold the board's width and height. `_cells` points at one array of `T` on the heap, with `_w * _h` cells, one for each square of the board.

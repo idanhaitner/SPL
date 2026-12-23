@@ -3,20 +3,20 @@ id: inheritance
 title: Inheritance and polymorphism
 blurb: "Relations between types, a derived object in memory, static and dynamic binding, the vtable, and double dispatch."
 sources:
-  - "materials/lectures/Chapter 6 - Inheritance.pptx"
-  - "materials/sessions/SPL_PS3.pptx"
-  - "materials/exams/16-a.pdf"
-  - "materials/exams/16-a-solution.pdf"
-  - "materials/exams/18-a.pdf"
-  - "materials/exams/18-a-solution.pdf"
-  - "materials/exams/18-b.pdf"
-  - "materials/exams/18-b-solution.pdf"
-  - "materials/exams/19-a.pdf"
-  - "materials/exams/19-a-solution.pdf"
-  - "materials/exams/19-b.pdf"
-  - "materials/exams/19-b-solution.pdf"
-  - "materials/exams/24-b.pdf"
-  - "materials/exams/24-b-solution.pdf"
+  - "materials/lectures/lecture-06-inheritance.pptx"
+  - "materials/sessions/ps-03.pptx"
+  - "materials/exams/exam-2016-a.pdf"
+  - "materials/exams/exam-2016-a-solution.pdf"
+  - "materials/exams/exam-2018-a.pdf"
+  - "materials/exams/exam-2018-a-solution.pdf"
+  - "materials/exams/exam-2018-b.pdf"
+  - "materials/exams/exam-2018-b-solution.pdf"
+  - "materials/exams/exam-2019-a.pdf"
+  - "materials/exams/exam-2019-a-solution.pdf"
+  - "materials/exams/exam-2019-b.pdf"
+  - "materials/exams/exam-2019-b-solution.pdf"
+  - "materials/exams/exam-2024-b.pdf"
+  - "materials/exams/exam-2024-b-solution.pdf"
 ---
 
 Programming languages let you define different relations between the types in a program. This chapter goes through those relations, and then shows how C++ carries out inheritance and polymorphism in memory.
@@ -151,7 +151,7 @@ The word after the colon (`public` in `: public Person`) sets how the base membe
 
 ## The Liskov substitution principle
 
-:::definition id=def-lsp title="The Liskov substitution principle" source="materials/lectures/Chapter 6 - Inheritance.pptx"
+:::definition id=def-lsp title="The Liskov substitution principle" source="materials/lectures/lecture-06-inheritance.pptx"
 The Liskov substitution principle says that an object of a derived class must be substitutable in every context that expects an object of the base class.
 
 - **The program must stay correct** when a derived object replaces a base object.
@@ -372,7 +372,7 @@ p->live();      // prints: a student lives
 - **`override` is only a safety check,** it does not change how the call is bound.
 :::
 
-:::definition id=def-virtual title="Virtual function and vtable" source="materials/lectures/Chapter 6 - Inheritance.pptx"
+:::definition id=def-virtual title="Virtual function and vtable" source="materials/lectures/lecture-06-inheritance.pptx"
 A function that is not virtual is selected by **static binding** (קשירה סטטית).
 
 - **How it works:** the compiler looks at the declared (static) type of the pointer or reference, and fixes which function to call at compile time.
@@ -400,7 +400,7 @@ Things to know about `virtual`:
 - **Java comparison:** in Java every method behaves as if it were `virtual`. In C++ you have to opt in, function by function.
 
 
-:::problem id=worked-virtual-call title="Tracing a virtual call" source="materials/lectures/Chapter 6 - Inheritance.pptx" kind=worked solution_origin=source
+:::problem id=worked-virtual-call title="Tracing a virtual call" source="materials/lectures/lecture-06-inheritance.pptx" kind=worked solution_origin=source
 Which method runs when `apply` is declared `virtual`, and which method runs when it is not?
 
 ```cpp
@@ -542,7 +542,7 @@ This is why C++ does not make everything virtual by default.
 
 A destructor is a function like any other, so `delete p` is also a call that needs binding. The rule is in the card beside this text. The example below shows what goes wrong when the destructor is not virtual.
 
-:::theorem id=thm-virtual-dtor title="A polymorphic base needs a virtual destructor" source="materials/lectures/Chapter 6 - Inheritance.pptx"
+:::theorem id=thm-virtual-dtor title="A polymorphic base needs a virtual destructor" source="materials/lectures/lecture-06-inheritance.pptx"
 If a class has virtual functions, it is meant to be used as a polymorphic base class, and its destructor must be declared `virtual`.
 
 :::proof
@@ -699,7 +699,7 @@ Follow `hp->print(*pdf)`:
 
 ## Practice
 
-:::problem id=ps3-virtual-destructor title="Deletion through a base pointer" source="materials/sessions/SPL_PS3.pptx" kind=exercise solution_origin=source
+:::problem id=ps3-virtual-destructor title="Deletion through a base pointer" source="materials/sessions/ps-03.pptx" kind=exercise solution_origin=source
 A derived object is destroyed with `delete` through a base-class pointer, and the destructor is not virtual.
 
 ```cpp
@@ -725,7 +725,7 @@ If a class is meant to be inherited from, give it a {{=virtual|non-virtual|priva
 :::
 :::
 
-:::problem id=prac-inh-order title="The order of construction" source="materials/lectures/Chapter 6 - Inheritance.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-inh-order title="The order of construction" source="materials/lectures/lecture-06-inheritance.pptx" kind=exercise solution_origin=derived
 Each class prints when it is built and when it is destroyed.
 
 ```cpp
@@ -762,7 +762,7 @@ The order of the bases comes from the declaration, so swapping them swaps `L` an
 :::
 :::
 
-:::problem id=prac-inh-binding title="Static or dynamic binding?" source="materials/lectures/Chapter 6 - Inheritance.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-inh-binding title="Static or dynamic binding?" source="materials/lectures/lecture-06-inheritance.pptx" kind=exercise solution_origin=derived
 `name` is an ordinary method. `draw` is virtual.
 
 ```cpp
@@ -805,7 +805,7 @@ Which of these are true about the vtable and the vptr of `Circle`?
 :::
 :::
 
-:::problem id=prac-inh-vtable title="Reading a v-table" source="materials/lectures/Chapter 6 - Inheritance.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-inh-vtable title="Reading a v-table" source="materials/lectures/lecture-06-inheritance.pptx" kind=exercise solution_origin=derived
 The comments give the address where each method's code starts. `Animal`'s v-table is at address 100, and `Dog`'s is at address 200.
 
 ```cpp
@@ -838,7 +838,7 @@ The code runs `Animal* a = new Dog();` and then `a->sleep();`. The object's firs
 :::
 :::
 
-:::problem id=prac-inh-clone title="Copying a bag through its base" source="materials/lectures/Chapter 6 - Inheritance.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-inh-clone title="Copying a bag through its base" source="materials/lectures/lecture-06-inheritance.pptx" kind=exercise solution_origin=derived
 `Bag7` is a bag with a combination lock. The code only knows it through a `Bag*`.
 
 ```cpp
@@ -886,7 +886,7 @@ What is the real class of the object that `b->clone()` returns?
 - **The usual traps:** a memory diagram that leaves out the vptr, or a `delete` through the base pointer that never runs the derived destructor.
 :::
 
-:::problem id=exam-16a-q2 title="A visitor for shapes" source="materials/exams/16-a.pdf" kind=exam solution_origin=derived
+:::problem id=exam-16a-q2 title="A visitor for shapes" source="materials/exams/exam-2016-a.pdf" kind=exam solution_origin=derived
 A game engine draws shapes with shaders.
 
 - Shapes: `SPHERE` and `BOX`, both derived from `SHAPE`.
@@ -961,7 +961,7 @@ Which body of `SPHERE::Accept(SHADER* sh)` is correct?
 :::
 :::
 
-:::problem id=exam-18a-q1 title="An image destructor" source="materials/exams/18-a.pdf" kind=exam solution_origin=derived
+:::problem id=exam-18a-q1 title="An image destructor" source="materials/exams/exam-2018-a.pdf" kind=exam solution_origin=derived
 `Image` is an abstract base class, and `ColorImage` inherits from it and owns a heap array of pixels. Here is the code the questions are about. The destructor of `Image` is not virtual yet.
 
 ```cpp
@@ -1011,7 +1011,7 @@ To make that `delete` reach `~ColorImage`, the `virtual` keyword goes on the des
 
 :::
 
-:::problem id=exam-18b-q1 title="Memory of an image hierarchy" source="materials/exams/18-b.pdf" kind=exam solution_origin=derived
+:::problem id=exam-18b-q1 title="Memory of an image hierarchy" source="materials/exams/exam-2018-b.pdf" kind=exam solution_origin=derived
 - `Image` is an abstract base class.
 - `GrayImage` and `ColorImage` inherit from it, with different pixel types.
 - Each holds its own pixel array on the heap.

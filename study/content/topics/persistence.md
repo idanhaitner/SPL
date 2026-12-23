@@ -3,32 +3,32 @@ id: persistence
 title: Databases
 blurb: "Why a program keeps its data in a database, how to design tables, how to ask questions in SQL with joins and groups, and how a Python program hides its SQL behind a persistence layer."
 sources:
-  - "materials/notes/lecture-notes.docx.pdf"
-  - "materials/lectures/Chapter 13 - Persistance.pptx"
-  - "materials/sessions/SPL_PS12.pptx"
-  - "materials/sessions/SPL_PS13_PRES.pptx"
-  - "materials/exams/15-a.pdf"
-  - "materials/exams/15-a-solution.pdf"
-  - "materials/exams/16-a.pdf"
-  - "materials/exams/16-a-solution.pdf"
-  - "materials/exams/16-b.pdf"
-  - "materials/exams/16-b-solution.pdf"
-  - "materials/exams/17-a.pdf"
-  - "materials/exams/17-a-solution.pdf"
-  - "materials/exams/17-b.pdf"
-  - "materials/exams/17-b-solution.pdf"
-  - "materials/exams/18-a.pdf"
-  - "materials/exams/18-a-solution.pdf"
-  - "materials/exams/18-b.pdf"
-  - "materials/exams/18-b-solution.pdf"
-  - "materials/exams/19-a.pdf"
-  - "materials/exams/19-a-solution.pdf"
-  - "materials/exams/19-b.pdf"
-  - "materials/exams/19-b-solution.pdf"
-  - "materials/exams/20-a.pdf"
-  - "materials/exams/20-a-solution.pdf"
-  - "materials/exams/20-b.pdf"
-  - "materials/exams/20-b-solution.pdf"
+  - "materials/notes/lecture-notes.pdf"
+  - "materials/lectures/lecture-13-persistence.pptx"
+  - "materials/sessions/ps-12.pptx"
+  - "materials/sessions/ps-13.pptx"
+  - "materials/exams/exam-2015-a.pdf"
+  - "materials/exams/exam-2015-a-solution.pdf"
+  - "materials/exams/exam-2016-a.pdf"
+  - "materials/exams/exam-2016-a-solution.pdf"
+  - "materials/exams/exam-2016-b.pdf"
+  - "materials/exams/exam-2016-b-solution.pdf"
+  - "materials/exams/exam-2017-a.pdf"
+  - "materials/exams/exam-2017-a-solution.pdf"
+  - "materials/exams/exam-2017-b.pdf"
+  - "materials/exams/exam-2017-b-solution.pdf"
+  - "materials/exams/exam-2018-a.pdf"
+  - "materials/exams/exam-2018-a-solution.pdf"
+  - "materials/exams/exam-2018-b.pdf"
+  - "materials/exams/exam-2018-b-solution.pdf"
+  - "materials/exams/exam-2019-a.pdf"
+  - "materials/exams/exam-2019-a-solution.pdf"
+  - "materials/exams/exam-2019-b.pdf"
+  - "materials/exams/exam-2019-b-solution.pdf"
+  - "materials/exams/exam-2020-a.pdf"
+  - "materials/exams/exam-2020-a-solution.pdf"
+  - "materials/exams/exam-2020-b.pdf"
+  - "materials/exams/exam-2020-b-solution.pdf"
 ---
 
 Until now the course dealt with a program **while it runs**. You built objects in memory, shared them between threads, and sent them over the network between a client and a server. All of that data has one thing in common: it lives inside a running process, and it disappears when the process ends.
@@ -151,7 +151,7 @@ Dina's row says `201`. To learn her department, you look up the row with `Id` 20
 
 The database guards this pointer. A student row with `DeptId` 9 would point at a department that does not exist, so the database rejects it. This guarantee is called **referential integrity**.
 
-:::definition id=def-relational title="Principles of the relational model" source="materials/lectures/Chapter 13 - Persistance.pptx"
+:::definition id=def-relational title="Principles of the relational model" source="materials/lectures/lecture-13-persistence.pptx"
 
 - **Table:** a table represents either a kind of entity or a relationship between entities. Each row is one record, and each column is one attribute.
 - **Primary key (מפתח ראשי):** a column, or a set of columns, whose value is different in every row, so it identifies each row uniquely.
@@ -827,7 +827,7 @@ Here is the same idea on a different small database, with a picture. Alice is en
 
 ![INNER JOIN of Alice to prog. Bob and systems are marked because they have no junction row, so they are absent from the result](../../web/public/figures/sql-join.svg)
 
-:::problem id=worked-inner-join title="What an inner join returns" source="materials/lectures/Chapter 13 - Persistance.pptx" kind=worked solution_origin=source
+:::problem id=worked-inner-join title="What an inner join returns" source="materials/lectures/lecture-13-persistence.pptx" kind=worked solution_origin=source
 Alice is enrolled in `prog`. Bob is enrolled in nothing. Both `prog` and `systems` exist. What does this query return, and what does a left join add?
 
 ```sql
@@ -1488,7 +1488,7 @@ The table's name is the class's name in lower case, plus `s`. That is the first 
 
 ## Practice
 
-:::problem id=prac-db-why title="A bakery that saves its orders in files" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-db-why title="A bakery that saves its orders in files" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A bakery has a program for its orders. Every order is an object in memory. When an order is closed, the program serializes the object and writes it to its own file on disk, so the folder holds thousands of small files. Two cash registers run the program at the same time, on the same folder.
 
 :::check id=prac-db-why-q1
@@ -1517,7 +1517,7 @@ After the move, searching, locking, and transactions are done by {{=the DBMS|the
 :::
 :::
 
-:::problem id=prac-model-tables title="From library classes to tables" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-model-tables title="From library classes to tables" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A library program has three classes, and its data must move to a relational database.
 
 - **A book** stands on exactly one shelf. A shelf holds many books.
@@ -1566,7 +1566,7 @@ The junction table has two columns, `book_id` and `member_id`. What is its prima
 :::
 :::
 
-:::problem id=ps12-foreign-key title="A teaching assistant's foreign key" source="materials/sessions/SPL_PS12.pptx" kind=exercise solution_origin=derived
+:::problem id=ps12-foreign-key title="A teaching assistant's foreign key" source="materials/sessions/ps-12.pptx" kind=exercise solution_origin=derived
 A course stores its teaching assistants and its practical sessions in two tables.
 
 - **A teaching assistant** has an id number that identifies them, a name, and office hours.
@@ -1620,7 +1620,7 @@ Each new session is tried on its own, on the data shown. Which one does the **fo
 
 :::
 
-:::problem id=prac-sql-constraints title="Which gym statement fails?" source="materials/lectures/Chapter 13 - Persistance.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-sql-constraints title="Which gym statement fails?" source="materials/lectures/lecture-13-persistence.pptx" kind=exercise solution_origin=derived
 A gym keeps its membership plans and its members. The database enforces foreign keys.
 
 ```sql
@@ -1672,7 +1672,7 @@ Each statement is tried on its own, on the data shown.
 :::
 :::
 
-:::problem id=prac-sql-select-where title="Queries on one table of shelter animals" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-sql-select-where title="Queries on one table of shelter animals" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 An animal shelter keeps one table.
 
 ```sql
@@ -1714,7 +1714,7 @@ What does `SELECT id, name FROM animals` return?
 :::
 :::
 
-:::problem id=prac-sql-join-steps title="Joining passengers, bookings, and flights" source="materials/lectures/Chapter 13 - Persistance.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-sql-join-steps title="Joining passengers, bookings, and flights" source="materials/lectures/lecture-13-persistence.pptx" kind=exercise solution_origin=derived
 An airline keeps passengers, flights, and one booking row for each seat a passenger bought.
 
 ```sql
@@ -1785,7 +1785,7 @@ In the result of Query C, Ziv {{=does not appear|appears once, with nulls|appear
 :::
 :::
 
-:::problem id=ps12-join title="Joining a session and a teaching assistant" source="materials/sessions/SPL_PS12.pptx" kind=exercise solution_origin=derived
+:::problem id=ps12-join title="Joining a session and a teaching assistant" source="materials/sessions/ps-12.pptx" kind=exercise solution_origin=derived
 A course keeps its teaching assistants and its practical sessions in two tables.
 
 ```sql
@@ -1839,7 +1839,7 @@ To get only the matched pairs, with no nulls anywhere, change `LEFT JOIN` to {{=
 
 :::
 
-:::problem id=prac-sql-outer-join title="Authors with no books, and a book with no author" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-sql-outer-join title="Authors with no books, and a book with no author" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A publisher keeps its authors and its books.
 
 ```sql
@@ -1891,7 +1891,7 @@ The line `WHERE books.title IS NULL` is added at the end of the query. What does
 :::
 :::
 
-:::problem id=exam-15a-q4 title="The BigApple schema" source="materials/exams/15-a.pdf" kind=exam solution_origin=source
+:::problem id=exam-15a-q4 title="The BigApple schema" source="materials/exams/exam-2015-a.pdf" kind=exam solution_origin=source
 The phone company BigApple stores data about its customers and the actions they perform on their phones.
 
 - **Each customer:** a name, a phone number, a joining date, and links to family members, who are also BigApple customers.
@@ -1944,7 +1944,7 @@ In what order should the query of Part B connect the tables?
 
 :::
 
-:::problem id=exam-16a-q4 title="Abbey Road tapes" source="materials/exams/16-a.pdf" kind=exam solution_origin=source
+:::problem id=exam-16a-q4 title="Abbey Road tapes" source="materials/exams/exam-2016-a.pdf" kind=exam solution_origin=source
 The Abbey Road studios in London want to organize their archive of recording tapes in a relational database.
 
 - **A tape** has a date, a song, the band's name, a list of the participants in the recording, and a take number. A song is usually recorded many times, each try is a "take", and each tape holds one take.
@@ -1997,7 +1997,7 @@ The query of Part B needs each tape with its participants. How should it connect
 
 :::
 
-:::problem id=exam-18a-q4 title="A question bank" source="materials/exams/18-a.pdf" kind=exam solution_origin=source
+:::problem id=exam-18a-q4 title="A question bank" source="materials/exams/exam-2018-a.pdf" kind=exam solution_origin=source
 A trivia league plays every year, in two rounds: round A and round B. Over the years it has collected many questions, and it wants to organize them in a relational database.
 
 - **Each question** has its text.
@@ -2051,7 +2051,7 @@ You want the texts of the round B questions that replaced weak round A questions
 
 :::
 
-:::problem id=prac-sql-group title="Counting deliveries with GROUP BY" source="materials/lectures/Chapter 13 - Persistance.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-sql-group title="Counting deliveries with GROUP BY" source="materials/lectures/lecture-13-persistence.pptx" kind=exercise solution_origin=derived
 A restaurant keeps its couriers and one row for each delivery, with the tip the courier got.
 
 ```sql
@@ -2105,7 +2105,7 @@ You want the average tip of each zone. What should the rows be grouped by?
 
 :::
 
-:::problem id=prac-sql-where-group title="Cinema tickets: a filter before the groups" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-sql-where-group title="Cinema tickets: a filter before the groups" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A cinema keeps one row for each ticket it sold.
 
 ```sql
@@ -2156,7 +2156,7 @@ It returns {{=one row|six rows|three rows}}, with the count {{=6|3|1}} and the a
 :::
 :::
 
-:::problem id=prac-sql-distinct title="Which customers have ordered?" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-sql-distinct title="Which customers have ordered?" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 An online shop keeps its customers and their orders.
 
 ```sql
@@ -2206,7 +2206,7 @@ What does `DISTINCT` compare, to decide that two rows are the same?
 :::
 :::
 
-:::problem id=prac-py-layers title="A parking garage script with SQL inside" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-py-layers title="A parking garage script with SQL inside" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A parking garage charges each car when it leaves. The whole program is one Python file.
 
 ```sql
@@ -2256,7 +2256,7 @@ The whole program uses one shared object of that class, which makes it {{=a sing
 :::
 :::
 
-:::problem id=ps13-dto-dao title="A vet clinic's DTOs and DAOs" source="materials/sessions/SPL_PS13_PRES.pptx" kind=exercise solution_origin=derived
+:::problem id=ps13-dto-dao title="A vet clinic's DTOs and DAOs" source="materials/sessions/ps-13.pptx" kind=exercise solution_origin=derived
 A vet clinic keeps its data in SQLite, behind a persistence layer made of three kinds of classes.
 
 - **DTO (data transfer object):** a plain object that holds one row of a table. It has no SQL.
@@ -2344,7 +2344,7 @@ The clinic wants a report: every visit, with the pet's name and the owner's name
 
 :::
 
-:::problem id=prac-py-record-trip title="One novel, from an object to a row and back" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-py-record-trip title="One novel, from an object to a row and back" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A bookshop keeps its novels in one table, behind a DTO and a DAO.
 
 ```sql
@@ -2401,7 +2401,7 @@ The star in `Novel(*c.fetchone())` {{=passes the three values as three separate 
 :::
 :::
 
-:::problem id=exam-17a-q4 title="A glasses shop" source="materials/exams/17-a.pdf" kind=exam solution_origin=source
+:::problem id=exam-17a-q4 title="A glasses shop" source="materials/exams/exam-2017-a.pdf" kind=exam solution_origin=source
 Write a persistence layer for an online glasses shop. It must support these needs:
 
 - **Adding glasses to the stock:** each pair of glasses has a model number and a price (a whole number).
@@ -2506,7 +2506,7 @@ The receipts report: {{=Receipts.find_all|Receipts.insert|Products.find}}.
 
 :::
 
-:::problem id=exam-17b-q4 title="Garage jobs" source="materials/exams/17-b.pdf" kind=exam solution_origin=derived
+:::problem id=exam-17b-q4 title="Garage jobs" source="materials/exams/exam-2017-b.pdf" kind=exam solution_origin=derived
 Write a persistence layer for a garage. It must support these needs:
 
 - **Adding a new job:** each job has a car number, a description of the fault, and a job number, which the manager supplies.
@@ -2579,7 +2579,7 @@ How does `find_unfinished` get the numbers of the jobs in progress?
 
 :::
 
-:::problem id=exam-19a-q4 title="An Airbnb persistence layer" source="materials/exams/19-a.pdf" kind=exam solution_origin=source
+:::problem id=exam-19a-q4 title="An Airbnb persistence layer" source="materials/exams/exam-2019-a.pdf" kind=exam solution_origin=source
 Airbnb asks for a persistence layer. It must support this information:
 
 - **Users:** some only rent properties, some are hosts, and some are both. Each user has a serial number `id`.
@@ -2642,7 +2642,7 @@ Part C: for a given property, return what its guests recommended, with each gues
 
 :::
 
-:::problem id=exam-20a-q4 title="A Netflix persistence layer" source="materials/exams/20-a.pdf" kind=exam solution_origin=source
+:::problem id=exam-20a-q4 title="A Netflix persistence layer" source="materials/exams/exam-2020-a.pdf" kind=exam solution_origin=source
 Netflix asks for a persistence layer that follows its users and the movies they watch.
 
 - **Users** have only an `id` and a `name`.
@@ -2710,7 +2710,7 @@ Part B: when a user starts a movie, a row is added to `Movie_watches`. At the en
 
 :::
 
-:::problem id=ps13-orm-find title="Mapping an album row onto a DTO" source="materials/sessions/SPL_PS13_PRES.pptx" kind=exercise solution_origin=derived
+:::problem id=ps13-orm-find title="Mapping an album row onto a DTO" source="materials/sessions/ps-13.pptx" kind=exercise solution_origin=derived
 A music app stores albums. Notice the order of the table's columns: `year` comes first.
 
 ```sql
@@ -2758,7 +2758,7 @@ Which `col_mapping` builds the right `Album` from it?
 :::
 :::
 
-:::problem id=prac-py-generic-dao title="One generic DAO for a zoo" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-py-generic-dao title="One generic DAO for a zoo" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A zoo's program uses one generic DAO class for all its tables. `conn` is an open `sqlite3` connection.
 
 ```python

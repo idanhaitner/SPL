@@ -3,13 +3,14 @@ id: concurrency
 title: Threads
 blurb: "Why concurrency, what a thread is, and how Java defines a task and runs it on a thread."
 sources:
-  - "materials/notes/lecture-notes.docx.pdf"
-  - "materials/lectures/Chapter 8 - Concurrency.pptx"
-  - "materials/sessions/PS6-2026-1.pptx"
-  - "materials/sessions/spl_ps5_dolav (1).pptx"
-  - "materials/sessions/spl_ps6_dolav.pptx"
-  - "materials/exams/20-a.pdf"
-  - "materials/exams/20-a-solution.pdf"
+  - "materials/notes/lecture-notes.pdf"
+  - "materials/lectures/lecture-08-concurrency.pptx"
+  - "materials/sessions/ps-06.pptx"
+  - "materials/sessions/ps-05-dolav.pptx"
+  - "materials/sessions/ps-06-dolav.pptx"
+  - "materials/sessions/ps-08-dolav.pptx"
+  - "materials/exams/exam-2020-a.pdf"
+  - "materials/exams/exam-2020-a-solution.pdf"
 ---
 
 In this course, **concurrency** (מקביליות) means several tasks running at the same time inside one process, sharing its memory. This chapter explains why you would want that, what a thread is, and how Java starts one.
@@ -17,7 +18,7 @@ In this course, **concurrency** (מקביליות) means several tasks running a
 - **Why concurrency:** three ways to run the tasks of one program, and why threads in one process are usually the best.
 - **Threads:** what a thread is made of, and how the run-time environment switches between threads.
 - **The Java you need from here on:** generics, default methods, anonymous classes and lambdas, and the `Class` object.
-- **Threads in Java:** defining a task, running it on a new thread, the other operations of the `Thread` class, and executors.
+- **Threads in Java:** defining a task, running it on a new thread, the other operations of the `Thread` class, executors, and tasks that return a result.
 
 The next chapters ask what can go wrong when threads share data ([Safety and correctness](topic:design-by-contract)), how to prevent it ([Synchronization](topic:synchronization)), how threads wait for each other ([Waiting for a condition](topic:waiting)), and how they get stuck ([Synchronizers and liveness](topic:liveness)).
 
@@ -70,7 +71,7 @@ A **thread** is the basic unit of execution on the processor. It contains:
 
 These are the same `pc` and `sp` registers from [The memory model](topic:memory-model), except that now each thread has its own copy. Switching from one thread to another, from one task to another on the same processor, comes down to swapping only these three. That is easy compared with the heavy switch from one process to another.
 
-:::definition id=def-thread title="Thread" source="materials/lectures/Chapter 8 - Concurrency.pptx"
+:::definition id=def-thread title="Thread" source="materials/lectures/lecture-08-concurrency.pptx"
 A thread is the basic unit of execution inside a process.
 
 - **Its own stack:** each thread has its own call stack. All the threads of a process share its heap.
@@ -179,6 +180,7 @@ limit = 11;                                     // now the lambda above does not
 ```
 
 - **Why the rule:** the lambda keeps its own copy of `limit`. It may run later, on another thread, after the method has returned and its frame is gone. If `limit` can never change, nobody can tell the copy from the original.
+- **Which thread runs a callback:** the thread that calls it, not the thread that created it. In the session's example, `main` hands three callbacks to a timer thread. All three run on the timer's thread, three seconds later.
 
 ### The Class object
 
@@ -340,11 +342,60 @@ ExecutorService pool = Executors.newFixedThreadPool(2);
 pool.execute(taskHello);
 pool.execute(taskGoodbye);
 pool.shutdown();   // run what was submitted, then accept no new tasks
+pool.awaitTermination(1, TimeUnit.MINUTES);   // wait until they finish, at most a minute
 ```
 
 - **You define the tasks, the executor picks the thread.** A task waits in the executor's queue until one of its threads is free.
 - **Different executors follow different policies:** a fixed number of threads, a single thread, or threads created as needed.
-- **Later:** [The reactor](topic:reactor) hands each client's work to a fixed pool like this one.
+- **`shutdown` does not wait.** It returns at once, while tasks may still be running. A program that needs their results calls `awaitTermination` next, which blocks until the last task ends or the time runs out.
+- **Later:** [Waiting for a condition](topic:waiting) builds a small pool from scratch, and [The reactor](topic:reactor) hands each client's work to a fixed pool like this one.
+
+### Tasks that return a result
+
+The `run` method returns nothing. A `Runnable` that computes a number has to store it in some shared object, and the caller has to know when it is ready. Java has a second kind of task for this, **`Callable`**. Its method `call` returns a value, and it may throw a checked exception.
+
+```java
+interface Callable<V> {
+    V call() throws Exception;
+}
+```
+
+You hand a `Callable` to an executor with `submit`. The answer is not ready yet, so `submit` returns a **`Future`**: a receipt that you can later exchange for the result.
+
+```java
+ExecutorService pool = Executors.newFixedThreadPool(3);
+
+Future<Integer> receipt = pool.submit(() -> countBerries("Saffron"));   // returns at once
+trainPikachu();                       // main does other work in the meantime
+int berries = receipt.get();          // blocks until the result is ready
+```
+
+- **`submit` does not wait.** The task runs on one of the pool's threads.
+- **`get` waits.** If the task has finished, it returns the result at once. Otherwise the caller moves to Blocked until it finishes.
+- **An exception is not lost.** If `call` threw one, `get` throws an `ExecutionException`, and the original exception is its cause.
+
+**Several results.** Suppose three tasks are submitted in this order: Saffron takes 6 seconds, Celadon takes 5, and Cerulean takes 2. If you keep the three futures in a list and call `get` on each in turn, you wait for Saffron first, although Cerulean was ready long ago.
+
+An **`ExecutorCompletionService`** wraps the executor and keeps the futures for you. Its `take` returns the next future that **finished**, and blocks if none has.
+
+```java
+CompletionService<Integer> service = new ExecutorCompletionService<>(pool);
+service.submit(() -> countBerries("Saffron"));
+service.submit(() -> countBerries("Celadon"));
+service.submit(() -> countBerries("Cerulean"));
+
+int total = 0;
+for (int i = 0; i < 3; i++)
+    total += service.take().get();    // whichever finished next
+```
+
+| Main receives | A list of futures, in order | `ExecutorCompletionService` |
+| --- | --- | --- |
+| Saffron (6 seconds) | at 6 | at 6 |
+| Celadon (5 seconds) | at 6 | at 5 |
+| Cerulean (2 seconds) | at 6 | at 2 |
+
+The last result arrives at the same moment either way. What you gain is that main can start using the early results at once.
 
 ## When to design a program with threads
 
@@ -358,7 +409,7 @@ Besides that, even if you decide not to run a program concurrently, it is still 
 
 ## Practice
 
-:::problem id=exam-20a-q2 title="Output of two threads" source="materials/exams/20-a.pdf" kind=exam solution_origin=derived
+:::problem id=exam-20a-q2 title="Output of two threads" source="materials/exams/exam-2020-a.pdf" kind=exam solution_origin=derived
 Two threads run this program. What can it print?
 
 ```java
@@ -412,7 +463,7 @@ Which fact keeps 3 out of the output?
 
 :::
 
-:::problem id=prac-threads-run-start title="Calling run or calling start" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-threads-run-start title="Calling run or calling start" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 `Printer` is a task that prints one short message.
 
 ```java
@@ -465,7 +516,7 @@ new Thread(b).start();
 :::
 :::
 
-:::problem id=prac-threads-memory title="Who shares what" source="materials/lectures/Chapter 8 - Concurrency.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-threads-memory title="Who shares what" source="materials/lectures/lecture-08-concurrency.pptx" kind=exercise solution_origin=derived
 Two threads run tasks that were given the same `Counter`. These questions are only about where each variable lives. What `shared.value` ends up holding is a question for the next chapters.
 
 ```java
@@ -528,7 +579,7 @@ Each thread always prints 1000. Why?
 :::
 :::
 
-:::problem id=prac-threads-join title="Waiting for a result" source="materials/sessions/PS6-2026-1.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-threads-join title="Waiting for a result" source="materials/sessions/ps-06.pptx" kind=exercise solution_origin=derived
 A task writes its result into an array that `main` created.
 
 ```java
@@ -580,7 +631,7 @@ Now delete the line `t.join();`. What can the program print?
 :::
 :::
 
-:::problem id=prac-threads-design title="When threads are worth it" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-threads-design title="When threads are worth it" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 Threads are not free: they can be heavy, and they make a program harder to design and to debug. So each design needs a reason.
 
 :::check id=prac-threads-design-q1
@@ -612,7 +663,7 @@ A video player reads, decodes, and plays one film. Why are three tasks in one pr
 :::
 :::
 
-:::problem id=dolav-ps5-lambda-capture title="A comparator as a lambda" source="materials/sessions/spl_ps5_dolav (1).pptx" kind=exercise solution_origin=derived
+:::problem id=dolav-ps5-lambda-capture title="A comparator as a lambda" source="materials/sessions/ps-05-dolav.pptx" kind=exercise solution_origin=derived
 - `max` returns the largest element of an array, using a `Comparator` the caller passes in.
 - `Cow` keeps its weight in a `final` field.
 
@@ -671,7 +722,7 @@ minWeight = 400;                                            // line 4
 :::
 :::
 
-:::problem id=dolav-ps6-executor title="Two tasks on a pool" source="materials/sessions/spl_ps6_dolav.pptx" kind=exercise solution_origin=derived
+:::problem id=dolav-ps6-executor title="Two tasks on a pool" source="materials/sessions/ps-06-dolav.pptx" kind=exercise solution_origin=derived
 - `main` hands two tasks to an executor with two threads.
 
 ```java
@@ -700,6 +751,43 @@ Compared with `new Thread(task).start()` for each task, the executor {{=reuses i
 :::
 :::
 
-To sum up, a thread is a program counter, registers, and a stack, and the threads of one process share its heap. Java defines a task as a `Runnable`, and runs it on a new thread with `Thread.start`.
+:::problem id=dolav-ps8-futures title="Three price quotes" source="materials/sessions/ps-08-dolav.pptx" kind=exercise solution_origin=derived
+- A travel site asks three airlines for a price. Each question is a task that returns a number, and the pool has three threads.
+- `askPrice` takes 6 seconds for airline A, 5 seconds for B, and 2 seconds for C.
+- `submit` hands a task to the pool and returns a `Future`. The method `get` of a `Future` returns the task's result.
+
+```java
+ExecutorService pool = Executors.newFixedThreadPool(3);
+List<Future<Integer>> quotes = new ArrayList<>();
+quotes.add(pool.submit(() -> askPrice("A")));    // 6 seconds
+quotes.add(pool.submit(() -> askPrice("B")));    // 5 seconds
+quotes.add(pool.submit(() -> askPrice("C")));    // 2 seconds
+
+for (Future<Integer> quote : quotes)
+    show(quote.get());
+```
+
+:::check id=dolav-ps8-futures-q1
+When does the first price appear on the screen?
+
+- [ ] After 2 seconds, because C answers first
+- [x] After 6 seconds, because the loop waits for A first
+- [ ] After 13 seconds, because the tasks run one after another
+- [ ] At once, because `submit` does not wait
+
+- **The tasks do run together,** one on each thread, so C is ready after 2 seconds.
+- **The loop asks in the order of the list.** `get` on A's future blocks until A is done, at 6 seconds.
+- **After that,** B and C are already finished, so their `get` returns at once.
+:::
+
+:::check id=dolav-ps8-futures-q2
+The team wants each price on the screen as soon as it arrives. They submit the tasks to an `ExecutorCompletionService` instead. Its `take` returns {{=the next task that finished|the task that was submitted first|a random task}}, so the first price appears after {{=2 seconds|5 seconds|6 seconds}}. The last price appears {{=at the same time as in the list version|4 seconds earlier than in the list version}}.
+
+- **`take` follows the order of finishing,** so C is shown at 2 seconds, B at 5, and A at 6.
+- **A still needs 6 seconds.** The service changes the order of the answers, not the time each task takes.
+:::
+:::
+
+To sum up, a thread is a program counter, registers, and a stack, and the threads of one process share its heap. Java defines a task as a `Runnable`, and runs it on a new thread with `Thread.start`. A `Callable` is a task that returns a value, and an executor hands back a `Future` for it.
 
 - **Next:** [Safety and correctness](topic:design-by-contract) asks which results of a concurrent run are legal, and defines safety and correctness formally.

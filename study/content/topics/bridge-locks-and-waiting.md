@@ -5,7 +5,7 @@ kind: bridge
 reviews: [synchronization, waiting, liveness]
 blurb: "A look back at synchronization and waiting: which lock makes a contract hold, how a thread waits for a precondition, and how threads get stuck."
 sources:
-  - "materials/notes/lecture-notes.docx.pdf"
+  - "materials/notes/lecture-notes.pdf"
 ---
 
 The last three chapters gave you the tools for the problems you met earlier: locks that turn several steps into one, and a way for a thread to wait until an object is ready for it. This review uses them in a museum, at the ticket counter, at the coat check, and with the guided-tour groups. It closes the concurrency part of the course.
@@ -19,7 +19,7 @@ The last three chapters gave you the tools for the problems you met earlier: loc
 - **A lock protects one critical section, not a sequence of them.** Two calls to synchronized methods are two critical sections, and another thread can run between them.
 - **An immutable object needs no lock.** Its fields are `private final`, its class is `final`, and a command returns a new object.
 
-:::problem id=br5-two-safe-calls title="Two safe calls at the ticket counter" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br5-two-safe-calls title="Two safe calls at the ticket counter" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 - A museum sells tickets for one exhibition. All the cashier threads share one `TicketCounter` object.
 - Every method of `TicketCounter` is `synchronized`, so each one locks the counter for the length of that method.
 - 4 tickets are left. Cashier threads A and B each serve a family of 3, and each runs the `if` at the bottom.
@@ -101,7 +101,7 @@ synchronized (o) {
 | Check and `wait` in one block | The wake-up arrives between the check and the `wait`, and is missed |
 | `notifyAll`, not `notify` | The one thread that is woken may be one that cannot go on |
 
-:::problem id=br5-drain-that-waits title="A coat check that waits" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br5-drain-that-waits title="A coat check that waits" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 - The museum's coat check has a fixed number of hooks. Each visitor is a thread.
 - A visitor calls `hang()` to leave a coat, and later `collect()` to take it back.
 - `hang` is written to wait when no hook is free.
@@ -172,7 +172,7 @@ A program can keep every invariant and still be stuck. See [Synchronizers and li
 - **Deadlock on locks:** T1 holds lock X and wants Y, while T2 holds Y and wants X. With **resource ordering**, every thread takes the locks in the same global order, so a cycle cannot form.
 - **Deadlock on preconditions:** every thread is in `wait()`, for a condition that only another waiting thread could make true.
 
-:::problem id=br5-two-pumps title="Two guides, two tour groups" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br5-two-pumps title="Two guides, two tour groups" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 - The museum runs guided tours. `moveTo` moves one visitor from one group to another.
 - It changes the counts of both groups, so it locks both of them.
 

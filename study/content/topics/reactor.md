@@ -3,36 +3,36 @@ id: reactor
 title: Server design and the reactor
 blurb: "The protocol and the general server, four concurrency models, the reactor, and the actor thread pool."
 sources:
-  - "materials/notes/lecture-notes.docx.pdf"
-  - "materials/lectures/Chapter 10 - Networking.pptx"
-  - "materials/sessions/PS9 2026.pptx"
-  - "materials/lectures/Chapter 11 - Reactor.pptx"
-  - "materials/sessions/SPL_PS10.pptx"
-  - "materials/sessions/SPL_PS11.pptx"
-  - "materials/exams/15-a.pdf"
-  - "materials/exams/15-a-solution.pdf"
-  - "materials/exams/16-b.pdf"
-  - "materials/exams/16-b-solution.pdf"
-  - "materials/exams/17-a.pdf"
-  - "materials/exams/17-a-solution.pdf"
-  - "materials/exams/18-a.pdf"
-  - "materials/exams/18-a-solution.pdf"
-  - "materials/exams/18-b.pdf"
-  - "materials/exams/18-b-solution.pdf"
-  - "materials/exams/19-a.pdf"
-  - "materials/exams/19-a-solution.pdf"
-  - "materials/exams/19-b.pdf"
-  - "materials/exams/19-b-solution.pdf"
-  - "materials/exams/20-a.pdf"
-  - "materials/exams/20-a-solution.pdf"
-  - "materials/exams/20-b.pdf"
-  - "materials/exams/20-b-solution.pdf"
-  - "materials/exams/24-a.pdf"
-  - "materials/exams/24-a-solution.pdf"
-  - "materials/exams/24-b.pdf"
-  - "materials/exams/24-b-solution.pdf"
-  - "materials/exams/24-c.pdf"
-  - "materials/exams/24-c-solution.pdf"
+  - "materials/notes/lecture-notes.pdf"
+  - "materials/lectures/lecture-10-networking.pptx"
+  - "materials/sessions/ps-09.pptx"
+  - "materials/lectures/lecture-11-reactor.pptx"
+  - "materials/sessions/ps-10.pptx"
+  - "materials/sessions/ps-11.pptx"
+  - "materials/exams/exam-2015-a.pdf"
+  - "materials/exams/exam-2015-a-solution.pdf"
+  - "materials/exams/exam-2016-b.pdf"
+  - "materials/exams/exam-2016-b-solution.pdf"
+  - "materials/exams/exam-2017-a.pdf"
+  - "materials/exams/exam-2017-a-solution.pdf"
+  - "materials/exams/exam-2018-a.pdf"
+  - "materials/exams/exam-2018-a-solution.pdf"
+  - "materials/exams/exam-2018-b.pdf"
+  - "materials/exams/exam-2018-b-solution.pdf"
+  - "materials/exams/exam-2019-a.pdf"
+  - "materials/exams/exam-2019-a-solution.pdf"
+  - "materials/exams/exam-2019-b.pdf"
+  - "materials/exams/exam-2019-b-solution.pdf"
+  - "materials/exams/exam-2020-a.pdf"
+  - "materials/exams/exam-2020-a-solution.pdf"
+  - "materials/exams/exam-2020-b.pdf"
+  - "materials/exams/exam-2020-b-solution.pdf"
+  - "materials/exams/exam-2024-a.pdf"
+  - "materials/exams/exam-2024-a-solution.pdf"
+  - "materials/exams/exam-2024-b.pdf"
+  - "materials/exams/exam-2024-b-solution.pdf"
+  - "materials/exams/exam-2024-c.pdf"
+  - "materials/exams/exam-2024-c-solution.pdf"
 ---
 
 In [Communication between processes](topic:networking) you wrote a first server, the print server. It accepts a client over TCP, reads the lines the client sends, and prints them. It works, but two decisions are fixed deep inside its code. The first is its **language**: a message is a line, and the server prints it. The second is **how many clients it talks to**: one at a time.
@@ -474,7 +474,7 @@ Four facts about the selector are used in all the code that follows.
 
 **`select()`.** This call blocks until at least one registered channel has an event it is watched for. The selector keeps three sets of keys: all the registered keys, the **selected** keys (those with a ready event now), and the cancelled keys.
 
-:::definition id=def-reactor title="Java NIO pieces of the reactor" source="materials/lectures/Chapter 11 - Reactor.pptx"
+:::definition id=def-reactor title="Java NIO pieces of the reactor" source="materials/lectures/lecture-11-reactor.pptx"
 
 - **`Selector`:** the Java NIO object that the reactor's thread waits on. `select` returns when at least one registered channel is ready, and the thread then handles the ready channels.
 - **`ServerSocketChannel` and `SocketChannel`:** the server and client channels. They can be made non-blocking with `configureBlocking(false)`.
@@ -553,7 +553,7 @@ Here the server wants to send the five bytes of `pong\n`. `ByteBuffer.wrap` give
 
 Nobody had to remember "3 bytes were sent". The buffer remembers. This is exactly how the reactor sends replies.
 
-:::problem id=worked-flip title="Flipping a buffer" source="materials/sessions/SPL_PS10.pptx" kind=worked solution_origin=source
+:::problem id=worked-flip title="Flipping a buffer" source="materials/sessions/ps-10.pptx" kind=worked solution_origin=source
 You have just read 5 bytes into the buffer and now want to write them out. What does `flip` change?
 
 ```java
@@ -1250,7 +1250,7 @@ A loop on the communication thread stalls every client, and a worker must not wr
 
 ## Practice
 
-:::problem id=prac-reactor-encdec title="A length-prefixed chat message" source="materials/lectures/Chapter 11 - Reactor.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-reactor-encdec title="A length-prefixed chat message" source="materials/lectures/lecture-11-reactor.pptx" kind=exercise solution_origin=derived
 A chat server lets a message hold any text, including newlines. So a newline cannot mark the end of a message.
 
 - **The framing:** every message starts with one byte that gives its length, and then comes the text. A message has 1 to 127 bytes of text.
@@ -1316,7 +1316,7 @@ Which are true about this decoder and the design?
 
 :::
 
-:::problem id=prac-reactor-factories title="One protocol object per quiz client" source="materials/lectures/Chapter 11 - Reactor.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-reactor-factories title="One protocol object per quiz client" source="materials/lectures/lecture-11-reactor.pptx" kind=exercise solution_origin=derived
 A quiz server asks every client the same question. The right answer is 42.
 
 - **`ANSWER n;`** is a guess. The server does not reply to it.
@@ -1400,7 +1400,7 @@ Ann's bytes `ANS` arrive. Then Ben's bytes `QUIT;` arrive, before the rest of An
 
 :::
 
-:::problem id=ps10-stomp title="STOMP frames" source="materials/sessions/SPL_PS10.pptx" kind=exercise solution_origin=derived
+:::problem id=ps10-stomp title="STOMP frames" source="materials/sessions/ps-10.pptx" kind=exercise solution_origin=derived
 STOMP is a text protocol for sending messages to topics. The two sides exchange **frames**. This is one frame:
 
 ```text
@@ -1453,7 +1453,7 @@ If one read from the socket brings a frame and a half, the half {{=is kept until
 :::
 :::
 
-:::problem id=prac-reactor-models title="Choosing a concurrency model" source="materials/lectures/Chapter 11 - Reactor.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-reactor-models title="Choosing a concurrency model" source="materials/lectures/lecture-11-reactor.pptx" kind=exercise solution_origin=derived
 A server accepts clients in a loop, and creates a `ConnectionHandler` for each one. The server then calls `execute(handler)`. There are four ways to write it.
 
 ```java
@@ -1508,7 +1508,7 @@ With model 4 and a pool of 8, the socket I/O of all 5,000 clients is done by {{=
 :::
 :::
 
-:::problem id=prac-reactor-events title="Events on a weather server" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-reactor-events title="Events on a weather server" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A weather server is built as a reactor. One communication thread waits on a selector, and handles the channels that have an event.
 
 | Event | Value | Reported when |
@@ -1558,7 +1558,7 @@ With `ops = 5`, the value of `ops & OP_WRITE` is {{=4|0|5}}.
 :::
 :::
 
-:::problem id=ps10-flip title="A partial write after flip" source="materials/sessions/SPL_PS10.pptx" kind=exercise solution_origin=derived
+:::problem id=ps10-flip title="A partial write after flip" source="materials/sessions/ps-10.pptx" kind=exercise solution_origin=derived
 A server sends the reply `PONG` on a non-blocking channel.
 
 ```java
@@ -1592,7 +1592,7 @@ Line 4 sent only 3 bytes. What should the server do now?
 :::
 :::
 
-:::problem id=prac-buffer-trace title="One buffer, one read" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-buffer-trace title="One buffer, one read" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A server reads a client's request into a buffer, and then takes the bytes out one by one. The client sent the six bytes of `TEMP?` and a newline.
 
 ```java
@@ -1634,7 +1634,7 @@ A programmer deletes line 3. What does `buf.get()` in line 4 return?
 :::
 :::
 
-:::problem id=prac-reactor-walk title="A word travels through a dictionary server" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-reactor-walk title="A word travels through a dictionary server" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A dictionary server is built as a reactor. A message is a line. The protocol answers `DEFINE cat` with one line that explains the word.
 
 - **The communication thread** is the only thread that waits on the selector and touches the channels.
@@ -1691,7 +1691,7 @@ Another time, the bytes arrive in two reads: first `DEFI`, and a second later `N
 :::
 :::
 
-:::problem id=ps11-write-interest title="Watching for write" source="materials/sessions/SPL_PS11.pptx" kind=exercise solution_origin=derived
+:::problem id=ps11-write-interest title="Watching for write" source="materials/sessions/ps-11.pptx" kind=exercise solution_origin=derived
 A scoreboard server is built as a reactor. Each client has one handler. Replies such as `GOAL 2:1` wait in the handler's write queue until the selector thread sends them.
 
 ```java
@@ -1747,7 +1747,7 @@ When should the selector watch a channel for writing?
 
 :::
 
-:::problem id=prac-write-order title="The reply first, or the flag first" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-write-order title="The reply first, or the flag first" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A ticket server is built as a reactor. A worker thread computes a reply and calls `send`. The selector thread runs `continueWrite` whenever the selector reports a write event for the channel.
 
 ```java
@@ -1800,7 +1800,7 @@ The rule is: first {{=add the reply to the write queue|ask for OP_WRITE|write to
 :::
 :::
 
-:::problem id=ps11-actor-order title="Two messages from one bidder" source="materials/sessions/SPL_PS11.pptx" kind=exercise solution_origin=derived
+:::problem id=ps11-actor-order title="Two messages from one bidder" source="materials/sessions/ps-11.pptx" kind=exercise solution_origin=derived
 An auction server is built as a reactor: one selector thread reads from all the clients, and a pool of worker threads runs the protocol.
 
 - **One client sends two messages, in this order:** `OPEN lamp`, and then `BID lamp 40`.
@@ -1853,7 +1853,7 @@ R2 starts {{=when R1 completes|when the selector thread has no events|when every
 :::
 :::
 
-:::problem id=exam-19a-q3 title="What an actor pool promises" source="materials/exams/19-a.pdf" kind=exam solution_origin=derived
+:::problem id=exam-19a-q3 title="What an actor pool promises" source="materials/exams/exam-2019-a.pdf" kind=exam solution_origin=derived
 The mechanism in `ActorThreadPool` makes sure of two things for each client that is connected to the server.
 
 - **One at a time:** at any moment, only one request of the client is being handled.
@@ -1924,7 +1924,7 @@ Which of these explain why the two promises hold?
 
 :::
 
-:::problem id=prac-actor-trace title="Two players in an actor pool" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-actor-trace title="Two players in an actor pool" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A game server gives its tasks to an `ActorThreadPool`. Each player's connection handler is an actor. `threads` is an ordinary pool with 4 threads.
 
 ```java
@@ -1995,7 +1995,7 @@ When `d2` ends, Dana's handler {{=is removed from playingNow|stays in playingNow
 :::
 :::
 
-:::problem id=prac-actor-weakmap title="A map that forgets players who left" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-actor-weakmap title="A map that forgets players who left" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 An actor thread pool keeps, for every connected client, a queue of that client's waiting tasks. The key of the map is the client's connection handler.
 
 ```java
@@ -2046,7 +2046,7 @@ A thread that calls `get` while another thread is inside `put` {{=waits until th
 :::
 :::
 
-:::problem id=exam-19b-q3 title="The next request on the same worker" source="materials/exams/19-b.pdf" kind=exam solution_origin=derived
+:::problem id=exam-19b-q3 title="The next request on the same worker" source="materials/exams/exam-2019-b.pdf" kind=exam solution_origin=derived
 The reactor gives its tasks to an `ActorThreadPool`, with the client's connection handler as the actor. This is the pool's code:
 
 ```java
@@ -2113,7 +2113,7 @@ Which principle does this new version go against?
 
 :::
 
-:::problem id=prac-selector-tasks title="A request left for the selector thread" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-selector-tasks title="A request left for the selector thread" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 In a reactor, one thread, the selector thread, sleeps inside `selector.select()` until a channel has an event. Worker threads process messages, and sometimes need the selector to watch a channel for writing as well.
 
 - **A fact about Java:** changing a key's interest set can block the calling thread while another thread is inside `select` on the same selector.
@@ -2170,7 +2170,7 @@ The interest set is really changed by {{=the selector thread|the worker|a new th
 :::
 :::
 
-:::problem id=exam-17a-q3 title="Where framing runs" source="materials/exams/17-a.pdf" kind=exam solution_origin=derived
+:::problem id=exam-17a-q3 title="Where framing runs" source="materials/exams/exam-2017-a.pdf" kind=exam solution_origin=derived
 **The current code** of the reactor: the selector thread only reads a `ByteBuffer` from the client's socket. A pool thread extracts the messages from it and executes them.
 
 ```java
@@ -2250,7 +2250,7 @@ Messages: {{=after the message was processed|when the decoder finds the message|
 
 :::
 
-:::problem id=exam-16b-q3 title="Executor fairness" source="materials/exams/16-b.pdf" kind=exam solution_origin=derived
+:::problem id=exam-16b-q3 title="Executor fairness" source="materials/exams/exam-2016-b.pdf" kind=exam solution_origin=derived
 A student says two things about this reactor:
 
 - **It gives no priority** to clients that used less of the server's communication.
@@ -2328,7 +2328,7 @@ To count bytes sent, `write` adds {{=the number of bytes actually written|the si
 
 :::
 
-:::problem id=exam-18a-q3 title="A saturated selector" source="materials/exams/18-a.pdf" kind=exam solution_origin=derived
+:::problem id=exam-18a-q3 title="A saturated selector" source="materials/exams/exam-2018-a.pdf" kind=exam solution_origin=derived
 The company ACME runs a reactor server.
 
 ```java
@@ -2377,7 +2377,7 @@ The second reactor runs protocol tasks on {{=the same worker pool|a second pool 
 :::
 :::
 
-:::problem id=exam-20a-q3 title="A logger for the reactor" source="materials/exams/20-a.pdf" kind=exam solution_origin=derived
+:::problem id=exam-20a-q3 title="A logger for the reactor" source="materials/exams/exam-2020-a.pdf" kind=exam solution_origin=derived
 To follow the server's work, a logging mechanism is added to the reactor. It reports four actions to the file `reactor.log`: a client connected, bytes were read from a client, a client's message was executed, and bytes were sent to a client.
 
 ```java
@@ -2458,7 +2458,7 @@ The queued messages are written by {{=the selector thread, when the file is read
 
 :::
 
-:::problem id=exam-24a-q3 title="Communication threads" source="materials/exams/24-a.pdf" kind=exam solution_origin=derived
+:::problem id=exam-24a-q3 title="Communication threads" source="materials/exams/exam-2024-a.pdf" kind=exam solution_origin=derived
 A student wants to make the reactor's communication faster. He changes `handleReadWrite` so that the reading and the writing are done by two extra threads.
 
 ```java
@@ -2554,7 +2554,7 @@ In the end the channel is registered for {{=OP_READ only, and the new response i
 :::
 :::
 
-:::problem id=exam-15a-q3 title="A reactor over UDP" source="materials/exams/15-a.pdf" kind=exam solution_origin=derived
+:::problem id=exam-15a-q3 title="A reactor over UDP" source="materials/exams/exam-2015-a.pdf" kind=exam solution_origin=derived
 A company runs an Echo server built as a reactor over TCP. These are the classes of this reactor, trimmed:
 
 ```java

@@ -3,7 +3,7 @@ id: course-review
 title: Course review
 blurb: "The main topics, the list of design patterns, and the structure of the exam."
 sources:
-  - "materials/notes/lecture-notes.docx.pdf"
+  - "materials/notes/lecture-notes.pdf"
 ---
 
 You have reached the end of the course. This last chapter looks back over all of it: the story of the four parts and what each one taught, the design patterns the course built, and the structure of the exam.

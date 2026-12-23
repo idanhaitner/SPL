@@ -5,7 +5,7 @@ kind: bridge
 reviews: [classes-and-objects, rule-of-three]
 blurb: "A look back at classes and the rule of three: where an object's parts live, what a copy really copies, and how an assignment replaces what an object owns."
 sources:
-  - "materials/notes/lecture-notes.docx.pdf"
+  - "materials/notes/lecture-notes.pdf"
 ---
 
 The last two chapters built objects and then copied them. This review puts the two together, on top of what you already know about frames, the heap, and pointers.
@@ -34,7 +34,7 @@ class Deck {
 - **A stack object is destroyed for you.** Its destructor runs when its frame is popped. A heap object is destroyed only when someone runs `delete` on its address.
 - **A `const` member function promises not to change the object.** Only `const` member functions can be called on a `const` object or through a `const` reference.
 
-:::problem id=br2-two-decks title="Two decks, three blocks" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br2-two-decks title="Two decks, three blocks" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 `Deck` owns an array of card numbers on the heap. `main` makes one `Deck` on the stack and one on the heap.
 
 ```cpp
@@ -88,7 +88,7 @@ The five `int`s of that deck live {{=on the heap, in a block of their own|inside
 :::
 :::
 
-:::problem id=br2-lending-the-address title="Lending out the address" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br2-lending-the-address title="Lending out the address" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 `Deck` owns an array of card numbers on the heap. Someone adds a getter, `cards`, so that callers can read all the cards.
 
 ```cpp
@@ -145,7 +145,7 @@ Deck(const Deck& other) : _size(other._size), _cards(new int[other._size]) {
 }
 ```
 
-:::problem id=br2-by-value-trap title="A deck passed by value" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br2-by-value-trap title="A deck passed by value" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 `Deck` has a destructor, but no copy constructor of its own.
 
 ```cpp
@@ -223,7 +223,7 @@ Deck& operator=(const Deck& other) {
 }
 ```
 
-:::problem id=br2-assign-and-lose title="Counting blocks after an assignment" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br2-assign-and-lose title="Counting blocks after an assignment" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 `Deck` now has a deep copy constructor, but still no copy assignment operator of its own.
 
 ```cpp

@@ -5,7 +5,7 @@ kind: bridge
 reviews: [rule-of-five, inheritance]
 blurb: "A look back at moving, smart pointers, and inheritance: who owns a heap object, and which function really runs when you reach it through a base pointer."
 sources:
-  - "materials/notes/lecture-notes.docx.pdf"
+  - "materials/notes/lecture-notes.pdf"
 ---
 
 The last two chapters answered two questions about a heap object: who is responsible for deleting it, and which class's code runs when you reach it through a pointer to its base. This review asks both at once, and closes the memory part of the course.
@@ -25,7 +25,7 @@ Image::Image(Image&& other) : _size(other._size), _bytes(other._bytes) {
 }
 ```
 
-:::problem id=br3-after-the-move title="What is left after a move" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br3-after-the-move title="What is left after a move" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 `Image` owns a `char` array on the heap. It has a destructor, a deep copy constructor, and a move constructor.
 
 ```cpp
@@ -92,7 +92,7 @@ Not using `a` again is not enough, because its destructor still runs. This is th
 - **The rule of zero:** if every resource is held by a member that manages itself, such as a `std::vector` or a smart pointer, the class writes none of the five.
 - **A smart pointer deletes through the pointer type it holds.** A `std::unique_ptr<Shape>` runs `delete` on a `Shape*`, whatever the real class of the object is.
 
-:::problem id=br3-unique-shape title="One owner, base type" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br3-unique-shape title="One owner, base type" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 `Circle` is derived from `Shape`, and its constructor allocates an array that `~Circle` releases.
 
 ```cpp
@@ -164,7 +164,7 @@ class Circle : public Shape {
 };
 ```
 
-:::problem id=br3-copy-a-frame title="Copying a class that owns a shape" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br3-copy-a-frame title="Copying a class that owns a shape" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 `Frame` owns one shape through a base pointer, and its destructor runs `delete _shape;`. `Shape` is abstract. Each derived class, such as `Circle`, overrides `clone` to copy itself.
 
 ```cpp

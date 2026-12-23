@@ -3,15 +3,15 @@ id: waiting
 title: Waiting for a condition
 blurb: "How a thread waits until another thread makes its precondition true: why spinning and sleeping fail, wait and notify, the four rules of the waiting pattern, and producers and consumers."
 sources:
-  - "materials/notes/lecture-notes.docx.pdf"
-  - "materials/lectures/Chapter 7 - Back to Java.pptx"
-  - "materials/lectures/Chapter 8 - Concurrency.pptx"
-  - "materials/sessions/SPL_PS5.pptx"
-  - "materials/sessions/SPL_PS7.pptx"
-  - "materials/sessions/spl_ps5_dolav (1).pptx"
-  - "materials/sessions/spl_ps7_dolav.pptx"
-  - "materials/exams/24-b.pdf"
-  - "materials/exams/24-b-solution.pdf"
+  - "materials/notes/lecture-notes.pdf"
+  - "materials/lectures/lecture-07-back-to-java.pptx"
+  - "materials/lectures/lecture-08-concurrency.pptx"
+  - "materials/sessions/ps-05.pptx"
+  - "materials/sessions/ps-07.pptx"
+  - "materials/sessions/ps-05-dolav.pptx"
+  - "materials/sessions/ps-07-dolav.pptx"
+  - "materials/exams/exam-2024-b.pdf"
+  - "materials/exams/exam-2024-b-solution.pdf"
 ---
 
 In [Synchronization](topic:synchronization) you learned to protect an object with a lock, so that only one thread at a time runs inside a critical section. That solved one problem: two threads that damage an object by changing it together.
@@ -59,7 +59,7 @@ The division throws. `average` has no `catch`, so the exception leaves it and ar
 
 The compiler does not treat all exceptions the same way.
 
-:::definition id=def-exception title="How Java classifies exceptions" source="materials/lectures/Chapter 7 - Back to Java.pptx"
+:::definition id=def-exception title="How Java classifies exceptions" source="materials/lectures/lecture-07-back-to-java.pptx"
 
 - **Checked exceptions:** these inherit from `java.lang.Exception` but not from `RuntimeException`. They stand for failures that a correct program should still expect, such as a missing file. The compiler requires every method to catch each one with `try-catch`, or to declare it with `throws`.
 - **Unchecked exceptions:** these inherit from `RuntimeException`. They stand for bugs in the program, such as `NullPointerException` and `IndexOutOfBoundsException`. A method may leave them undeclared.
@@ -479,7 +479,65 @@ new Thread(producer).start();
 new Thread(consumer).start();
 ```
 
-The producer puts 100 numbers. Whenever it gets 10 ahead of the consumer, `put` blocks until the consumer takes one. Whenever the consumer catches up, `take` blocks until the next number arrives. You will meet this design again: a thread pool is a queue of tasks with worker threads as the consumers.
+The producer puts 100 numbers. Whenever it gets 10 ahead of the consumer, `put` blocks until the consumer takes one. Whenever the consumer catches up, `take` blocks until the next number arrives. The next section uses this design once more: a thread pool is a queue of tasks with worker threads as the consumers.
+
+### A thread pool built from a queue
+
+An executor such as `Executors.newFixedThreadPool(4)` can look like magic. The practical session builds a small one, and it is only producers and consumers. The producers are the threads that call `submit`. The consumers are the pool's worker threads. The items are tasks.
+
+In the code, look at what a worker does in its loop, and at how it learns that it should finish.
+
+```java
+class ThreadPool {
+    private static final Runnable STOP = () -> { };      // a special task: "go home"
+
+    private final BlockingQueue<Runnable> tasks = new LinkedBlockingQueue<>();   // no size limit
+    private final List<Thread> workers = new LinkedList<>();
+    private boolean closed = false;
+
+    ThreadPool(int numThreads) {
+        for (int i = 0; i < numThreads; i++) {
+            Thread worker = new Thread(() -> work());
+            workers.add(worker);
+            worker.start();
+        }
+    }
+
+    private void work() {
+        try {
+            while (true) {
+                Runnable task = tasks.take();            // blocks while there are no tasks
+                if (task == STOP) return;
+                try { task.run(); }
+                catch (RuntimeException e) { e.printStackTrace(); }
+            }
+        } catch (InterruptedException e) { }
+    }
+
+    public synchronized void submit(Runnable task) {
+        if (closed) throw new IllegalStateException("the pool is closed");
+        tasks.add(task);
+    }
+
+    public synchronized void shutdown() {
+        if (closed) return;
+        closed = true;
+        for (int i = 0; i < workers.size(); i++) tasks.add(STOP);
+    }
+
+    public void awaitTermination() throws InterruptedException {
+        for (Thread worker : workers) worker.join();
+    }
+}
+```
+
+- **An idle worker costs nothing.** `take` blocks while the queue is empty, so the worker does not spin.
+- **One `STOP` for each worker.** A worker that takes `STOP` leaves the loop, so it can never take a second one. With 4 workers and one `STOP`, three workers would wait forever.
+- **Every submitted task still runs.** The queue is first in, first out, and the `STOP` tasks enter last.
+- **`submit` and `shutdown` share one lock.** Without it, a task could pass the `closed` check, and then enter the queue behind the `STOP` tasks, where nobody would run it.
+- **The inner `catch` protects the worker.** Without it, one task that throws a `RuntimeException` would end the thread, and the pool would lose a worker.
+
+This way of stopping a consumer, a special item in the queue, is often called a **poison pill**.
 
 ## What we learned
 
@@ -489,7 +547,7 @@ The producer puts 100 numbers. Whenever it gets 10 ahead of the consumer, `put` 
 
 **The pattern.** Lock; `while (!condition) wait()`; act; `notifyAll()`; unlock. The `while` rechecks after waking. One critical section covers the check, the wait, and the action. `notifyAll` makes sure the right thread is woken. Wait on the object whose lock protects the condition.
 
-**Producers and consumers.** A bounded queue between the two sides passes items safely and balances their speeds. Java has it ready as `BlockingQueue`.
+**Producers and consumers.** A bounded queue between the two sides passes items safely and balances their speeds. Java has it ready as `BlockingQueue`. A thread pool is the same design, with tasks as the items.
 
 | I need to... | Use |
 | --- | --- |
@@ -497,12 +555,13 @@ The producer puts 100 numbers. Whenever it gets 10 ahead of the consumer, `put` 
 | Tell waiting threads about a change | `notifyAll()` |
 | Pause without giving up the lock | `sleep`, and never while others need the lock |
 | Pass items between threads | A bounded queue, such as `ArrayBlockingQueue` with `put` and `take` |
+| Tell consumers that no more items will come | A special last item, one for each consumer |
 
 - **Next:** [Synchronizers and liveness](topic:liveness) builds semaphores and reader-writer locks on top of this pattern, shows how to stop a thread, and explains deadlock, livelock, and starvation.
 
 ## Practice
 
-:::problem id=ps5-checked-exception title="An expired badge at the gym door" source="materials/sessions/SPL_PS5.pptx" kind=exercise solution_origin=derived
+:::problem id=ps5-checked-exception title="An expired badge at the gym door" source="materials/sessions/ps-05.pptx" kind=exercise solution_origin=derived
 A gym door checks membership badges.
 
 - **`BadgeExpiredException`** is written by the programmer, and extends `Exception`.
@@ -558,7 +617,7 @@ class GymDoor {
 :::
 :::
 
-:::problem id=ps7-wait-vs-spin title="A printer that waits for paper" source="materials/sessions/SPL_PS7.pptx" kind=exercise solution_origin=derived
+:::problem id=ps7-wait-vs-spin title="A printer that waits for paper" source="materials/sessions/ps-07.pptx" kind=exercise solution_origin=derived
 A printer thread needs paper from a `PaperTray`. The tray is empty, so the printer thread must wait. Some time later, a second thread calls `refill(50)`.
 
 - **Three versions:** the class has three versions of the waiting method, A, B and C.
@@ -625,7 +684,7 @@ The tray is empty, and the printer thread calls this method. What happens?
 
 :::
 
-:::problem id=prac-wait-queue title="A kitchen pass with room for a few plates" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-wait-queue title="A kitchen pass with room for a few plates" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 In a restaurant, cooks put ready plates on a shelf called the pass, and waiters take plates from it.
 
 - **The rule:** `0 <= plates <= capacity` at all times.
@@ -704,7 +763,7 @@ No other thread arrives. Which of these are true now?
 :::
 :::
 
-:::problem id=prac-wait-lost-signal title="A doorbell that nobody hears" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-wait-lost-signal title="A doorbell that nobody hears" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A delivery thread rings a `Doorbell`, and a resident thread waits for the ring.
 
 - **`ring`** records that a parcel arrived, and notifies.
@@ -758,7 +817,56 @@ In the same order of events, the resident thread calls version 2, `waitForRingCh
 :::
 :::
 
-:::problem id=exam-24b-q2 title="A thread barrier" source="materials/exams/24-b.pdf" kind=exam solution_origin=derived
+:::problem id=dolav-ps7-thread-pool title="Closing time at the dish station" source="materials/sessions/ps-07-dolav.pptx" kind=exercise solution_origin=derived
+- Three dishwashers are threads. Each one runs `work` in a loop, and takes jobs from one shared queue.
+- `take` blocks while the queue is empty. The queue gives out jobs in the order they were added.
+- `HOME` is a special job that means "go home".
+
+```java
+class DishStation {
+    static final Runnable HOME = () -> { };
+    final BlockingQueue<Runnable> jobs = new LinkedBlockingQueue<>();
+
+    void work() throws InterruptedException {      // each of the 3 threads runs this
+        while (true) {
+            Runnable job = jobs.take();
+            if (job == HOME) return;
+            job.run();
+        }
+    }
+
+    void close() { jobs.add(HOME); }
+}
+```
+
+:::check id=dolav-ps7-thread-pool-q1
+Five ordinary jobs are waiting in the queue, and the manager calls `close()` once. What happens in the end?
+
+- [ ] All three dishwashers go home at once, and the five jobs are not done
+- [ ] The five jobs are done, and all three dishwashers go home
+- [x] The five jobs are done, one dishwasher goes home, and two wait forever
+- [ ] One dishwasher goes home, and the five jobs are not done
+
+- **The jobs come first.** `HOME` entered the queue last, so the five jobs are taken before it.
+- **Only one thread can take the single `HOME`.** It returns and never comes back to the queue.
+- **The other two block in `take`,** because no other item will ever arrive.
+- **The fix:** `close` adds one `HOME` for each dishwasher.
+:::
+
+:::check id=dolav-ps7-thread-pool-q2
+One ordinary job throws a `RuntimeException`, and nothing catches it. What happens to the dishwasher that ran it?
+
+- [x] Its thread ends, so the station has one worker fewer
+- [ ] It skips the job and takes the next one
+- [ ] It puts the job back in the queue
+
+- **The exception leaves `job.run()`,** and then leaves `work`, so the thread is over.
+- **The other two keep working,** which makes this easy to miss. The station only becomes slower.
+- **The fix:** catch the exception around `job.run()`, inside the loop.
+:::
+:::
+
+:::problem id=exam-24b-q2 title="A thread barrier" source="materials/exams/exam-2024-b.pdf" kind=exam solution_origin=derived
 A `Barrier` lets a fixed group of threads advance together, in phases.
 
 - **`await`** means "I have finished the current phase". If some threads have not finished it yet, the caller is blocked until they do. When all have finished, all of them continue into the next phase.

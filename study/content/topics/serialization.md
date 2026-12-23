@@ -3,8 +3,8 @@ id: serialization
 title: The command-invocation server
 blurb: "Serialization, and a server that runs commands its clients send as Java objects."
 sources:
-  - "materials/notes/lecture-notes.docx.pdf"
-  - "materials/lectures/Chapter 12 - Serialization.pptx"
+  - "materials/notes/lecture-notes.pdf"
+  - "materials/lectures/lecture-12-serialization.pptx"
 ---
 
 In [Communication between processes](topic:networking) you learned how two processes exchange bytes over a socket. In [Server design and the reactor](topic:reactor) you built a general server around two interfaces. A `MessageEncoderDecoder` turns messages into bytes and finds messages in the stream of bytes. A `MessagingProtocol` decides what to do with each message.
@@ -105,7 +105,7 @@ A socket carries bytes, and nothing else. A command lives in the client's memory
 
 Think of moving a table to another city. You cannot send the table as it is. You take it apart, write a list of the parts, and put everything in a box. At the other end, someone reads the list and builds a table from the parts. It is **a new table that looks the same**, not the one that stood in your room.
 
-:::definition id=def-serialization title="Serialization" source="materials/lectures/Chapter 12 - Serialization.pptx"
+:::definition id=def-serialization title="Serialization" source="materials/lectures/lecture-12-serialization.pptx"
 Serialization is the representation of an object as a sequence of bytes.
 
 - **What the bytes record:** the object's type, the shape of its fields, and the values of those fields.
@@ -269,7 +269,7 @@ Follow a `Pet` whose hash code was already computed. Say the computed value is 7
 
 Nothing was lost. A cache can always be computed again, so there is no reason to send it. That is the rule for choosing: mark a field `transient` when its value has **no meaning in another JVM**, such as a cache, a thread, or a socket.
 
-:::problem id=worked-transient-hash title="A transient field" source="materials/lectures/Chapter 12 - Serialization.pptx" kind=worked solution_origin=source
+:::problem id=worked-transient-hash title="A transient field" source="materials/lectures/lecture-12-serialization.pptx" kind=worked solution_origin=source
 `pet` was serialized after `hashCode` had already filled the cache. In the object that `readObject` returns, what does `hash` contain, and what does `name` contain?
 
 ```java
@@ -881,7 +881,7 @@ Typical tasks with this server start from a data interface, such as `NewsFeed`, 
 
 ## Practice
 
-:::problem id=prac-ser-idea title="Two designs for a chat server" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-ser-idea title="Two designs for a chat server" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A chat server keeps one `ChatRooms` object in memory. Two designs are on the table.
 
 - **Design 1, a text protocol.** The client sends lines such as `JOIN sports` and `SAY sports hello`. The server splits each line, looks at the first word, and chooses what to do.
@@ -936,7 +936,7 @@ In design 2, the new class must be known to {{=both the client and the server|on
 :::
 :::
 
-:::problem id=prac-ser-roundtrip title="A customer goes to a file and back" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-ser-roundtrip title="A customer goes to a file and back" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A shop program saves a customer to a file, and reads it later.
 
 - The program runs `Customer c = new Customer("Dana", new Address("Haifa"));`.
@@ -988,7 +988,7 @@ The call `readObject` returns {{=Object, so the program casts the result|Custome
 :::
 :::
 
-:::problem id=prac-ser-fields title="What survives the trip" source="materials/lectures/Chapter 12 - Serialization.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-ser-fields title="What survives the trip" source="materials/lectures/lecture-12-serialization.pptx" kind=exercise solution_origin=derived
 - A `Player` is written with `writeObject`.
 - `readObject` then builds `copy` from those bytes.
 - Before the write, the program ran `Player p = new Player("Noa", 80);`, `p.cachedRank = 3;`, and `Player.total = 7;`.
@@ -1035,7 +1035,7 @@ The file moves to a different JVM, where `Player.total` is still 0, and that JVM
 :::
 :::
 
-:::problem id=prac-ser-thread-field title="A field that breaks the write" source="materials/lectures/Chapter 12 - Serialization.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-ser-thread-field title="A field that breaks the write" source="materials/lectures/lecture-12-serialization.pptx" kind=exercise solution_origin=derived
 `Session` implements `Serializable`, and one of its fields holds a `Thread`. The class `Thread` does not implement `Serializable`.
 
 ```java
@@ -1077,7 +1077,7 @@ You still want to send `user`. Which change fixes the write?
 :::
 :::
 
-:::problem id=prac-ser-version title="Reading an old file" source="materials/lectures/Chapter 12 - Serialization.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-ser-version title="Reading an old file" source="materials/lectures/lecture-12-serialization.pptx" kind=exercise solution_origin=derived
 A file was written with this version of the class. Now you change the class and try to read that old file.
 
 ```java
@@ -1126,7 +1126,7 @@ You write a `Badge` to a file. Then you add one small method, `public String sho
 :::
 :::
 
-:::problem id=prac-ser-command title="Commands for a game scoreboard" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-ser-command title="Commands for a game scoreboard" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 - A game server creates one `ScoreBoard`. It gives that same object to the protocol of every client.
 - A client sends a **command object**. The server's protocol passes it to `process`, and sends the returned value back to that client.
 - Every player starts with 0 points.
@@ -1197,7 +1197,7 @@ Each change is made alone. After which changes does the command fail to run on t
 
 :::
 
-:::problem id=prac-ser-void-command title="A command for a library shelf" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-ser-void-command title="A command for a library shelf" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A library server keeps one `Shelf` object, and works as a command-invocation server. You have to write the command `AddBookCommand`, which adds one book to the shelf.
 
 ```java
@@ -1250,7 +1250,7 @@ The constructor runs on {{=the client|the server}}, and `execute` runs on {{=the
 :::
 :::
 
-:::problem id=prac-ser-length-prefix title="Where does a parcel end" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-ser-length-prefix title="Where does a parcel end" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A delivery app sends `Parcel` objects to a server over one TCP socket, one after another. Each object is turned into bytes with `writeObject`.
 
 ```java
@@ -1288,7 +1288,7 @@ A byte with the value 10 inside the parcel is {{=counted like any other byte|tre
 :::
 :::
 
-:::problem id=prac-ser-frame title="Framing sensor readings" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-ser-frame title="Framing sensor readings" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 - A weather station sends `Reading` objects to a server over one socket.
 - `ReadingFramer` puts a **four-byte length** in front of each object, most significant byte first.
 - `decodeNextByte` is called once for every byte that arrives. It returns `null` until a whole object is in.
@@ -1361,7 +1361,7 @@ The 13 bytes are fed to `decodeNextByte` one at a time, and the calls are number
 :::
 :::
 
-:::problem id=prac-ser-server-class title="The command class on the two sides" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-ser-server-class title="The command class on the two sides" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A drawing server works as a command-invocation server. A client sends a `RotateCommand` object. The client's program was compiled with this version of the class:
 
 ```java
@@ -1413,7 +1413,7 @@ If the server's version declares `1L` and has one more field, `private int speed
 :::
 :::
 
-:::problem id=prac-ser-journey title="One vote, from the client to the server and back" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-ser-journey title="One vote, from the client to the server and back" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A poll server keeps one `Poll` object, and works as a command-invocation server. Messages in both directions are framed as a four-byte length, and then the bytes that `writeObject` produced.
 
 ```java
@@ -1475,7 +1475,7 @@ From the server to the client travels {{=a length and the serialized number 5|th
 :::
 :::
 
-:::problem id=prac-ser-shared-feed title="A guest book for all the clients" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-ser-shared-feed title="A guest book for all the clients" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A guest-book server lets every client sign its name and read all the names. It works as a command-invocation server on a reactor.
 
 - `class Reactor` is the given reactor server. Its constructor takes a port, a protocol factory, an encoder-decoder factory, and a number of worker threads. It calls each factory once for every client that connects.
@@ -1529,7 +1529,7 @@ Back to the original code, with one shared book.
 :::
 :::
 
-:::problem id=exam-20b-q3 title="A price server" source="materials/exams/20-b.pdf" kind=exam solution_origin=derived
+:::problem id=exam-20b-q3 title="A price server" source="materials/exams/exam-2020-b.pdf" kind=exam solution_origin=derived
 The interface `Stores` defines a data structure that keeps the prices of products in different stores.
 
 ```java

@@ -5,7 +5,7 @@ kind: bridge
 reviews: [concurrency, design-by-contract]
 blurb: "A look back at threads and at safety and correctness: what two threads share, what a contract promises, and how to judge a concurrent run."
 sources:
-  - "materials/notes/lecture-notes.docx.pdf"
+  - "materials/notes/lecture-notes.pdf"
 ---
 
 The last two chapters started the concurrency part: one introduced threads, and the other gave you the words to say what a run of threads is allowed to do. This review uses them together, before the next chapter starts fixing the problems.
@@ -43,7 +43,7 @@ class Tank {
 - **All threads share the heap and the static variables.** Two threads that hold a reference to the same object read and write the same fields. This is the stack and heap of [The memory model](topic:memory-model), with one stack per thread.
 - **The scheduler chooses the interleaving.** Between any two steps of one thread, another thread may run. `join` makes the calling thread wait until the other thread has finished.
 
-:::problem id=br4-what-main-prints title="What can main print?" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br4-what-main-prints title="What can main print?" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 `Tank` holds water up to a capacity, and `FillTask` fills one tank by 5. Both tasks are given the same tank, whose capacity is 20.
 
 ```java
@@ -126,7 +126,7 @@ Choose every value that the last line can print in each version of `main`.
 | Postcondition | The method | `level() == @pre(level()) + n` |
 | Invariant | The class, after every public method | `0 <= level() <= capacity` |
 
-:::problem id=br4-a-contract-for-drain title="A contract for drain" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br4-a-contract-for-drain title="A contract for drain" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 `Tank` holds water up to a capacity, and its contract is written in the comments. It gets a new method, `void drain(int n)`, which takes `n` units of water out.
 
 ```java
@@ -182,7 +182,7 @@ In a program with one thread, the code runs `tank.drain(3);` while `level()` is 
 - **A race condition** needs three things: several threads, the same data, and at least one of them writing. `level = level + n` is a read, an add, and a write, and another thread can run between them.
 - **Safe does not imply correct.** A lost update can leave every invariant true and still give a result that no serial order gives.
 
-:::problem id=br4-one-tank-two-threads title="One tank, two threads" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br4-one-tank-two-threads title="One tank, two threads" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 Two threads each run a `FillTask` on one shared tank, and `main` joins both. `FillTask.run` checks for room, then fills by 5.
 
 ```java
@@ -245,7 +245,7 @@ So the run is {{=neither safe nor correct|safe but not correct|safe and correct}
 :::
 :::
 
-:::problem id=br4-a-tank-each title="A tank for each thread" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=br4-a-tank-each title="A tank for each thread" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 - Threads `a` and `b` each run a `FillTask` on one shared `Tank`.
 - No locks: the two `fill` calls can interleave, so one fill can be lost.
 - Someone suggests a design change so this cannot happen at all.

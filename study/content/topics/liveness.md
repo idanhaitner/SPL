@@ -3,15 +3,16 @@ id: liveness
 title: Synchronizers and liveness
 blurb: "Semaphores, the fair semaphore, and the reader-writer lock built on wait and notify, how to stop a thread with interrupt, and the three ways threads get stuck: deadlock, livelock, and starvation."
 sources:
-  - "materials/notes/lecture-notes.docx.pdf"
-  - "materials/lectures/Chapter 8 - Concurrency.pptx"
-  - "materials/sessions/SPL_PS7.pptx"
-  - "materials/sessions/spl_ps7_dolav.pptx"
-  - "materials/sessions/SPL_PS8.pptx"
-  - "materials/exams/16-b.pdf"
-  - "materials/exams/16-b-solution.pdf"
-  - "materials/exams/18-b.pdf"
-  - "materials/exams/18-b-solution.pdf"
+  - "materials/notes/lecture-notes.pdf"
+  - "materials/lectures/lecture-08-concurrency.pptx"
+  - "materials/sessions/ps-07.pptx"
+  - "materials/sessions/ps-07-dolav.pptx"
+  - "materials/sessions/ps-08.pptx"
+  - "materials/sessions/ps-08-dolav.pptx"
+  - "materials/exams/exam-2016-b.pdf"
+  - "materials/exams/exam-2016-b-solution.pdf"
+  - "materials/exams/exam-2018-b.pdf"
+  - "materials/exams/exam-2018-b-solution.pdf"
 ---
 
 In [Waiting for a condition](topic:waiting) you learned to wait correctly. A thread that cannot continue calls `wait` inside a `while` loop, in one critical section with the check and the action, and every change ends with `notifyAll`:
@@ -292,7 +293,7 @@ public void run() {
 }
 ```
 
-The flag is `volatile`, so a change by another thread is seen. This works as long as the producer keeps going around the loop. But follow what happens when the queue is full.
+The flag is `volatile`, so a change by another thread is seen. A plain field also works if every read and every write goes through a `synchronized` method, as in the practical session. A plain field that the loop reads directly does not: the thread may never see the change. This works as long as the producer keeps going around the loop. But follow what happens when the queue is full.
 
 | Step | The producer | Main |
 | --- | --- | --- |
@@ -346,6 +347,23 @@ Why set it again? Because **throwing `InterruptedException` clears the flag**. T
 | 4 | The `catch` in `add` calls `interrupt()` on its own thread | true |
 | 5 | `add` returns. The loop in `run` checks the flag, and ends | true |
 
+**Setting the flag again is one way to pass the request on. The other is to let the exception through.** A helper method that declares `throws InterruptedException` does not catch it at all, and the thread's own loop decides what to do. The practical session uses both: the helper throws the exception on, and the loop of the thread catches it and sets the flag.
+
+```java
+void doSomeWork() throws InterruptedException {      // the helper: let it through
+    synchronized (this) { wait(); }
+}
+
+public void run() {                                  // the thread's own loop: set the flag
+    while (!Thread.currentThread().isInterrupted()) {
+        try { doSomeWork(); }
+        catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+    }
+}
+```
+
+What you must not do is catch the exception and do nothing.
+
 One more case: the flag may be set **before** the thread reaches `wait`. Nothing is lost. A thread that calls `wait` or `sleep` with its flag already set gets the exception at once.
 
 :::check id=chk-wl-interrupt
@@ -363,7 +381,7 @@ To keep the request visible to the rest of the code, the `catch` must call `Thre
 - Never kill a thread. Ask it to stop, and let it finish cleanly.
 - A flag of your own fails when the thread is blocked.
 - `interrupt()` sets a flag and also wakes a blocked thread with `InterruptedException`.
-- The exception clears the flag. Catch it, and call `interrupt()` again to pass the request on.
+- The exception clears the flag. Catch it, and call `interrupt()` again to pass the request on, or let the exception through to the caller.
 
 ## Liveness
 
@@ -382,7 +400,7 @@ A system can score badly on all of them even when its logic is efficient, becaus
 
 **Liveness** is the ability of a concurrent program to get its work done in reasonable time. When the waiting gets out of control, the program has a liveness problem. There are three classic ones.
 
-:::definition id=def-liveness title="Deadlock, livelock, and starvation" source="materials/lectures/Chapter 8 - Concurrency.pptx"
+:::definition id=def-liveness title="Deadlock, livelock, and starvation" source="materials/lectures/lecture-08-concurrency.pptx"
 
 - **Deadlock (נעילה הדדית):** two or more threads are blocked forever, each waiting for something that only another one of them can provide. The usual fix is to make every thread acquire locks in the same global order.
 - **Livelock:** the threads are not blocked, but they spend all their time reacting to each other, so none of them gets any work done.
@@ -480,6 +498,8 @@ The second way out of the `swap` deadlock produces it. Each thread locks the fir
 | 4 | Back to step 1 | Back to step 1 |
 
 If the two threads keep the same rhythm, this repeats forever. Livelock happens when the threads run **symmetric code** and the schedule keeps repeating. The fix is to break the symmetry with randomness: each thread sleeps for a random time before it tries again, so sooner or later one of them gets both locks.
+
+**A livelock with no locks to retry.** The practical session tells it as a story. Bob and Alice are both hungry, and share one fork. Whoever holds the fork first looks at the other: "you are still hungry, you eat first", and hands it over. Bob gives it to Alice, Alice gives it back to Bob, and so on. The fork moves all the time, and nobody eats. The cause is the same symmetry: both follow the rule "the other one first". It ends when the rule stops being symmetric, for example if Bob gives way at most once.
 
 ### Starvation
 
@@ -623,7 +643,7 @@ Two small rules complete the list. A stuck thread that **runs** is never in a de
 
 ## Practice
 
-:::problem id=prac-wait-semaphore title="A warehouse gate with five loading docks" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-wait-semaphore title="A warehouse gate with five loading docks" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A warehouse has 5 loading docks. Every truck is a thread, and all of them share one `DockGate`.
 
 - **A semaphore:** this class is a semaphore with 5 permits. `enter` takes a permit, and `leave` gives it back.
@@ -689,7 +709,7 @@ Which of these are true about `DockGate`?
 :::
 :::
 
-:::problem id=prac-wait-fair-line title="A barber shop that serves in order" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-wait-fair-line title="A barber shop that serves in order" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A barber shop has 1 chair. Every customer is a thread, and all of them share one `FairChair`.
 
 - **A fair semaphore with one permit:** a customer sits only when the chair is free **and** the customer is first in line.
@@ -741,7 +761,7 @@ A programmer changes `getUp` to call `notify()` instead of `notifyAll()`. With t
 :::
 :::
 
-:::problem id=prac-wait-readers-writers title="A departures board: many displays, one updater" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-wait-readers-writers title="A departures board: many displays, one updater" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 An airport keeps its departures board in memory.
 
 - **Display threads** read the board: `startView()`, read, `endView()`.
@@ -793,7 +813,7 @@ The airport has 40 displays. Each one reads the board again and again, so at eve
 :::
 :::
 
-:::problem id=ps8-interrupt title="Stopping a backup worker" source="materials/sessions/SPL_PS8.pptx" kind=exercise solution_origin=derived
+:::problem id=ps8-interrupt title="Stopping a backup worker" source="materials/sessions/ps-08.pptx" kind=exercise solution_origin=derived
 A `BackupWorker` copies the changed files, sleeps for 10 minutes, and repeats. The main thread wants it to finish.
 
 - **The flag:** `requestStop` sets the field `shouldStop`.
@@ -850,7 +870,7 @@ Now main calls `t.interrupt()` instead, while the worker is inside `sleep`.
 
 :::
 
-:::problem id=ps7-liveness-names title="Names for liveness failures" source="materials/sessions/SPL_PS7.pptx" kind=exercise solution_origin=source
+:::problem id=ps7-liveness-names title="Names for liveness failures" source="materials/sessions/ps-07.pptx" kind=exercise solution_origin=source
 Name each of these liveness failures.
 
 - **(1)** Two threads each hold one lock, and each waits for the lock the other holds.
@@ -880,7 +900,7 @@ Which repairs are the right ones?
 
 :::
 
-:::problem id=prac-wait-lock-order title="Two transfers between two accounts" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-wait-lock-order title="Two transfers between two accounts" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A bank moves money between `Account` objects. A transfer changes two accounts, so it takes both locks.
 
 - **`id`** is a different number for every account.
@@ -950,7 +970,7 @@ Now both threads call version 2: T1 runs `a.transferOrdered(b, 100)`, and T2 run
 :::
 :::
 
-:::problem id=prac-wait-try-retreat title="Two robots and two tools" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-wait-try-retreat title="Two robots and two tools" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 Two robot threads share a drill and a clamp. A job needs both tools.
 
 - **`Tool`** is a semaphore with one permit: `take` waits for the tool, `tryTake` never waits, and `giveBack` returns it.
@@ -1014,7 +1034,7 @@ A good repair is {{=a random pause before trying again|a longer fixed pause for 
 :::
 :::
 
-:::problem id=exam-18b-q2 title="Two stacks in deadlock" source="materials/exams/18-b.pdf" kind=exam solution_origin=derived
+:::problem id=exam-18b-q2 title="Two stacks in deadlock" source="materials/exams/exam-2018-b.pdf" kind=exam solution_origin=derived
 A bounded stack is written without `synchronized`. A `push` on a full stack, or a `pop` on an empty stack, must block the thread until the call can go on.
 
 - **Not allowed:** `synchronized`, so also `wait` and `notify`, and Java's ready-made lock and semaphore classes. A thread that waits for room or for a value must not busy wait.

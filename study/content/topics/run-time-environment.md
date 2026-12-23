@@ -3,10 +3,10 @@ id: run-time-environment
 title: The run-time environment
 blurb: "What the course covers, the operating system and the JVM as run-time environments, and building a C++ program."
 sources:
-  - "materials/notes/lecture-notes.docx.pdf"
-  - "materials/lectures/Chapter 1 - The Memory Model.pptx"
-  - "materials/lectures/Chapter 7 - Back to Java.pptx"
-  - "materials/sessions/SPL_PS1 (1).pptx"
+  - "materials/notes/lecture-notes.pdf"
+  - "materials/lectures/lecture-01-memory-model.pptx"
+  - "materials/lectures/lecture-07-back-to-java.pptx"
+  - "materials/sessions/ps-01.pptx"
 ---
 
 This chapter introduces the course and the idea that ties it together: a program never talks to the hardware directly, but through a run-time environment.
@@ -43,7 +43,7 @@ Each step needs a different kind of service.
 
 ## Programs, processes, and run-time environments
 
-:::definition id=def-runtime title="Computer, program, process, and run-time environment" source="materials/notes/lecture-notes.docx.pdf"
+:::definition id=def-runtime title="Computer, program, process, and run-time environment" source="materials/notes/lecture-notes.pdf"
 
 - **Computer:** a logical unit that can carry out a task on its own. It may be made of several physical computers, as long as one operating system manages them.
 - **Program:** a formal definition of a task, written in some language. Examples are a recipe, or a Java program.
@@ -74,7 +74,7 @@ The operating system is the run-time environment that mediates between a process
 
 When you run a program under the operating system, the process moves through a fixed set of states.
 
-:::definition id=def-process-states title="Process states" source="materials/notes/lecture-notes.docx.pdf"
+:::definition id=def-process-states title="Process states" source="materials/notes/lecture-notes.pdf"
 A process is always in one of five main states.
 
 | State | What happens in it | Next state |
@@ -195,7 +195,7 @@ The declarations that several files need are written once, in a header, and each
 
 Turning those files into a program takes four stages, which always run in this order.
 
-:::definition id=def-build title="The four stages of the build" source="materials/sessions/SPL_PS1 (1).pptx"
+:::definition id=def-build title="The four stages of the build" source="materials/sessions/ps-01.pptx"
 
 1. **Preprocessor:** handles the `#` directives (`#include`, `#define`, `#ifndef`), strips comments, and writes the expanded source.
 2. **Compiler:** translates that expanded source into assembly.
@@ -217,7 +217,7 @@ You choose how far the build goes with `g++` flags.
 - **`g++ -o name a.o b.o`** links the object files into an executable called `name`. Without `-o`, the executable on Linux is named `a.out`.
 - **`g++ -o name a.cpp b.cpp`** does all four stages in one command.
 
-:::problem id=worked-compile-vs-link title="Linking without main" source="materials/sessions/SPL_PS1 (1).pptx" kind=worked solution_origin=source
+:::problem id=worked-compile-vs-link title="Linking without main" source="materials/sessions/ps-01.pptx" kind=worked solution_origin=source
 `grades.cpp` defines two functions and nothing else.
 
 ```cpp
@@ -284,7 +284,7 @@ Java and C++ finish the link at different times.
 
 ## Practice
 
-:::problem id=ps1-link-vs-java title="Where linking happens" source="materials/sessions/SPL_PS1 (1).pptx" kind=exercise solution_origin=source
+:::problem id=ps1-link-vs-java title="Where linking happens" source="materials/sessions/ps-01.pptx" kind=exercise solution_origin=source
 Java and C++ both turn source into a program that can run. In this session the C++ compile step is `g++ -c`.
 
 :::check id=ps1-link-vs-java-q1
@@ -305,7 +305,7 @@ Java has no `.o` files. Its linking happens while the program runs, each time th
 :::
 :::
 
-:::problem id=ps1-makefile-first-target title="The first target of make" source="materials/sessions/SPL_PS1 (1).pptx" kind=exercise solution_origin=source
+:::problem id=ps1-makefile-first-target title="The first target of make" source="materials/sessions/ps-01.pptx" kind=exercise solution_origin=source
 This makefile has two targets.
 
 ```makefile

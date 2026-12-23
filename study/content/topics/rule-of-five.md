@@ -3,17 +3,17 @@ id: rule-of-five
 title: The rule of five and smart pointers
 blurb: "Moving from temporaries, the rule of five, smart pointers, and the rule of zero."
 sources:
-  - "materials/lectures/Chapter 5 - Rule of Five and Zero.pptx"
-  - "materials/sessions/SPL_PS4.pptx"
-  - "materials/sessions/spl_ps4_dolav.pptx"
-  - "materials/exams/16-b.pdf"
-  - "materials/exams/16-b-solution.pdf"
-  - "materials/exams/20-b.pdf"
-  - "materials/exams/20-b-solution.pdf"
-  - "materials/exams/24-a.pdf"
-  - "materials/exams/24-a-solution.pdf"
-  - "materials/exams/24-c.pdf"
-  - "materials/exams/24-c-solution.pdf"
+  - "materials/lectures/lecture-05-rule-of-five-and-zero.pptx"
+  - "materials/sessions/ps-04.pptx"
+  - "materials/sessions/ps-04-dolav.pptx"
+  - "materials/exams/exam-2016-b.pdf"
+  - "materials/exams/exam-2016-b-solution.pdf"
+  - "materials/exams/exam-2020-b.pdf"
+  - "materials/exams/exam-2020-b-solution.pdf"
+  - "materials/exams/exam-2024-a.pdf"
+  - "materials/exams/exam-2024-a-solution.pdf"
+  - "materials/exams/exam-2024-c.pdf"
+  - "materials/exams/exam-2024-c-solution.pdf"
 ---
 
 This chapter answers one question: how can C++ hand an object's big resource to someone else cheaply, without two objects ever ending up owning the same buffer by accident?
@@ -55,7 +55,7 @@ That is also the only catch. A move is safe only if the old object is never need
 
 Every expression in C++ is one of two kinds. The question that separates them is simple: **does this thing have a name, so that the code below can still reach it?**
 
-:::definition id=def-value-category title="lvalue and rvalue" source="materials/lectures/Chapter 5 - Rule of Five and Zero.pptx"
+:::definition id=def-value-category title="lvalue and rvalue" source="materials/lectures/lecture-05-rule-of-five-and-zero.pptx"
 - **An lvalue** is an object with a name and a place in memory, such as a variable. It is still there on the next line, so the code may use it again.
 - **An rvalue** is a throwaway value with no name, such as the result of a computation or a temporary object. It is destroyed at the end of the line, so nobody can use it again.
 - **The quick test:** if you can write `&expression`, it is an lvalue. If the compiler refuses, it is an rvalue.
@@ -203,7 +203,7 @@ It runs for a line like `ringo = Student(2, "danny", new Bag(5), univ);`, where 
 
 ### The rule of five
 
-:::definition id=def-rule-of-five title="The rule of five" source="materials/lectures/Chapter 5 - Rule of Five and Zero.pptx"
+:::definition id=def-rule-of-five title="The rule of five" source="materials/lectures/lecture-05-rule-of-five-and-zero.pptx"
 The rule of five extends the rule of three (חוק השלושה).
 
 - **The rule:** if you write any one of the five, write all five. They are the destructor (הורס), the copy constructor (בנאי העתקה), the copy assignment operator (אופרטור השמה), the move constructor, and the move-assignment operator.
@@ -314,7 +314,7 @@ The standard library already has smart pointers built on this idea.
 
 ### The rule of zero
 
-:::definition id=def-raii title="RAII and the rule of zero" source="materials/lectures/Chapter 5 - Rule of Five and Zero.pptx"
+:::definition id=def-raii title="RAII and the rule of zero" source="materials/lectures/lecture-05-rule-of-five-and-zero.pptx"
 RAII means Resource Acquisition Is Initialization.
 
 - **The idea of RAII:** a resource is acquired when an object is created and released in that object's destructor, so the resource lives exactly as long as the object.
@@ -329,7 +329,7 @@ For example, `std::vector<char>` already owns its buffer.
 
 If the class really must allocate with `new`, store the result in a smart pointer instead of a raw pointer.
 
-:::definition id=def-smart-pointers title="unique_ptr and shared_ptr" source="materials/lectures/Chapter 5 - Rule of Five and Zero.pptx"
+:::definition id=def-smart-pointers title="unique_ptr and shared_ptr" source="materials/lectures/lecture-05-rule-of-five-and-zero.pptx"
 
 - **`std::unique_ptr<T>`** means exclusive ownership: exactly one pointer owns the object. It cannot be copied, because its copy operations are deleted, but it can be moved. It is as cheap as a raw pointer.
 - **`std::shared_ptr<T>`** means shared ownership. Each copy increments a reference count, and the object is released when the last owner is destroyed and the count drops to zero.
@@ -403,7 +403,7 @@ Image myPicture() {
 - **Why it hurts:** NRVO only applies when you return the plain name `pic`. The cast turns it into a different expression, so NRVO is lost and the move constructor runs instead.
 - **What to write:** `return pic;`. The compiler can then build `pic` directly in the caller's return slot, which costs nothing at all.
 
-:::problem id=worked-move-image title="Moving an image" source="materials/lectures/Chapter 5 - Rule of Five and Zero.pptx" kind=worked solution_origin=source
+:::problem id=worked-move-image title="Moving an image" source="materials/lectures/lecture-05-rule-of-five-and-zero.pptx" kind=worked solution_origin=source
 The object `avi` owns a pixel buffer. What do `benni._bytes` and `avi._bytes` hold after the move, and what does `avi`'s destructor `~Image` release?
 
 ```cpp
@@ -463,7 +463,7 @@ A cycle of `shared_ptr`s keeps every reference count above zero forever.
 
 ## Practice
 
-:::problem id=ps4-copy-count title="How many copies" source="materials/sessions/SPL_PS4.pptx" kind=exercise solution_origin=derived
+:::problem id=ps4-copy-count title="How many copies" source="materials/sessions/ps-04.pptx" kind=exercise solution_origin=derived
 These two functions return a `MyClass` by value.
 
 ```cpp
@@ -503,7 +503,7 @@ Which of these are true about the copies that `passRef` makes?
 :::
 :::
 
-:::problem id=ps4-unique-vs-shared title="shared versus unique" source="materials/sessions/SPL_PS4.pptx" kind=exercise solution_origin=source
+:::problem id=ps4-unique-vs-shared title="shared versus unique" source="materials/sessions/ps-04.pptx" kind=exercise solution_origin=source
 Compare these two fragments. `auto` in a declaration tells the compiler to work out the variable's type by itself, from the value it is initialized with.
 
 ```cpp
@@ -537,7 +537,7 @@ A `unique_ptr` cannot be copied, but its ownership can be transferred with `auto
 :::
 :::
 
-:::problem id=prac-r5-copy-or-move title="Copy or move?" source="materials/lectures/Chapter 5 - Rule of Five and Zero.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-r5-copy-or-move title="Copy or move?" source="materials/lectures/lecture-05-rule-of-five-and-zero.pptx" kind=exercise solution_origin=derived
 `Image` owns a buffer on the heap and has all five special members. Its move operations take the other image's buffer and leave it with `nullptr`.
 
 ```cpp
@@ -593,7 +593,7 @@ What is left in `a` after line 2?
 :::
 :::
 
-:::problem id=prac-r5-move-playlist title="A move constructor for Playlist" source="materials/lectures/Chapter 5 - Rule of Five and Zero.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-r5-move-playlist title="A move constructor for Playlist" source="materials/lectures/lecture-05-rule-of-five-and-zero.pptx" kind=exercise solution_origin=derived
 `Playlist` owns an array of song numbers on the heap. Here are the class and three candidates for its move constructor.
 
 ```cpp
@@ -648,7 +648,7 @@ With Version A, the code runs `Playlist p(std::move(q));`, and later both `p` an
 :::
 :::
 
-:::problem id=prac-r5-five-or-zero title="Five or zero" source="materials/lectures/Chapter 5 - Rule of Five and Zero.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-r5-five-or-zero title="Five or zero" source="materials/lectures/lecture-05-rule-of-five-and-zero.pptx" kind=exercise solution_origin=derived
 Two ways to store the songs of a `Playlist`.
 
 ```cpp
@@ -687,7 +687,7 @@ Version 2 has only the members that the compiler generates. Which of these are t
 :::
 :::
 
-:::problem id=prac-r5-unique-bag title="A student who owns a unique bag" source="materials/lectures/Chapter 5 - Rule of Five and Zero.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-r5-unique-bag title="A student who owns a unique bag" source="materials/lectures/lecture-05-rule-of-five-and-zero.pptx" kind=exercise solution_origin=derived
 This `Student` holds its bag in a `std::unique_ptr` instead of a raw `Bag*`, and writes none of the five special members.
 
 ```cpp

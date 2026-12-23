@@ -3,11 +3,11 @@ id: pointers
 title: Variables, pointers, and references
 blurb: "Content or address, a new variable or an alias: pointers, references, passing parameters, and returning values."
 sources:
-  - "materials/notes/lecture-notes.docx.pdf"
-  - "materials/lectures/Chapter 2 - Pointers.pptx"
-  - "materials/lectures/Chapter 7 - Back to Java.pptx"
-  - "materials/sessions/SPL_PS2 (1).pptx"
-  - "materials/sessions/SPL_PS3.pptx"
+  - "materials/notes/lecture-notes.pdf"
+  - "materials/lectures/lecture-02-pointers.pptx"
+  - "materials/lectures/lecture-07-back-to-java.pptx"
+  - "materials/sessions/ps-02.pptx"
+  - "materials/sessions/ps-03.pptx"
 ---
 
 Programming languages let you reach memory, to read or write it, through a convenient abstraction: variables. This chapter looks at exactly what a variable represents, how it sits in memory, how it is passed as a parameter, and how it comes back as a return value.
@@ -63,7 +63,7 @@ An array in Java is an object on the heap.
 
 ![An int array is one block of ints on the heap. A String array is a block of references on the heap, and each string is a further object](../../web/public/figures/java-array.svg)
 
-:::problem id=worked-array-layout title="An array on the heap" source="materials/lectures/Chapter 7 - Back to Java.pptx" kind=worked solution_origin=source
+:::problem id=worked-array-layout title="An array on the heap" source="materials/lectures/lecture-07-back-to-java.pptx" kind=worked solution_origin=source
 What is on the stack, and what is on the heap?
 
 ```java
@@ -127,7 +127,7 @@ In short:
 
 A **pointer** (מצביע) is a variable that stores the address of another object.
 
-:::definition id=def-pointer title="A pointer and its operators" source="materials/lectures/Chapter 2 - Pointers.pptx"
+:::definition id=def-pointer title="A pointer and its operators" source="materials/lectures/lecture-02-pointers.pptx"
 
 - **`&` (address-of):** `&x` gives the address of `x`.
 - **`*` (dereference):** `*p` is the object stored at the address that `p` holds, so you can read it or write it.
@@ -204,7 +204,7 @@ The array `arr` in that example lives on the stack (מחסנית).
 - **A heap array:** `new int[n]` puts an array on the heap (ערימה), where it stays until `delete[]` releases it.
 - **`delete` versus `delete[]`:** use `delete` for one object made with `new`, and `delete[]` for an array made with `new[]`. Mixing them up is undefined behavior.
 
-:::problem id=worked-pointer-step title="One step of a pointer" source="materials/lectures/Chapter 2 - Pointers.pptx" kind=worked solution_origin=source
+:::problem id=worked-pointer-step title="One step of a pointer" source="materials/lectures/lecture-02-pointers.pptx" kind=worked solution_origin=source
 `sizeof(int)` is 4, and `x` is at address 16. Which address does `px + 1` designate?
 
 ```cpp
@@ -222,7 +222,7 @@ int* next = px + 1;
 
 A pointer is itself a variable, so it also has an address, and a second pointer can hold that address. Its type gets a second star: an `int**` points at an `int*`.
 
-:::problem id=worked-pointer-trace title="A pointer to a pointer" source="materials/lectures/Chapter 2 - Pointers.pptx" kind=worked solution_origin=source
+:::problem id=worked-pointer-trace title="A pointer to a pointer" source="materials/lectures/lecture-02-pointers.pptx" kind=worked solution_origin=source
 What do `i`, `*pi`, `*ppi`, and `**ppi` print, and what is `&i` equal to?
 
 ```cpp
@@ -419,7 +419,7 @@ show(x + 1);          // also fine: a const reference can name a temporary
 
 The difference matters most for large values. Copying a long `std::string` copies every one of its characters.
 
-:::problem id=worked-pass-eight title="What does each call copy?" source="materials/notes/lecture-notes.docx.pdf" kind=worked solution_origin=derived
+:::problem id=worked-pass-eight title="What does each call copy?" source="materials/notes/lecture-notes.pdf" kind=worked solution_origin=derived
 Each function returns the first character of a string. What is copied into the new frame when it is called?
 
 ```cpp
@@ -529,7 +529,7 @@ const string& w = longer(x, y);   // w is another name for x; nothing was copied
 - **`a` and `b` name the caller's strings,** which still exist after the call, so returning a reference to one of them is safe, and saves copying it.
 - **`const`** stops the caller from changing `x` through `w`.
 
-:::problem id=worked-return-five title="Which return is a bug?" source="materials/notes/lecture-notes.docx.pdf" kind=worked solution_origin=derived
+:::problem id=worked-return-five title="Which return is a bug?" source="materials/notes/lecture-notes.pdf" kind=worked solution_origin=derived
 Which of these functions leave the caller with something that no longer exists?
 
 ```cpp
@@ -560,7 +560,7 @@ The practice below has one fragment for each of these mistakes.
 
 ## Practice
 
-:::problem id=ps2-pointer-dangers title="Four pointer faults" source="materials/sessions/SPL_PS2 (1).pptx" kind=exercise solution_origin=source
+:::problem id=ps2-pointer-dangers title="Four pointer faults" source="materials/sessions/ps-02.pptx" kind=exercise solution_origin=source
 Each of these four fragments uses a pointer.
 
 ```cpp
@@ -610,7 +610,7 @@ Which repair matches the safe pattern after `delete b`?
 :::
 :::
 
-:::problem id=ps2-delete-2d title="Releasing a two-dimensional array" source="materials/sessions/SPL_PS2 (1).pptx" kind=exercise solution_origin=source
+:::problem id=ps2-delete-2d title="Releasing a two-dimensional array" source="materials/sessions/ps-02.pptx" kind=exercise solution_origin=source
 This two-dimensional array is built from an array of row pointers, plus one separate `int` array for each row.
 
 ```cpp
@@ -643,7 +643,7 @@ What follows from releasing the pointer array first?
 :::
 :::
 
-:::problem id=ps3-pass-by-value title="Three signatures of emphasize" source="materials/sessions/SPL_PS3.pptx" kind=exercise solution_origin=source
+:::problem id=ps3-pass-by-value title="Three signatures of emphasize" source="materials/sessions/ps-03.pptx" kind=exercise solution_origin=source
 Here are three ways to pass a string to a function.
 
 ```cpp

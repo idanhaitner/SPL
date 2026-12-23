@@ -40,6 +40,17 @@ study/
 
 Lecture decks, exams, and local practice files can live under `materials/` and `practice/` on your machine; they are gitignored and are not required to run the site.
 
+Files under `materials/` follow one naming convention: lowercase, words joined by hyphens, a type first, and two-digit numbers so that they sort in order.
+
+| Folder | Pattern | Example |
+| --- | --- | --- |
+| `lectures/` | `lecture-NN-topic` | `lecture-08-concurrency.pptx` |
+| `sessions/` | `ps-NN[-lecturer][-code]` | `ps-08-dolav.pptx`, and its code in `ps-08-dolav-code/` |
+| `exams/` | `exam-YYYY-moed[-solution]` | `exam-2024-a-solution.pdf` |
+| `notes/` | a plain name | `lecture-notes.pdf` |
+
+Chapters and `course.yml` cite these paths, so rename a file in both places.
+
 ## Run locally
 
 Requires Node.js 22+.

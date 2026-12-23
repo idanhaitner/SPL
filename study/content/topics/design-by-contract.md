@@ -3,23 +3,23 @@ id: design-by-contract
 title: Safety and correctness
 blurb: "Which concurrent results are legal: invariants, preconditions, postconditions, safety, and correctness."
 sources:
-  - "materials/notes/lecture-notes.docx.pdf"
-  - "materials/lectures/Chapter 8 - Concurrency.pptx"
-  - "materials/lectures/Chapter 9 - Design by Contract.pptx"
-  - "materials/sessions/PS6-2026-1.pptx"
-  - "materials/sessions/spl_ps6_dolav.pptx"
-  - "materials/sessions/raceConditionPS6animated.pptx"
-  - "materials/sessions/SPL_PS5.pptx"
-  - "materials/exams/16-a.pdf"
-  - "materials/exams/16-a-solution.pdf"
-  - "materials/exams/18-a.pdf"
-  - "materials/exams/18-a-solution.pdf"
-  - "materials/exams/19-a.pdf"
-  - "materials/exams/19-a-solution.pdf"
-  - "materials/exams/19-b.pdf"
-  - "materials/exams/19-b-solution.pdf"
-  - "materials/exams/24-a.pdf"
-  - "materials/exams/24-a-solution.pdf"
+  - "materials/notes/lecture-notes.pdf"
+  - "materials/lectures/lecture-08-concurrency.pptx"
+  - "materials/lectures/lecture-09-design-by-contract.pptx"
+  - "materials/sessions/ps-06.pptx"
+  - "materials/sessions/ps-06-dolav.pptx"
+  - "materials/sessions/ps-06-race-animation.pptx"
+  - "materials/sessions/ps-05.pptx"
+  - "materials/exams/exam-2016-a.pdf"
+  - "materials/exams/exam-2016-a-solution.pdf"
+  - "materials/exams/exam-2018-a.pdf"
+  - "materials/exams/exam-2018-a-solution.pdf"
+  - "materials/exams/exam-2019-a.pdf"
+  - "materials/exams/exam-2019-a-solution.pdf"
+  - "materials/exams/exam-2019-b.pdf"
+  - "materials/exams/exam-2019-b-solution.pdf"
+  - "materials/exams/exam-2024-a.pdf"
+  - "materials/exams/exam-2024-a-solution.pdf"
 ---
 
 A concurrent run of a program can produce many different results. This chapter asks which of them are legal, and gives formal definitions for the answer.
@@ -127,7 +127,7 @@ public void increment() { count++; }
 
 ![Two threads both read 0, both add 1, and both write 1, so one increment is lost](../../web/public/figures/race-interleaving.svg)
 
-:::problem id=worked-counter-race title="An interleaving that loses an update" source="materials/sessions/PS6-2026-1.pptx" kind=worked solution_origin=source
+:::problem id=worked-counter-race title="An interleaving that loses an update" source="materials/sessions/ps-06.pptx" kind=worked solution_origin=source
 Show an interleaving in which two calls to `increment()` lose an update.
 
 ```java
@@ -381,7 +381,7 @@ The derived methods, `top`, `pop`, `isEmpty`, and `isFull`, need no separate con
 
 ### Defining safety
 
-:::definition id=def-safety title="Safety" source="materials/notes/lecture-notes.docx.pdf"
+:::definition id=def-safety title="Safety" source="materials/notes/lecture-notes.pdf"
 
 - **A safe object:** an object is safe if the invariants of every interface it implements hold throughout the program's run.
 - **A safe run:** a run of a program is safe if all of its objects are safe.
@@ -394,7 +394,7 @@ The derived methods, `top`, `pop`, `isEmpty`, and `isFull`, need no separate con
 
 The lecture slides present the same three clauses as a contract that also says whose bug it is when a clause turns out false.
 
-:::definition id=def-dbc title="Precondition, invariant, and postcondition" source="materials/lectures/Chapter 9 - Design by Contract.pptx"
+:::definition id=def-dbc title="Precondition, invariant, and postcondition" source="materials/lectures/lecture-09-design-by-contract.pptx"
 
 - **Precondition:** the condition the caller must establish before the call. The method may assume it.
 - **A broken precondition:** the method's behavior is undefined, and the bug belongs to the caller.
@@ -413,7 +413,7 @@ Defensive programming and a contract answer different questions.
 - **Defensive programming** checks the inputs at run time and throws an exception when an input is invalid.
 - **A contract** decides, at design time, who is responsible for making sure the data is valid. The method does not have to re-check what the caller already promised.
 
-:::problem id=worked-crop-contract title="The contract for crop" source="materials/lectures/Chapter 9 - Design by Contract.pptx" kind=worked solution_origin=source
+:::problem id=worked-crop-contract title="The contract for crop" source="materials/lectures/lecture-09-design-by-contract.pptx" kind=worked solution_origin=source
 State the precondition, the invariant, and the postcondition of `crop`, an image method that keeps only the rectangle starting at (`x`, `y`) with width `w` and height `h`.
 
 ```java
@@ -448,7 +448,7 @@ void crop(int x, int y, int w, int h);
 
 How do you formally define the problems of the scenario that printed `HelGoodbyelo`, and of the run that took the even number from 0 to 2?
 
-:::definition id=def-correctness title="Correctness" source="materials/notes/lecture-notes.docx.pdf"
+:::definition id=def-correctness title="Correctness" source="materials/notes/lecture-notes.pdf"
 The idea of correctness describes the run of a program, beyond the correctness of each of its objects.
 
 - **A serial run is correct** if every method that was run satisfied the postcondition defined for it. In other words, all the operations in the code ran correctly.
@@ -473,7 +473,7 @@ So the run that reached 3 is neither safe nor correct, and the run that reached 
 
 ## Practice
 
-:::problem id=ps6-counter-race title="A counter without a lock" source="materials/sessions/PS6-2026-1.pptx" kind=exercise solution_origin=source
+:::problem id=ps6-counter-race title="A counter without a lock" source="materials/sessions/ps-06.pptx" kind=exercise solution_origin=source
 - Two threads each run a `Runnable` whose `run` calls `cnt.increment()` once.
 - Both share the same `Counter` object `cnt`.
 - The constructor starts `count` at 0.
@@ -508,7 +508,7 @@ Those are the three steps of `count++`: read `count` into a register, add 1 to t
 
 :::
 
-:::problem id=dolav-ps6-five-increments title="Five increments each, fewer than five" source="materials/sessions/raceConditionPS6animated.pptx" kind=exercise solution_origin=derived
+:::problem id=dolav-ps6-five-increments title="Five increments each, fewer than five" source="materials/sessions/ps-06-race-animation.pptx" kind=exercise solution_origin=derived
 - Two threads, T1 and T2, share the field `count`, which starts at 0.
 - Each thread runs the loop below once.
 - Each `count++` is three steps: read `count` into the thread's own register `r`, add 1 to `r`, write `r` back to `count`.
@@ -539,7 +539,7 @@ Which schedule leaves `count` at 2, the smallest possible result?
 :::
 :::
 
-:::problem id=ps5-stack-contract title="The contract for Stack" source="materials/sessions/SPL_PS5.pptx" kind=exercise solution_origin=source
+:::problem id=ps5-stack-contract title="The contract for Stack" source="materials/sessions/ps-05.pptx" kind=exercise solution_origin=source
 - `Stack` has `push`, `top`, `isEmpty`, and `size`.
 - `push` rejects null.
 - `top` returns the last pushed element and does not remove it.
@@ -574,7 +574,7 @@ Which of these belong to the contract of `Stack`?
 :::
 :::
 
-:::problem id=prac-dbc-counter title="A contract for a bounded counter" source="materials/lectures/Chapter 9 - Design by Contract.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-dbc-counter title="A contract for a bounded counter" source="materials/lectures/lecture-09-design-by-contract.pptx" kind=exercise solution_origin=derived
 A `Counter` counts from 0 up to a maximum that is fixed when it is created.
 
 ```java
@@ -608,7 +608,7 @@ The precondition of `inc` is {{=get() < max()|get() <= max()|none}}. Its postcon
 :::
 :::
 
-:::problem id=prac-dbc-safe-correct title="Safe, correct, or neither?" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-dbc-safe-correct title="Safe, correct, or neither?" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 This `Even` starts at 0, and its invariant is `get() % 2 == 0`. Two threads each call `next()` once on the same object, with no synchronization.
 
 ```java
@@ -654,7 +654,7 @@ A run that ends at 3 is {{=neither safe nor correct|safe but not correct|correct
 - **The usual traps:** an invariant that forgets the empty case, or a postcondition that holds only if no other code touches the object at the same time.
 :::
 
-:::problem id=exam-18a-q2 title="A bounded stack" source="materials/exams/18-a.pdf" kind=exam solution_origin=derived
+:::problem id=exam-18a-q2 title="A bounded stack" source="materials/exams/exam-2018-a.pdf" kind=exam solution_origin=derived
 - `Stack<T>` is bounded.
 - `push` may store null. `pop` removes an element.
 - `size`: current number of elements.
@@ -691,7 +691,7 @@ Which of these belong to the contract of the bounded `Stack<T>`?
 
 :::
 
-:::problem id=exam-19a-q2 title="The invariant of a tree" source="materials/exams/19-a.pdf" kind=exam solution_origin=derived
+:::problem id=exam-19a-q2 title="The invariant of a tree" source="materials/exams/exam-2019-a.pdf" kind=exam solution_origin=derived
 A sorted binary tree stores values so they can be found fast.
 
 - Each object is one node plus everything below it.

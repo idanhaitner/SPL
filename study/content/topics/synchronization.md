@@ -3,23 +3,24 @@ id: synchronization
 title: Synchronization
 blurb: "Immutable objects, locks and their protocols, visibility, thread-safe class patterns, and lock-free compare-and-set."
 sources:
-  - "materials/notes/lecture-notes.docx.pdf"
-  - "materials/lectures/Chapter 8 - Concurrency.pptx"
-  - "materials/sessions/PS6-2026-1.pptx"
-  - "materials/sessions/spl_ps6_dolav.pptx"
-  - "materials/sessions/spl_ps7_dolav.pptx"
-  - "materials/sessions/SPL_PS8.pptx"
-  - "materials/sessions/SPL_PS10.pptx"
-  - "materials/exams/15-a.pdf"
-  - "materials/exams/15-a-solution.pdf"
-  - "materials/exams/17-a.pdf"
-  - "materials/exams/17-a-solution.pdf"
-  - "materials/exams/17-b.pdf"
-  - "materials/exams/17-b-solution.pdf"
-  - "materials/exams/20-b.pdf"
-  - "materials/exams/20-b-solution.pdf"
-  - "materials/exams/24-c.pdf"
-  - "materials/exams/24-c-solution.pdf"
+  - "materials/notes/lecture-notes.pdf"
+  - "materials/lectures/lecture-08-concurrency.pptx"
+  - "materials/sessions/ps-06.pptx"
+  - "materials/sessions/ps-06-dolav.pptx"
+  - "materials/sessions/ps-07-dolav.pptx"
+  - "materials/sessions/ps-08.pptx"
+  - "materials/sessions/ps-08-dolav.pptx"
+  - "materials/sessions/ps-10.pptx"
+  - "materials/exams/exam-2015-a.pdf"
+  - "materials/exams/exam-2015-a-solution.pdf"
+  - "materials/exams/exam-2017-a.pdf"
+  - "materials/exams/exam-2017-a-solution.pdf"
+  - "materials/exams/exam-2017-b.pdf"
+  - "materials/exams/exam-2017-b-solution.pdf"
+  - "materials/exams/exam-2020-b.pdf"
+  - "materials/exams/exam-2020-b-solution.pdf"
+  - "materials/exams/exam-2024-c.pdf"
+  - "materials/exams/exam-2024-c-solution.pdf"
 ---
 
 This chapter goes through the ways to keep a concurrent run safe and correct. The methods differ, and so do their costs.
@@ -116,7 +117,7 @@ synchronized (o) {     // lock(o)
 }                      // unlock(o)
 ```
 
-:::definition id=def-critical-section title="Critical section and mutual exclusion" source="materials/lectures/Chapter 8 - Concurrency.pptx"
+:::definition id=def-critical-section title="Critical section and mutual exclusion" source="materials/lectures/lecture-08-concurrency.pptx"
 A **critical section** (אזור קריטי) is a stretch of code that at most one thread may execute at a given moment.
 
 - **Mutual exclusion (מניעה הדדית)** is the guarantee that only one thread at a time is inside the critical section. A lock, also called a mutex, enforces it.
@@ -454,8 +455,37 @@ With one thread this works. With two, both can see `null` and each builds its ow
 
 - **Eager initialization:** `private static final ClassicSingleton instance = new ClassicSingleton();`. The instance is built when the class is loaded, so there is no race. The cost: it is built even if the program never uses it.
 - **A `synchronized` getter:** correct, because the check and the construction are one critical section. The cost: every later call still takes the lock, and may be blocked.
-- **Checking for `null` twice,** once before taking the lock and once inside it, tries to skip the lock on later calls. The session's answer is that it does not solve the problem, because of Java's optimizations.
+- **Checking for `null` twice** tries to skip the lock on later calls. It looks correct, and it is not.
 - **A holder class:** the session's solution.
+
+**Why checking twice fails.** This version is called **double-checked locking**. Look at the first `if`, which runs without the lock.
+
+```java
+public static ClassicSingleton getInstance() {
+    if (instance == null) {                               // first check, no lock
+        synchronized (ClassicSingleton.class) {
+            if (instance == null)                         // second check, with the lock
+                instance = new ClassicSingleton();
+        }
+    }
+    return instance;
+}
+```
+
+The second check is needed: while a thread waited for the lock, another thread may have built the instance. The problem is the line with `new`, which is not one atomic step. It allocates memory, runs the constructor, and stores the address in `instance`. The compiler and the processor may store the address **before** the constructor has finished.
+
+| Step | T1, inside the lock | T2 |
+| --- | --- | --- |
+| 1 | Allocates memory for the object | |
+| 2 | Stores the address in `instance` | |
+| 3 | | First check: `instance` is not `null`, so it skips the lock |
+| 4 | | Returns, and uses an object whose constructor has not finished |
+| 5 | Runs the constructor | |
+
+- **A temporary variable does not help.** Writing `ClassicSingleton x = new ClassicSingleton(); instance = x;` looks safer, but the compiler may turn it back into the same code.
+- **Beyond the session:** declaring `instance` as `volatile` forbids this reordering and repairs the code. The holder class is simpler.
+
+**The holder class.** The instance sits in a small inner class of its own.
 
 ```java
 class Singleton {
@@ -510,6 +540,8 @@ public void next() {
 - **T1 and T2 both read 0** and both compute 2.
 - **Only one `compareAndSet(0, 2)` succeeds.** The other finds 2 instead of 0, so it fails.
 - **The loser loops:** it reads 2, computes 4, and succeeds. The result is 4, and no thread was ever blocked.
+- **How long can a thread loop?** A round fails only because another thread succeeded. If n threads call `next` once at the same time, the first needs one round, the second at most two, and the last at most n.
+- **Is it faster than a lock?** Often, because no thread is put to sleep and woken again. It is not a rule: when many threads fight over one cell, the failed rounds are wasted work.
 - **Ready-made:** `AtomicInteger` already has this loop inside methods such as `incrementAndGet()` and `addAndGet(2)`.
 
 **The same pattern on a linked list.** Adding at the head is "read the head, build a link pointing at it, make it the new head". Two threads can both read the same head, and one link is lost. With CAS, the loser simply retries.
@@ -526,6 +558,22 @@ public void add(T obj) {
 }
 ```
 
+Removing the first link uses the same loop. The check for an empty list is inside the loop, because the list may become empty between two rounds.
+
+```java
+public T removeFirst() {
+    Link<T> oldHead;
+    do {
+        oldHead = head.get();
+        if (oldHead == null) throw new NoSuchElementException();
+    } while (!head.compareAndSet(oldHead, oldHead.getNext()));
+    return oldHead.getData();
+}
+```
+
+- **Methods that only read need no loop.** `size` and `contains` read `head` once and walk from there. A link never changes after it is built, so they see the list exactly as it was at that moment.
+- **The difference is easy to see.** Two threads each add 100,000 items. The lock-free list always ends with 200,000. In one run, Java's regular `LinkedList` ended with 188,393, because links were lost.
+
 **Set a link only if it is still empty.** Exam solutions often use one `compareAndSet(null, ...)` with no loop. Here `left` is an `AtomicReference` to the left child of a tree node:
 
 ```java
@@ -534,6 +582,58 @@ if (!left.compareAndSet(null, new Node<>(data)))   // another thread filled it f
 ```
 
 A plain `if (left == null) left = new Node<>(data);` is a check-then-act race: two threads can both see `null`, and one new node overwrites the other.
+
+### Three traps with compareAndSet
+
+Using an atomic class does not make the code around it safe. The practical session shows three ways to get it wrong.
+
+**Trap 1: the check is outside the loop.** A balance may never go below zero. This `withdraw` checks once, and then retries only the update.
+
+```java
+public boolean withdraw(int amount) {
+    if (balance.get() < amount) return false;      // checked once, too early
+    int old;
+    do {
+        old = balance.get();
+    } while (!balance.compareAndSet(old, old - amount));
+    return true;
+}
+```
+
+The balance is 100, and two threads withdraw 80 each.
+
+| Step | T1 | T2 | Balance |
+| --- | --- | --- | --- |
+| 1 | Checks: 100 is enough | Checks: 100 is enough | 100 |
+| 2 | Reads 100, sets 20 | | 20 |
+| 3 | | Reads 20, sets -60 | -60 |
+
+T2's `compareAndSet` succeeded, because 20 really was the current value. Nobody asked again whether 20 is enough. **Every decision that depends on the old value must be made inside the loop, on the value that `compareAndSet` will compare:**
+
+```java
+do {
+    old = balance.get();
+    if (old < amount) return false;                // checked again in every round
+} while (!balance.compareAndSet(old, old - amount));
+```
+
+**Trap 2: two atomic variables are not one atomic step.** `x` starts at 100 and `y` at 0. `transfer` lowers `x` by 1 in one loop, and then raises `y` by 1 in a second loop. `total` returns `x.get() + y.get()`. The sum should always be 100.
+
+- **`total` can return 99:** it runs between the two loops of `transfer`.
+- **`total` can return 101:** it reads `x` as 100, then a whole `transfer` runs, and then it reads `y` as 1.
+
+The fix is to keep both values in one immutable object, and to hold that object in a single `AtomicReference`. Then one `compareAndSet` replaces both values together, and one `get` reads both together.
+
+**Trap 3: references are compared with `==`.** `compareAndSet` on an `AtomicReference` asks whether it is the **same object**, not whether the contents are equal.
+
+```java
+AtomicReference<String> ref = new AtomicReference<>(new String("hello"));
+ref.compareAndSet(new String("hello"), "world");    // false: equal text, another object
+```
+
+So the expected value must be the reference that `get` returned, never a new object that looks the same.
+
+### What lock-free gives, and what it does not
 
 **The limits of lock-free code,** from the practical session:
 
@@ -587,7 +687,7 @@ int main() {
 
 ## Practice
 
-:::problem id=dolav-ps7-ready-flag title="A heater that should stop" source="materials/sessions/spl_ps7_dolav.pptx" kind=exercise solution_origin=derived
+:::problem id=dolav-ps7-ready-flag title="A heater that should stop" source="materials/sessions/ps-07-dolav.pptx" kind=exercise solution_origin=derived
 - The heater thread spins in a loop until `running` becomes `false`, and then prints `target`.
 - The main thread sets `target`, and then clears `running`.
 - No lock is used, and no field is `volatile`.
@@ -636,7 +736,7 @@ Now only `running` is changed, to `static volatile boolean running = true;`. Whi
 :::
 :::
 
-:::problem id=ps6-average-safe title="A parallel average" source="materials/sessions/PS6-2026-1.pptx" kind=exercise solution_origin=derived
+:::problem id=ps6-average-safe title="A parallel average" source="materials/sessions/ps-06.pptx" kind=exercise solution_origin=derived
 - `arrAverage` splits the array into `numThreads` slices, one thread per slice.
 - Each thread sums its own slice, and stores the result in its own cell of `partialSums`.
 - The main thread joins every thread, adds the cells, and divides by the array's length.
@@ -705,7 +805,7 @@ Which of these are true?
 
 :::
 
-:::problem id=ps8-singleton title="One configuration object" source="materials/sessions/SPL_PS8.pptx" kind=exercise solution_origin=derived
+:::problem id=ps8-singleton title="One configuration object" source="materials/sessions/ps-08.pptx" kind=exercise solution_origin=derived
 - **A singleton** is a class that should have exactly one instance in the whole program.
 - `AppConfig` holds the settings of a program, so it is a singleton.
 - It is **lazy**: it creates the instance only on the first call to `getInstance`.
@@ -769,7 +869,98 @@ Which claims about `SyncConfig` are true?
 
 :::
 
-:::problem id=ps10-lock-guard title="A lock in C++" source="materials/sessions/SPL_PS10.pptx" kind=exercise solution_origin=derived
+:::problem id=dolav-ps8-withdraw title="A gift card that goes below zero" source="materials/sessions/ps-08-dolav.pptx" kind=exercise solution_origin=derived
+- A gift card starts with 100. Two cash registers are two threads, and each one tries to charge 80 to the same card.
+- `compareAndSet(old, next)` writes `next` only if the value is still `old`, in one atomic step.
+
+```java
+class GiftCard {
+    private final AtomicInteger balance = new AtomicInteger(100);
+
+    public boolean charge(int amount) {
+        if (balance.get() < amount)
+            return false;
+        int old;
+        do {
+            old = balance.get();
+        } while (!balance.compareAndSet(old, old - amount));
+        return true;
+    }
+}
+```
+
+:::check id=dolav-ps8-withdraw-q1
+Both registers call `charge(80)` at the same time. Which final balances are possible?
+
+- [x] 20
+- [x] -60
+- [ ] 100
+- [ ] 60
+
+- **20:** one register finishes before the other one checks. The second sees 20 and gets `false`.
+- **-60:** both pass the `if` while the balance is 100. One sets 20. The other then reads 20 and sets -60.
+- **Never 100 or 60:** the first register to check always sees 100, so at least one charge of 80 goes through.
+:::
+
+:::check id=dolav-ps8-withdraw-q2
+What repairs `charge`, with no lock?
+
+- [ ] Checking the balance twice before the loop
+- [x] Checking the balance inside the loop, on the value just read
+- [ ] Checking the balance after the loop, and returning `false` if it is negative
+
+- **Inside the loop,** the value that was checked is the same value that `compareAndSet` compares. If it changed, the round fails and the check runs again.
+- **Before the loop,** any number of checks can become outdated before the update.
+- **After the loop,** the money is already gone, and another thread may have seen the negative balance.
+:::
+:::
+
+:::problem id=dolav-ps8-two-atomics title="Moving players between two teams" source="materials/sessions/ps-08-dolav.pptx" kind=exercise solution_origin=derived
+- A game has 10 players: 10 on the red team, and 0 on the blue team.
+- `incrementAndGet` and `decrementAndGet` each change one number in one atomic step.
+
+```java
+class Teams {
+    private final AtomicInteger red = new AtomicInteger(10);
+    private final AtomicInteger blue = new AtomicInteger(0);
+
+    public void moveOne() {
+        red.decrementAndGet();
+        blue.incrementAndGet();
+    }
+
+    public int total() { return red.get() + blue.get(); }
+}
+```
+
+:::check id=dolav-ps8-two-atomics-q1
+One thread calls `moveOne()` once, while another thread calls `total()` once. What can `total()` return?
+
+- [x] 9
+- [x] 10
+- [x] 11
+- [ ] 8
+
+- **9:** `total` runs after the red team lost a player and before the blue team got one.
+- **10:** `total` runs entirely before or after the move.
+- **11:** `total` reads red as 10, then the whole move happens, and then it reads blue as 1.
+- **Not 8:** only one player moves, so the sum is off by at most one.
+:::
+
+:::check id=dolav-ps8-two-atomics-q2
+Which change makes `total()` always return 10, without a lock?
+
+- [ ] Making both fields `volatile`
+- [ ] Reading blue before red in `total`
+- [x] Keeping both numbers in one immutable object, replaced by a single `compareAndSet`
+
+- **One object, one step:** a reader gets either the old pair or the new pair, never half of each.
+- **`volatile`** makes each write visible, but the move is still two separate steps.
+- **Changing the order of reading** only changes which wrong sums are possible.
+:::
+:::
+
+:::problem id=ps10-lock-guard title="A lock in C++" source="materials/sessions/ps-10.pptx" kind=exercise solution_origin=derived
 - This Java program prints a task's id while holding a shared lock, on a worker thread, and waits for that thread.
 - The exercise translates it into C++.
 
@@ -832,7 +1023,7 @@ Every task locks before printing. Why must all tasks use the **same** mutex?
 
 :::
 
-:::problem id=prac-sync-immutable title="An immutable vote tally" source="materials/lectures/Chapter 8 - Concurrency.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-sync-immutable title="An immutable vote tally" source="materials/lectures/lecture-08-concurrency.pptx" kind=exercise solution_origin=derived
 - A `Tally` holds the number of votes for one candidate. The number is never negative.
 - A `Tally` never changes after it is built. `plus` returns a new object instead.
 
@@ -884,7 +1075,7 @@ System.out.println(t.get());
 :::
 :::
 
-:::problem id=prac-sync-protocols title="Locks for a parking garage" source="materials/lectures/Chapter 8 - Concurrency.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-sync-protocols title="Locks for a parking garage" source="materials/lectures/lecture-08-concurrency.pptx" kind=exercise solution_origin=derived
 Two protocols for using locks in a class:
 
 - **Protocol A, full synchronization:** every access to a field, reading or writing, holds the lock on `this`.
@@ -939,7 +1130,7 @@ What is wrong with it?
 :::
 :::
 
-:::problem id=prac-sync-add-if-absent title="Calling the next patient" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-sync-add-if-absent title="Calling the next patient" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 - Java's `Vector` is thread-safe: each of its methods is `synchronized`, so it locks the vector itself.
 - A clinic keeps its waiting patients in one `Vector`. Every `Nurse` gets the **same** vector.
 - `remove(0)` removes and returns the first item. On an empty vector it throws an exception.
@@ -988,7 +1179,7 @@ Which change makes `callNext` correct?
 
 :::
 
-:::problem id=exam-20b-q2 title="Ordering threads with atomic variables" source="materials/exams/20-b.pdf" kind=exam solution_origin=source
+:::problem id=exam-20b-q2 title="Ordering threads with atomic variables" source="materials/exams/exam-2020-b.pdf" kind=exam solution_origin=source
 This question synchronizes threads with atomic variables only: no `synchronized` and no semaphores.
 
 - **`compareAndSet(expected, update)`** is atomic. It writes `update` only if the value is still `expected`, and returns whether it did.
@@ -1031,7 +1222,7 @@ After `C`, `t3` frees {{=the A flag|the B and C flag}}.
 
 :::
 
-:::problem id=exam-24c-q2 title="A set as a linked list" source="materials/exams/24-c.pdf" kind=exam solution_origin=source
+:::problem id=exam-24c-q2 title="A set as a linked list" source="materials/exams/exam-2024-c.pdf" kind=exam solution_origin=source
 The class `SetImpl` keeps the elements of a set in a linked list. It has no synchronization at all.
 
 - **`add`** walks to the end of the list. It adds a new link only if the element is not there yet.

@@ -3,9 +3,9 @@ id: memory-model
 title: The memory model
 blurb: "Memory as the hardware, the operating system, and a language see it; the stack and heap models; and the regions of a C++ process."
 sources:
-  - "materials/notes/lecture-notes.docx.pdf"
-  - "materials/lectures/Chapter 1 - The Memory Model.pptx"
-  - "materials/sessions/SPL_PS2 (1).pptx"
+  - "materials/notes/lecture-notes.pdf"
+  - "materials/lectures/lecture-01-memory-model.pptx"
+  - "materials/sessions/ps-02.pptx"
 ---
 
 The word "memory" means different things depending on who is looking at it. This chapter looks at it three times, and then builds the two models, the stack and the heap, that the rest of the course draws on.
@@ -45,7 +45,7 @@ The processor and the RAM are connected by two buses.
 - **The data bus width** is the number of bits that can be read or written in one operation, the size of one memory "cell", called a word. It is also the size of the registers.
 - **The address bus width** fixes how much memory the processor can reach. A RAM larger than that cannot be fully addressed, because each cell's address is described only by the bits of the address bus. For example, 32 address bits can address 2³² bytes, which is 4 GB.
 
-:::definition id=def-von-neumann title="The von Neumann machine" source="materials/lectures/Chapter 1 - The Memory Model.pptx"
+:::definition id=def-von-neumann title="The von Neumann machine" source="materials/lectures/lecture-01-memory-model.pptx"
 
 - **The parts:** a von Neumann machine has a processor (CPU), a bus, and one main memory (RAM) shared by code and data.
 - **The fetch-decode-execute cycle:** the processor repeatedly fetches the next instruction from memory, decodes it, and executes it.
@@ -65,7 +65,7 @@ Every processor has a set of operations it knows how to run, called its **instru
 - `READ 100 R1`: copy the contents of cell 100 in RAM into register R1.
 - `WRITE R2 200`: copy the contents of register R2 into cell 200 in RAM.
 
-:::problem id=worked-add-trace title="A trace of an addition" source="materials/notes/lecture-notes.docx.pdf" kind=worked solution_origin=source
+:::problem id=worked-add-trace title="A trace of an addition" source="materials/notes/lecture-notes.pdf" kind=worked solution_origin=source
 The variable `i` is stored in cell 3000 and the variable `j` in cell 4000. Translate the fragment into `READ`, `WRITE`, and `ADD` instructions.
 
 ```java
@@ -251,7 +251,7 @@ A process's virtual address space runs from low addresses to high addresses, and
 - **Why it matters:** almost every picture in this course is drawn on these regions, for example a pointer (מצביע) on the stack (מחסנית) that holds the address of a buffer on the heap (ערימה).
 - **The two growing regions,** the stack and the heap, start at opposite ends and grow toward each other, so the free space between them can be used by whichever one needs it.
 
-:::definition id=def-address-space title="The address space of a process" source="materials/lectures/Chapter 1 - The Memory Model.pptx"
+:::definition id=def-address-space title="The address space of a process" source="materials/lectures/lecture-01-memory-model.pptx"
 Every running process has its own range of addresses, divided into five main regions.
 
 | Region | Also called | Size | Release | Access |
@@ -333,7 +333,7 @@ Global variables, and local variables declared `static`, live in the static regi
 
 ### The stack frame
 
-:::definition id=def-stack-frame title="Stack frame" source="materials/lectures/Chapter 1 - The Memory Model.pptx"
+:::definition id=def-stack-frame title="Stack frame" source="materials/lectures/lecture-01-memory-model.pptx"
 
 - **A stack frame** (also called an activation record) is pushed onto the stack on every function call.
 - **It contains** the return address, the parameters that were passed, and the function's local variables.
@@ -375,7 +375,7 @@ While `foo` is running, the stack holds two frames.
 | `x` | In `foo`'s frame, value 8 | Gone when the frame is popped |
 | Return address | In `foo`'s frame, points back into `main` | Popped in order to perform the return, then gone |
 
-:::problem id=worked-frame-call title="The frame of a call" source="materials/lectures/Chapter 1 - The Memory Model.pptx" kind=worked solution_origin=source
+:::problem id=worked-frame-call title="The frame of a call" source="materials/lectures/lecture-01-memory-model.pptx" kind=worked solution_origin=source
 Where are `n` and `x` stored while `foo` is running, and what remains after `foo` returns?
 
 ```cpp
@@ -486,7 +486,7 @@ void leaky() {
 
 ![Inside leaky, the pointer on the stack points at the int on the heap. After the return the int is still there, and nothing points to it](../../web/public/figures/heap-leak.svg)
 
-:::problem id=worked-stack-array title="A pointer on the stack" source="materials/lectures/Chapter 1 - The Memory Model.pptx" kind=worked solution_origin=source
+:::problem id=worked-stack-array title="A pointer on the stack" source="materials/lectures/lecture-01-memory-model.pptx" kind=worked solution_origin=source
 Explain where `pa` is stored, where the array is stored, and what happens in memory if nobody calls `delete[]`.
 
 ```cpp
@@ -664,7 +664,7 @@ Two kinds of data cannot live on the stack, and need the heap instead.
 
 ## Practice
 
-:::problem id=ps2-stack-vs-heap title="Stack versus heap" source="materials/sessions/SPL_PS2 (1).pptx" kind=exercise solution_origin=source
+:::problem id=ps2-stack-vs-heap title="Stack versus heap" source="materials/sessions/ps-02.pptx" kind=exercise solution_origin=source
 `demo` declares four local variables.
 
 ```cpp
@@ -698,7 +698,7 @@ Where does each object live, and which release matches it?
 :::
 :::
 
-:::problem id=mm-pass-by-value title="Pass by value and a leak" source="materials/lectures/Chapter 1 - The Memory Model.pptx" kind=exercise solution_origin=derived
+:::problem id=mm-pass-by-value title="Pass by value and a leak" source="materials/lectures/lecture-01-memory-model.pptx" kind=exercise solution_origin=derived
 Look at memory twice: while `foo` is running, and again after it returns.
 
 ```cpp
@@ -738,7 +738,7 @@ After `foo` returns with no `delete`, what remains?
 :::
 :::
 
-:::problem id=mm-regions-quiz title="Which region holds the name" source="materials/lectures/Chapter 1 - The Memory Model.pptx" kind=exercise solution_origin=derived
+:::problem id=mm-regions-quiz title="Which region holds the name" source="materials/lectures/lecture-01-memory-model.pptx" kind=exercise solution_origin=derived
 A process has five regions: the code, initialized static data, uninitialized static data (BSS), the heap, and the stack, which holds one frame for each running call.
 
 ```cpp
@@ -786,7 +786,7 @@ After `note` returns, which are still present?
 :::
 :::
 
-:::problem id=mm-delete-forms title="delete and delete[]" source="materials/lectures/Chapter 1 - The Memory Model.pptx" kind=exercise solution_origin=derived
+:::problem id=mm-delete-forms title="delete and delete[]" source="materials/lectures/lecture-01-memory-model.pptx" kind=exercise solution_origin=derived
 Choose the matching release for each allocation.
 
 :::check id=mm-delete-forms-q1

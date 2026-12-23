@@ -3,9 +3,10 @@ id: networking
 title: Communication between processes
 blurb: "Why processes communicate, network layers, sockets and ports, and UDP versus TCP."
 sources:
-  - "materials/notes/lecture-notes.docx.pdf"
-  - "materials/lectures/Chapter 10 - Networking.pptx"
-  - "materials/sessions/PS9 2026.pptx"
+  - "materials/notes/lecture-notes.pdf"
+  - "materials/lectures/lecture-10-networking.pptx"
+  - "materials/sessions/ps-09.pptx"
+  - "materials/sessions/ps-09-dolav.pptx"
 ---
 
 In the chapters on concurrency, from [Threads](topic:concurrency) to [Synchronizers and liveness](topic:liveness), every program was **one process** with several threads inside it. The threads shared one memory, so they could work on the same objects. The hard part was to keep them from damaging those objects, and you learned to do that with locks and with `wait` and `notify`.
@@ -151,11 +152,46 @@ Here is the letter picture again, with a real message. A process sends the text 
 
 On the receiver's computer the same steps happen in the opposite order, from the bottom up, until the transport layer hands the bytes of `Hello` to the right process.
 
+### What each layer adds: encapsulation
+
+How does a layer "mark" or "address" the data? It puts a **header** in front of what it got from the layer above, and does not look inside. This is called **encapsulation**, and it works like envelopes: each layer puts the previous envelope into a bigger one, and writes its own details on the outside.
+
+Follow one real example. A user is logged in to a remote computer with SSH, a program for working on another machine. The user types `whoami` and presses Enter.
+
+| Layer | What it adds | What travels now |
+| --- | --- | --- |
+| Application (SSH) | Encrypts the text | `[SSH data]` |
+| Transport (TCP) | The two ports, 51514 to 22, and a sequence number | `[TCP [SSH data]]` |
+| Network (IP) | The two IP addresses, `192.0.2.10` to `198.51.100.20` | `[IP [TCP [SSH data]]]` |
+| Data link (Ethernet) | Two MAC addresses, and a check value at the end | `[Ethernet [IP [TCP [SSH data]]] check]` |
+
+- **A MAC address** is the address of one network interface, the hardware that connects a machine to a link. The data link layer uses it to reach the **next** machine only.
+- **The check value** at the end of the frame lets the receiver detect bits that were damaged on the link.
+- **On the receiving computer** each layer opens its own envelope, and hands the contents up: Ethernet to IP, IP to TCP, TCP to SSH.
+
+### From router to router
+
+The client and the server are rarely on the same link. The packet passes through routers, and each router opens only the outer envelope. It reads the target IP address, chooses the next hop, and puts the same packet into a **new frame**.
+
+Here is the packet above, on a route with two routers:
+
+| Hop | Source MAC | Target MAC | Source IP | Target IP | TTL |
+| --- | --- | --- | --- | --- | --- |
+| Client to router 1 | client | router 1 | `192.0.2.10` | `198.51.100.20` | 64 |
+| Router 1 to router 2 | router 1 | router 2 | `192.0.2.10` | `198.51.100.20` | 63 |
+| Router 2 to server | router 2 | server | `192.0.2.10` | `198.51.100.20` | 62 |
+
+- **The MAC addresses change at every hop.** They only say who passes the frame to whom on this link.
+- **The IP addresses stay the same** from end to end. They say where the packet came from and where it is going. (A router that does NAT is the exception: it does replace an address.)
+- **The TTL goes down by 1 at every router.** This number is explained next.
+
+So three kinds of address answer three questions. The MAC address: which machine is next? The IP address: which computer is the target? The port: which conversation on that computer?
+
 ### What the network layer does not promise
 
 Three facts about the network layer are useful background for the rest of the chapter.
 
-**A packet is a header plus a payload.** The header holds the address of the source, the address of the target, and a number called TTL (time to live). The TTL stops a packet from going around in circles forever. The payload is the data itself. Routers pass the packet from hop to hop.
+**A packet is a header plus a payload.** The header holds the address of the source, the address of the target, and a number called TTL (time to live). Every router lowers the TTL by 1, and a packet whose TTL reaches 0 is thrown away, so a packet cannot go around in circles forever. The payload is the data itself. Routers pass the packet from hop to hop.
 
 **The network layer makes no promises.** It does not promise that a packet arrives, and it does not promise the order in which packets arrive. Two packets that were sent one after the other may travel along different routes, and the second may arrive first, or not at all.
 
@@ -181,6 +217,8 @@ Each layer uses only the layer under it. The application writes and reads, the t
 - Application: our programs. Transport: a connection between two processes (TCP or UDP).
 - Network: packets, routers, and IP addresses. Data link: bits between neighbors.
 - The network layer does not promise arrival, and does not promise order.
+- Each layer wraps the data in its own header. TCP adds ports, IP adds IP addresses, and Ethernet adds MAC addresses.
+- At every hop the frame and its MAC addresses are new. The IP addresses stay, and the TTL goes down by 1.
 - Our programs talk only to the transport layer.
 
 ## Addresses, ports and sockets
@@ -205,6 +243,7 @@ A few more facts about addresses:
 - **Two versions.** IPv4 addresses have 32 bits. IPv6 addresses have 128 bits.
 - **Loopback.** The address `127.0.0.1`, also called `localhost`, is the loopback address. A host uses it to send to itself. So two processes on one machine can talk through sockets in exactly the same way as two processes on different machines.
 - **Broadcast.** The address `255.255.255.255` is used to send to all the computers on a network.
+- **Reserved.** The address `0.0.0.0` stands for the default network. It is not the address of any particular host.
 
 ### The port: which conversation on that computer
 
@@ -214,7 +253,7 @@ That is the job of the **port**. Think of an apartment building. The street addr
 
 A port is a number from 0 to 65535. A process marks each of its conversations with a port number, so it can manage several conversations, with several processes, at the same time.
 
-:::definition id=def-host-port title="IP address and port" source="materials/lectures/Chapter 10 - Networking.pptx"
+:::definition id=def-host-port title="IP address and port" source="materials/lectures/lecture-10-networking.pptx"
 
 - **IP address:** the address that identifies a machine (a host) on the network.
 - **Port:** a number that identifies one process or service on that host. Ports 1–1023 are reserved for well-known system services, such as HTTP on port 80 and FTP on port 21.
@@ -310,6 +349,23 @@ Even with UDP, whatever arrives is free of errors. The receiver will never get s
 
 How does TCP keep its promise over a network layer that promises nothing? It numbers the bytes. The receiver acknowledges what it got, and the sender sends again whatever was not acknowledged. The receiver puts the bytes back in order before the program reads them. UDP does none of this. It sends and forgets.
 
+### The handshake
+
+"First set up a connection" has an exact meaning in TCP. Before the first byte of data, the two sides exchange three short messages, called the **three-way handshake**.
+
+| Step | Who sends | Message | Meaning |
+| --- | --- | --- | --- |
+| 1 | Client | SYN | "I want to connect" |
+| 2 | Server | SYN + ACK | "I agree, and I heard you" |
+| 3 | Client | ACK | "I heard you too" |
+
+After step 3 both sides know that the other one is there and can hear them. Only then does data flow. In Java, `new Socket(host, port)` performs the handshake, and returns when the connection is ready.
+
+The headers show the same difference between the two protocols:
+
+- **A TCP header** holds the two ports, a **sequence number** (which bytes these are), an **acknowledgment number** (which bytes have arrived), a **window size** (how much more the receiver has room for), a checksum, and flags such as SYN and ACK.
+- **A UDP header** holds only the two ports, the length, and a checksum. With no numbers in it, UDP has no way to notice a missing datagram or to restore the order.
+
 ### What reaches the application
 
 TCP and UDP also differ in the **form** in which the data reaches the program. This difference shapes all the code in the rest of the chapter.
@@ -354,6 +410,7 @@ Which protocol preserves order and retransmits a lost segment?
 ### Recap: TCP and UDP
 
 - TCP is a phone call: a connection first, then a reliable, ordered stream of bytes.
+- The connection is set up by a three-way handshake: SYN, SYN + ACK, ACK.
 - UDP is a letter: no connection, every datagram carries the address, and nothing is guaranteed.
 - A UDP datagram arrives whole or not at all. A TCP stream has no message boundaries.
 - UDP never sends again. An application that needs every message must do that itself.
@@ -527,7 +584,7 @@ Compare this with the UDP trace. There, the server had one socket for everyone, 
 
 The server above has one thread, and it blocks in two places: in `accept`, and in `read`. The worked example below asks what happens to a second client that connects while the server is busy with the first one.
 
-:::problem id=worked-tcp-accept title="One accept" source="materials/lectures/Chapter 10 - Networking.pptx" kind=worked solution_origin=source
+:::problem id=worked-tcp-accept title="One accept" source="materials/lectures/lecture-10-networking.pptx" kind=worked solution_origin=source
 A second client connects while this server is blocked inside `read`. What happens, and what changes if the server loops back to `accept`?
 
 ```java
@@ -691,15 +748,28 @@ Different environments represent characters differently, so the two sides of a c
 - **Only the values 0 to 127 are the same in all encodings.** These are the English letters, the digits, the punctuation marks, and the control characters, such as the newline.
 - **UTF-8** uses one byte for each of those, and more bytes for other characters.
 
-Here are three characters in UTF-8. The bytes are written in hexadecimal.
+Here are some characters in UTF-8. The bytes are written in hexadecimal.
 
 | Character | Bytes in UTF-8 | Number of bytes |
 | --- | --- | --- |
 | `A` | `41` | 1 |
 | newline | `0A` | 1 |
 | א | `D7 90` | 2 |
+| ₪ | `E2 82 AA` | 3 |
+| 😊 | `F0 9F 98 8A` | 4 |
 
 So the text `Aא` followed by a newline travels as four bytes: `41 D7 90 0A`. Notice that the number of characters (three) is not the number of bytes (four). Framing by length counts bytes, not characters.
+
+**How does the reader know where a character ends?** The first byte of each character says how many bytes it has. A byte below `80` is a whole character. A first byte of the form `D7` starts a character of two bytes, `E2` three, and `F0` four. For example, the stream `41 D7 90 F0 9F 98 8A 42` is read like this:
+
+| Bytes taken | Character |
+| --- | --- |
+| `41` | `A` |
+| `D7 90` | א |
+| `F0 9F 98 8A` | 😊 |
+| `42` | `B` |
+
+One read from a TCP stream may end after `D7`, in the middle of a letter. So collect the bytes of the whole message first, and decode them after that.
 
 ### When the two sides disagree
 
@@ -707,13 +777,24 @@ A server encodes the line `א` with UTF-8, and a client decodes it with a differ
 
 | Step | Server | On the wire | Client |
 | --- | --- | --- | --- |
-| 1 | Encodes א with UTF-8 | `D7 90 0A` | |
+| 1 | Uses UTF-8 to encode א | `D7 90 0A` | |
 | 2 | | | Receives the three bytes, with no error |
 | 3 | | | Decodes `D7` as one character, and `90` as another character |
 | 4 | | | Decodes `0A` as a newline, correctly |
 | 5 | | | Has a line of two wrong characters instead of א |
 
 Nothing was lost on the way. TCP delivered every byte. The mistake is in the reading: the client used a different table. The newline survived, because its value is under 128, and those values are the same everywhere. This is why a newline is a safe delimiter.
+
+**The same mistake with a Hebrew file.** Hebrew has an older charset, `windows-1255`, which uses one byte for every Hebrew letter. The practical session saves one sentence twice, once in each charset, and reads each file with several charsets. This is what happens to its first word, שלום:
+
+| The bytes were written in | Read as UTF-8 | Read as windows-1255 | Read as windows-1252 (Western Europe) |
+| --- | --- | --- | --- |
+| UTF-8: `D7 A9 D7 9C D7 95 D7 9D` | שלום | Eight wrong characters | Eight wrong characters, most of them `×` pairs |
+| windows-1255: `F9 EC E5 ED` | `����` | שלום | `ùìåí` |
+
+- **Only the matching charset gives the word back.** No exception is thrown in any of the other cases.
+- **The bytes do not say which charset they are in.** The two sides have to agree on it, as part of the protocol.
+- **The sign `�`** means "these bytes are not legal in this charset". The original bytes are gone from the decoded text, so saving it again loses the word for good.
 
 ### Naming the charset in Java
 
@@ -806,6 +887,22 @@ interface ServerProtocol {
 
 The loop then does only four things: it reads a line, calls `processMessage`, sends the answer if there is one, and stops when `isEnd` returns true. The communication code no longer knows what the messages mean. A print server and a price server can share the same loop, and differ only in the object that implements `ServerProtocol`.
 
+### When the protocol and the client do not match
+
+A server can be correct line by line, and still leave a client stuck. The practical session's echo server shows two cases worth remembering. Its protocol returns `null` for the message `ping`, and for any other line it repeats the last three letters. Its client sends a line, and then always waits for one line back.
+
+**A reply that never comes.** The client sends `ping`. The protocol returns `null`, so the server sends nothing, and goes back to reading.
+
+| | Client | Server |
+| --- | --- | --- |
+| Now | Blocked in `readLine`, waiting for the reply | Blocked in `readLine`, waiting for the next message |
+
+Each side waits for the other, and neither will ever send. It is the deadlock of [Synchronizers and liveness](topic:liveness), between two processes. So a protocol must say not only what each reply looks like, but also **which messages get a reply**.
+
+**A message that ends the server.** The client sends `hi`. Taking the last three letters of a two-letter string throws a `RuntimeException`. The server catches only `IOException`, so its single thread ends, and the server is gone for every client. A server must treat every message as possibly wrong: check the input in the protocol, and answer a bad message with an error.
+
+### The next step
+
 The natural next step is a general server pattern that receives **all** the decisions in the list as parameters. That is the subject of [Server design and the reactor](topic:reactor).
 
 ## Other ways for processes to communicate
@@ -817,9 +914,9 @@ Sockets are one mechanism among several. The others are listed here only as a ma
 
 ## What we learned
 
-**Why.** Processes are isolated: they share no memory. To cooperate they exchange messages, most often as a client and a server, where the server waits and the client starts.
+**Why.** Processes are isolated: they share no memory. To cooperate they exchange messages, most often as a client and a server, where the server waits and the client starts. The protocol says what every message means, and also which messages get a reply.
 
-**The network.** It is built in layers: application, transport, network, and data link. Our programs talk to the transport layer through a socket. An IP address names a host, a port names one conversation or service on it, and four values together (the address and port of both sides) identify a conversation.
+**The network.** It is built in layers: application, transport, network, and data link. Each layer wraps the data in its own header, and every router builds a new frame around the same packet. Our programs talk to the transport layer through a socket. An IP address names a host, a port names one conversation or service on it, and four values together (the address and port of both sides) identify a conversation.
 
 **Two kinds of connection.** TCP is a phone call: a connection, and then a reliable and ordered stream of bytes. UDP is a letter: no connection, whole datagrams, and no promise that they arrive or keep their order.
 
@@ -835,6 +932,7 @@ To sum up, processes talk through sockets given by the transport layer, and choo
 | --- | --- |
 | Say which computer | An IP address, or a name that DNS translates |
 | Say which conversation on that computer | A port |
+| Pass a frame to the next machine on the way | A MAC address, in the data link layer |
 | Talk to a process on my own machine | The loopback address, `127.0.0.1` |
 | Send one short message, where speed matters more than arrival | UDP: `DatagramSocket` and `DatagramPacket` |
 | Be sure that every byte arrives, in order | TCP: `Socket` |
@@ -848,7 +946,7 @@ To sum up, processes talk through sockets given by the transport layer, and choo
 
 ## Practice
 
-:::problem id=prac-net-layers title="A photo on its way through the layers" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-net-layers title="A photo on its way through the layers" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A phone application uploads a photo to a server in another country. A network is built in four layers:
 
 | Layer | Its unit of data |
@@ -883,7 +981,41 @@ The upload is cut into many packets. What does the network layer promise about t
 :::
 :::
 
-:::problem id=prac-net-ports title="One port, three conversations" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=dolav-ps9-hops title="One packet, two routers" source="materials/sessions/ps-09-dolav.pptx" kind=exercise solution_origin=derived
+A laptop sends one packet to a server. On the way the packet passes through router 1 and then router 2.
+
+- **An IP address** identifies a computer on the network.
+- **A MAC address** identifies one network interface, and is used on a single link.
+- **TTL** is a number in the packet's header that every router lowers by 1.
+
+| Hop | Target MAC address | Target IP address | TTL |
+| --- | --- | --- | --- |
+| Laptop to router 1 | router 1 | the server | 64 |
+| Router 1 to router 2 | ? | ? | ? |
+| Router 2 to server | ? | ? | ? |
+
+:::check id=dolav-ps9-hops-q1
+On the hop from router 1 to router 2, the target MAC address belongs to {{=router 2|router 1|the server}}, the target IP address belongs to {{=the server|router 2|router 1}}, and the TTL is {{=63|64|62}}.
+
+- **The MAC address** names the next machine on this link, so it changes at every hop.
+- **The IP address** names the final target, so it stays the same all the way.
+- **The TTL** was lowered once, by router 1.
+:::
+
+:::check id=dolav-ps9-hops-q2
+Two routers point at each other by mistake, so a packet goes back and forth between them. What ends this?
+
+- [ ] The server notices that the packet is late, and cancels it
+- [x] The TTL reaches 0, and a router throws the packet away
+- [ ] The MAC addresses run out
+- [ ] Nothing, the packet goes around forever
+
+- **Every pass through a router lowers the TTL by 1,** so it must reach 0.
+- **The packet is lost.** The network layer never promised that it would arrive. If TCP is used, the sender notices that no acknowledgment came, and sends the data again.
+:::
+:::
+
+:::problem id=prac-net-ports title="One port, three conversations" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A chat server runs on the host `10.0.0.7` and listens on port 6000. Three clients are connected to it over TCP at the same time.
 
 | Conversation | Client address | Client port | Server address | Server port |
@@ -916,7 +1048,7 @@ A client that connects to the address `127.0.0.1` reaches {{=a process on its ow
 :::
 :::
 
-:::problem id=ps9-tcp-udp title="A parking sign: TCP or UDP" source="materials/sessions/PS9 2026.pptx" kind=exercise solution_origin=derived
+:::problem id=ps9-tcp-udp title="A parking sign: TCP or UDP" source="materials/sessions/ps-09.pptx" kind=exercise solution_origin=derived
 A sign at the entrance of a parking garage shows how many spots are free.
 
 - **Every 2 seconds** the sign sends one short request to the garage's server, and the server sends back one short reply, such as `17`.
@@ -962,7 +1094,7 @@ So the two sides must still agree on {{=a delimiter or a length prefix that mark
 :::
 :::
 
-:::problem id=prac-udp-readings title="A weather station that sends datagrams" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-udp-readings title="A weather station that sends datagrams" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A weather station on a roof sends the temperature to a server over UDP. It sends three datagrams, one after the other, in this order:
 
 ```text
@@ -1007,7 +1139,7 @@ The server wants to send `ok` back to the station after each reading. UDP has no
 :::
 :::
 
-:::problem id=prac-tcp-accept-loop title="A lunch-order server with one thread" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-tcp-accept-loop title="A lunch-order server with one thread" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A cafeteria runs a TCP server that takes lunch orders. A client connects, sends lines of text, and finishes with the line `done`. The server has a single thread.
 
 ```java
@@ -1052,7 +1184,7 @@ A server like this one, which finishes with one client before it accepts the nex
 :::
 :::
 
-:::problem id=prac-tcp-framing title="Two orders in one read" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-tcp-framing title="Two orders in one read" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A client of a coffee shop opens one TCP connection and writes two orders on it, each followed by a newline:
 
 ```java
@@ -1096,7 +1228,7 @@ Which change makes the server print each order correctly, in every run?
 :::
 :::
 
-:::problem id=prac-length-prefix title="A length in front of every message" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-length-prefix title="A length in front of every message" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A sensor and a server talk over TCP. They agreed on this framing: every message starts with **one byte that holds its length**, and then come exactly that many bytes of the message.
 
 The sensor sent two messages. These are the bytes on the stream, in order. A number stands for a length byte.
@@ -1129,7 +1261,7 @@ The sensor's messages are free text, and some of them contain line breaks. Why i
 :::
 :::
 
-:::problem id=prac-encoding-bytes title="Counting bytes, not letters" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-encoding-bytes title="Counting bytes, not letters" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A client sends the text `Aא` and then a newline to a server, encoded in UTF-8. This table shows the bytes of each character, in hexadecimal.
 
 | Character | Bytes in UTF-8 |
@@ -1160,7 +1292,46 @@ The server uses the newline as the delimiter that ends a message. The client and
 :::
 :::
 
-:::problem id=ps9-encoding title="Encoding at the two ends" source="materials/sessions/PS9 2026.pptx" kind=exercise solution_origin=derived
+:::problem id=dolav-ps9-utf8-stream title="How many characters arrived" source="materials/sessions/ps-09-dolav.pptx" kind=exercise solution_origin=derived
+A phone sends a short text in UTF-8. These are the bytes that arrive, in hexadecimal:
+
+`42 D7 91 E2 82 AA`
+
+In UTF-8, the first byte of a character says how many bytes the character has:
+
+| First byte | Bytes in the character |
+| --- | --- |
+| below `80` | 1 |
+| `D7` | 2 |
+| `E2` | 3 |
+
+:::check id=dolav-ps9-utf8-stream-q1
+How many characters did the phone send?
+
+- [ ] 6, one for each byte
+- [x] 3
+- [ ] 2
+- [ ] 4
+
+- **`42`** is below `80`, so it is a whole character, `B`.
+- **`D7 91`** is one character of two bytes, the letter ב.
+- **`E2 82 AA`** is one character of three bytes, the sign ₪.
+:::
+
+:::check id=dolav-ps9-utf8-stream-q2
+The server's first read returns only `42 D7`. The program decodes those two bytes at once, and decodes the rest when it arrives. What happens to the letter ב?
+
+- [ ] It is correct, because TCP delivers every byte in order
+- [x] It is lost, because its two bytes were decoded separately
+- [ ] It is correct, because UTF-8 repairs a character that was split
+
+- **`D7` alone is half a letter,** and so is `91` alone. Decoded separately, each becomes a wrong sign.
+- **TCP did its job.** All the bytes arrived, in order. It never promised where one read ends.
+- **The fix:** collect the bytes of the whole message, and only then decode them.
+:::
+:::
+
+:::problem id=ps9-encoding title="Encoding at the two ends" source="materials/sessions/ps-09.pptx" kind=exercise solution_origin=derived
 A server sends one line that holds the Hebrew letter א. In UTF-8 this letter is the two bytes `D7 90`.
 
 **The server** names the charset:
@@ -1207,7 +1378,7 @@ Which change fixes the client on every machine?
 
 :::
 
-:::problem id=prac-server-protocol title="Taking the protocol out of the loop" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-server-protocol title="Taking the protocol out of the loop" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 A TCP server reads lines from a client. Its loop does not know what the lines mean. It asks an object of type `ServerProtocol`.
 
 ```java
@@ -1256,5 +1427,58 @@ The team wants a second server that answers each line with its length, and ends 
 - **The loop only communicates:** it reads a line, asks the protocol, sends the answer, and asks whether to stop.
 - **The meaning of the messages lives in the protocol object:** how to react to a message, and when the conversation ends.
 - **So one loop can serve many servers,** each with its own class that implements `ServerProtocol`.
+:::
+:::
+
+:::problem id=dolav-ps9-silent-reply title="A ping with no answer" source="materials/sessions/ps-09-dolav.pptx" kind=exercise solution_origin=derived
+A client and a server talk over TCP, one line at a time. `readLine` blocks until a whole line arrives, or returns `null` when the other side closed the connection.
+
+The client's loop:
+
+```java
+while ((msg = user.readLine()) != null) {
+    out.println(msg);                       // send one line
+    System.out.println(in.readLine());      // wait for one line back
+}
+```
+
+The server has one thread. This is its loop, and the method that decides on the answer:
+
+```java
+while ((msg = in.readLine()) != null) {
+    String answer = answerTo(msg);
+    if (answer != null) out.println(answer);
+}
+
+String answerTo(String msg) {
+    if (msg.equals("ping")) return null;    // no answer
+    return msg.substring(0, 3);             // the first three letters
+}
+```
+
+:::check id=dolav-ps9-silent-reply-q1
+The user types `ping`. What happens?
+
+- [ ] The client prints `null` and goes on
+- [ ] The server closes the connection
+- [x] Both sides wait for each other forever
+- [ ] The client sends `ping` again
+
+- **The server sends nothing,** and goes back to waiting for the next line.
+- **The client is waiting for an answer,** so it does not send a next line.
+- **`readLine` returns `null` only when the connection is closed,** and nobody closed it.
+- **The fix is in the agreement between the two sides:** either every message gets an answer, or the client knows which ones do not.
+:::
+
+:::check id=dolav-ps9-silent-reply-q2
+Another user types `hi`. For a string of two letters, `substring(0, 3)` throws a `RuntimeException`. The server catches only `IOException`. What is the result?
+
+- [ ] Only this message is skipped
+- [ ] The client gets the text of the exception
+- [x] The server's only thread ends, so no client is served any more
+
+- **Nothing catches the exception,** so it leaves the loop and ends the thread.
+- **One bad message from one client stopped the service for everyone.**
+- **The fix:** check the message before using it, and answer a bad one with an error.
 :::
 :::

@@ -3,10 +3,10 @@ id: classes-and-objects
 title: Classes and objects
 blurb: "How an object is laid out in memory, initialized, created through a factory, and deleted."
 sources:
-  - "materials/notes/lecture-notes.docx.pdf"
-  - "materials/lectures/Chapter 3 - Classes and Objects.pptx"
-  - "materials/sessions/SPL_PS3.pptx"
-  - "materials/sessions/spl_ps4_dolav.pptx"
+  - "materials/notes/lecture-notes.pdf"
+  - "materials/lectures/lecture-03-classes-and-objects.pptx"
+  - "materials/sessions/ps-03.pptx"
+  - "materials/sessions/ps-04-dolav.pptx"
 ---
 
 Programming languages let you define information with a given structure, an object that holds fields and methods. This chapter follows an object through its life in memory.
@@ -31,7 +31,7 @@ A class defines the memory layout of its objects and the member functions that o
 - **Non-static data members:** each object gets its own copy of them.
 - **Member functions:** there is only one copy of each function, shared by all the objects of the class. How one shared function knows which object to work on is explained below, under `this`.
 
-:::definition id=def-class title="Class and struct" source="materials/lectures/Chapter 3 - Classes and Objects.pptx"
+:::definition id=def-class title="Class and struct" source="materials/lectures/lecture-03-classes-and-objects.pptx"
 A class is a set of data members and member functions, together with access rules.
 
 - **`class`:** its members are `private` unless you say otherwise.
@@ -299,7 +299,7 @@ A call like `a.print()` runs the one shared `print` function. The function knows
 
 The next example puts the initializer list and a `static` function together.
 
-:::problem id=worked-initializer title="The initializer list" source="materials/lectures/Chapter 3 - Classes and Objects.pptx" kind=worked solution_origin=source
+:::problem id=worked-initializer title="The initializer list" source="materials/lectures/lecture-03-classes-and-objects.pptx" kind=worked solution_origin=source
 Why must `Point` initialize `x` and `y` in the initializer list, and why does `Line` use a static function to initialize `len`?
 
 ```cpp
@@ -403,7 +403,7 @@ The versions the compiler writes copy each member one by one. That is correct fo
 
 ## Practice
 
-:::problem id=prac-classes-layout title="The cells of a Reader" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-classes-layout title="The cells of a Reader" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 `Reader` has three fields. Count cells this way: an `int` or a pointer takes one cell, and a `string` takes two. These questions look only at where things live.
 
 ```cpp
@@ -452,7 +452,7 @@ While `open` runs, which of these are on the heap?
 :::
 :::
 
-:::problem id=prac-classes-seat title="A constructor for Seat" source="materials/lectures/Chapter 3 - Classes and Objects.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-classes-seat title="A constructor for Seat" source="materials/lectures/lecture-03-classes-and-objects.pptx" kind=exercise solution_origin=derived
 This constructor assigns both fields in its body.
 
 ```cpp
@@ -505,7 +505,7 @@ public:
 
 :::
 
-:::problem id=prac-classes-const-calls title="Calls on a const object" source="materials/lectures/Chapter 3 - Classes and Objects.pptx" kind=exercise solution_origin=derived
+:::problem id=prac-classes-const-calls title="Calls on a const object" source="materials/lectures/lecture-03-classes-and-objects.pptx" kind=exercise solution_origin=derived
 This `Student` has a `const` member function, an ordinary one, and a `static` one. The object `a` is `const`.
 
 ```cpp
@@ -549,7 +549,7 @@ Someone adds `static int getYear() { return _year; }` to the class. The compiler
 :::
 :::
 
-:::problem id=prac-classes-factory title="Creating through a factory" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-classes-factory title="Creating through a factory" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 This `Student` uses the factory pattern.
 
 ```cpp
@@ -590,7 +590,7 @@ After `Student* c = Student::create("Gadi");`, which statements are true?
 :::
 :::
 
-:::problem id=prac-classes-destructor title="Which destructor prints first" source="materials/notes/lecture-notes.docx.pdf" kind=exercise solution_origin=derived
+:::problem id=prac-classes-destructor title="Which destructor prints first" source="materials/notes/lecture-notes.pdf" kind=exercise solution_origin=derived
 Each destructor prints its own name. `_tag` is an object field, and `_bag` holds the address of a `Bag` on the heap.
 
 ```cpp
