@@ -80,7 +80,7 @@ function Plant({ row, index, total, reviewTotal, marks, leader, you, geometry }:
   );
 }
 
-// The bed: the leaders' plants side by side, most chapters first, each as tall as the questions its student solved, with the four parts marked across them at the heights where they begin.
+// The bed: the leaders' plants side by side, most questions solved first, each as tall as the questions its student solved, with the four parts marked across them at the heights where they begin.
 export function Garden({ rows, you, total, reviewTotal, marks, partStarts }: { rows: RankedRow[]; you: string | null; total: number; reviewTotal: number; marks: number[]; partStarts: { label: string; num: number }[] }) {
   const shown = rows.filter((row) => !row.stale).slice(0, GARDEN_MAX);
   if (shown.length === 0) return null;

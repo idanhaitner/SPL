@@ -81,9 +81,9 @@ export function toRow(id: string, data: unknown): Row | null {
   };
 }
 
-// Most chapters first, then most solved, then whoever got there first. An exact tie shares a place.
+// Most solved first, then most chapters, then whoever got there first. An exact tie shares a place.
 export function rankRows(rows: Row[], now: number): RankedRow[] {
-  const sorted = rows.filter((row) => !row.hidden).sort((a, b) => b.chapters - a.chapters || b.solved - a.solved || a.reachedAt - b.reachedAt);
+  const sorted = rows.filter((row) => !row.hidden).sort((a, b) => b.solved - a.solved || b.chapters - a.chapters || a.reachedAt - b.reachedAt);
   return sorted.map((row, index) => {
     const tiedWith = sorted.findIndex((other) => other.chapters === row.chapters && other.solved === row.solved && other.reachedAt === row.reachedAt);
     return { ...row, place: (tiedWith === -1 ? index : tiedWith) + 1, stale: now - row.updatedAt > STALE_MS };

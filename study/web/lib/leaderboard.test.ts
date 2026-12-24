@@ -101,7 +101,11 @@ describe("toRow", () => {
 describe("rankRows", () => {
   it("ranks with shared places and drops hidden rows", () => {
     const ranked = rankRows([row("a", 3, 10, 5), row("b", 5, 1, 9), row("c", 3, 10, 5), row("d", 3, 10, 2), row("e", 9, 9, 1, { hidden: true })], 2000);
-    expect(ranked.map((r) => [r.id, r.place])).toEqual([["b", 1], ["d", 2], ["a", 3], ["c", 3]]);
+    expect(ranked.map((r) => [r.id, r.place])).toEqual([["d", 1], ["a", 2], ["c", 2], ["b", 4]]);
+  });
+  it("puts more solved ahead of more chapters, and uses chapters only to split a tie in solved", () => {
+    const ranked = rankRows([row("a", 1, 13, 1), row("b", 0, 56, 9), row("c", 0, 13, 0)], 2000);
+    expect(ranked.map((r) => [r.id, r.place])).toEqual([["b", 1], ["a", 2], ["c", 3]]);
   });
   it("marks rows idle for over 60 days as stale", () => {
     const now = STALE_MS + 5000;
