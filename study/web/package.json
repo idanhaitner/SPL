@@ -8,6 +8,7 @@
     "audit": "node scripts/audit.mjs",
     "test": "vitest run",
     "check:exercises": "tsx scripts/check-exercises.ts",
+    "check:home": "node scripts/check-home.mjs",
     "check:shell": "node scripts/check-shell.mjs",
     "check:chapter": "node scripts/check-chapter.mjs",
     "check:session": "node scripts/check-session.mjs",

@@ -113,8 +113,11 @@ function PartLabel({ label, leaf, leaves, berries, first, delay, locked }: { lab
   );
 }
 
-// The widest a line of a plate's text may be. A longer name wraps, so the plate never reaches across the headline beside the plant.
+// The widest a line of a plate's text may be. A longer name wraps.
 const TITLE_LINE_MAX = 280;
+// Where the text beside the plant ends and the bar above it ends, in the drawing's units, at the narrowest window that shows the wide stem.
+const TEXT_RIGHT = 870;
+const BAR_BOTTOM = 112;
 const TITLE_LINE_HEIGHT = 28;
 
 // Breaks a title into lines no wider than `max`, by measuring prefixes of the one text element that holds the whole title.
@@ -145,9 +148,12 @@ function LeafTitle({ title, leaf, size, delay }: { title: string; leaf: Leaf; si
   const plate = Math.max(0, ...lines.map((line) => line.width)) + 36;
   const height = 20 + TITLE_LINE_HEIGHT * Math.max(lines.length, 1);
   // The plate sits past the leaf's tip, on the side it points to, so it never covers the leaf it names.
-  const toLeft = Math.cos(radians) < 0 || tipX + 14 + plate > 1430;
-  const left = toLeft ? Math.min(leaf.x, tipX) - 14 - plate : tipX + 14;
-  const top = tipY - height / 2;
+  // It takes the other side when it would run off the drawing or under the headline.
+  const onLeft = Math.min(leaf.x, tipX) - 14 - plate;
+  const onRight = Math.max(leaf.x, tipX) + 14;
+  const toLeft = onRight + plate > 1430 || (Math.cos(radians) < 0 && onLeft >= TEXT_RIGHT);
+  const left = toLeft ? onLeft : onRight;
+  const top = Math.max(BAR_BOTTOM, tipY - height / 2);
   return (
     <g className="gh-leaf-title" aria-hidden="true" style={{ visibility: lines.length ? "visible" : "hidden", "--title-at": delay } as React.CSSProperties}>
       <rect x={left} y={top} width={plate} height={height} rx={24} />
