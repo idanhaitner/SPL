@@ -10,7 +10,7 @@ const browser = await chromium.launch();
 const failures = [];
 
 try {
-  for (const [width, scheme] of [[1440, "light"], [390, "dark"], [320, "light"]]) {
+  await Promise.all([[1440, "light"], [390, "dark"], [320, "light"]].map(async ([width, scheme]) => {
     const context = await browser.newContext({ viewport: { width, height: 844 }, colorScheme: scheme });
     await openCourse(context);
     for (const slug of slugs) {
@@ -19,7 +19,7 @@ try {
       page.on("pageerror", (error) => errors.push(error.message));
       page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
       await page.goto(`${base}/topics/${slug}/`, { waitUntil: "networkidle" });
-      const buttons = page.locator("nav.parts button");
+      const buttons = page.locator("nav.parts button:not(.branch-head)");
       const sections = Math.max(await buttons.count(), 1);
       for (let section = 0; section < sections; section += 1) {
         if (sections > 1) await buttons.nth(section).evaluate((button) => button.click());
@@ -44,9 +44,10 @@ try {
       await page.close();
     }
     await context.close();
-  }
+  }));
   // Going through a chapter to its end records it as read.
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await context.addInitScript(() => localStorage.setItem("study:systems-programming:player", '{"declined":true}'));
   const page = await context.newPage();
   await page.goto(`${base}/topics/run-time-environment/`, { waitUntil: "networkidle" });
   while (await page.getByRole("button", { name: "Continue", exact: true }).count()) await page.getByRole("button", { name: "Continue", exact: true }).click();
@@ -54,18 +55,33 @@ try {
   await page.waitForTimeout(200);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("study:systems-programming")));
   if (!saved.read?.includes("run-time-environment")) failures.push("Finish reading did not record the chapter");
-  // Reading chapter 1 opens chapter 2 and no further.
-  await page.goto(`${base}/topics/memory-model/`, { waitUntil: "networkidle" });
-  if (await page.locator(".locked-panel").count()) failures.push("Chapter 2 stayed locked after chapter 1 was read");
-  await page.goto(`${base}/topics/pointers/`, { waitUntil: "networkidle" });
-  if (!(await page.locator(".locked-panel").count())) failures.push("Chapter 3 opened before chapter 2 was read");
-  else if (!(await page.getByRole("link", { name: "Go to chapter 2" }).count())) failures.push("The locked chapter does not point to chapter 2");
-  await page.evaluate(() => {
+  // Every step of a chapter's session, found by skipping through it.
+  const stepsOf = async (slug) => {
+    await page.goto(`${base}/sessions/${slug}/`, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Start step 1" }).click();
+    const skip = page.getByRole("button", { name: "Skip for now" });
+    while (await skip.count()) await skip.click();
+    return page.evaluate((id) => JSON.parse(localStorage.getItem(`study:systems-programming:session:${id}`)).skipped, slug);
+  };
+  const finish = (slug, steps) => page.evaluate(([id, ids]) => {
     const value = JSON.parse(localStorage.getItem("study:systems-programming"));
-    localStorage.setItem("study:systems-programming", JSON.stringify({ ...value, read: [...value.read, "memory-model"] }));
+    localStorage.setItem("study:systems-programming", JSON.stringify({ ...value, read: [...new Set([...value.read, id])], solved: [...value.solved, ...ids] }));
     window.dispatchEvent(new Event("study-progress"));
-  });
-  if (await page.locator(".locked-panel").count()) failures.push("Chapter 3 stayed locked after chapter 2 was read");
+  }, [slug, steps]);
+  // Chapter 2 opens once chapter 1 is read and its practice is solved, and nothing further opens.
+  const firstSteps = await stepsOf("run-time-environment");
+  await page.goto(`${base}/topics/memory-model/`, { waitUntil: "networkidle" });
+  if (!(await page.locator(".locked-panel").count())) failures.push("Chapter 2 opened before chapter 1's practice was solved");
+  await finish("run-time-environment", firstSteps);
+  await page.waitForTimeout(50);
+  if (await page.locator(".locked-panel").count()) failures.push("Chapter 2 stayed locked after chapter 1 was finished");
+  const secondSteps = await stepsOf("memory-model");
+  await page.goto(`${base}/topics/pointers/`, { waitUntil: "networkidle" });
+  if (!(await page.locator(".locked-panel").count())) failures.push("Chapter 3 opened before chapter 2 was finished");
+  else if (!(await page.getByRole("link", { name: "Go to chapter 2" }).count())) failures.push("The locked chapter does not point to chapter 2");
+  await finish("memory-model", secondSteps);
+  await page.waitForTimeout(50);
+  if (await page.locator(".locked-panel").count()) failures.push("Chapter 3 stayed locked after chapter 2 was finished");
   await page.goto(`${base}/topics/pointers/#references`, { waitUntil: "networkidle" });
   const shown = await page.locator("#chapter-part h2").innerText();
   if (shown !== "References") failures.push(`a section link opened "${shown}"`);
@@ -76,7 +92,7 @@ try {
   if (!(await page.locator(".part-group").innerText()).startsWith("The memory of a C++ process")) failures.push("A subsection page does not name its section");
   const tallest = await page.evaluate(async () => {
     let most = 0;
-    for (const button of document.querySelectorAll("nav.parts button")) {
+    for (const button of document.querySelectorAll("nav.parts button:not(.branch-head)")) {
       button.click();
       await new Promise((done) => setTimeout(done, 30));
       most = Math.max(most, document.getElementById("chapter-part").offsetHeight);

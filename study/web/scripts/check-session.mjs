@@ -21,10 +21,12 @@ try {
 
   await page.getByRole("button", { name: "Start step 1" }).click();
   const skip = page.getByRole("button", { name: "Skip for now" });
+  // The step's Next shows twice, in the bar and under the question; these checks use the bar's.
+  const next = page.locator(".session-bar").getByRole("button", { name: /^(Next|Finish)$/ });
   const first = await page.locator(".practice-title").innerText();
 
   // A wrong answer stays locked: try each choice until the check goes wrong.
-  if ((await page.getByRole("button", { name: "Next", exact: true }).isDisabled()) !== true) fail("Next is open before answering");
+  if ((await next.isDisabled()) !== true) fail("Next is open before answering");
   await skip.click();
   await page.waitForTimeout(50);
   const leaf = page.locator(".step-leaf").first();
@@ -45,12 +47,12 @@ try {
     window.dispatchEvent(new Event("study-progress"));
   }, [KEY, stepId]);
   await page.waitForTimeout(50);
-  if (await page.getByRole("button", { name: /^(Next|Finish)$/ }).isDisabled()) fail("Next stayed locked on a solved step");
+  if (await next.isDisabled()) fail("Next stayed locked on a solved step");
   if (!(await page.locator(".step-leaf").nth(1).getAttribute("aria-label")).includes("(done)")) fail("A solved step's leaf is not done");
   if (await skip.count()) fail("Skip still shows on a solved step");
 
   // Back to a solved step still shows which leaf you are on.
-  await page.getByRole("button", { name: /^(Next|Finish)$/ }).click();
+  await next.click();
   await page.getByRole("button", { name: "Back", exact: true }).click();
   const ringed = await page.locator('.step-leaf[aria-current="step"]').evaluate((leaf) => ({ label: leaf.getAttribute("aria-label"), ring: getComputedStyle(leaf, "::before").content }));
   if (!ringed.label.includes("(done)") || ringed.ring === "none") fail("Back to a solved step does not mark the leaf you are on");
@@ -210,7 +212,9 @@ try {
   const start = await fresh.newPage();
   await start.goto(`${base}/`, { waitUntil: "networkidle" });
   const buds = await start.locator(".gh-stem-wide .gh-leaf.is-locked").count();
-  if (buds !== 15) fail(`A new student's plant has ${buds} buds, not 15`);
+  // A review has only a session and the last chapter only a reading page; all of them but the first are still shut.
+  const shut = new Set(["topics", "sessions"].flatMap((folder) => fs.readdirSync(path.resolve("out", folder)))).size - 1;
+  if (buds !== shut) fail(`A new student's plant has ${buds} buds, not ${shut}`);
   if (!(await start.locator(".gh-stem-wide .gh-stem-ghost").count())) fail("The plant shows no line for where it will grow");
   await start.goto(`${base}/sessions/pointers/`, { waitUntil: "networkidle" });
   if (!(await start.locator(".locked-panel").count()) || (await start.getByRole("button", { name: "Start step 1" }).count())) fail("A locked chapter's session is open");

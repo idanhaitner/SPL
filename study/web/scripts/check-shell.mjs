@@ -1,4 +1,5 @@
 // Browser check for the top bar, course drawer, glossary, and 404 page. Run after `npm run build`.
+import fs from "node:fs";
 import { chromium } from "playwright";
 import { startServer } from "./serve-out.mjs";
 
@@ -6,6 +7,9 @@ const { server, base } = await startServer();
 const browser = await chromium.launch();
 const failures = [];
 const fail = (message) => failures.push(message);
+// Each chapter has a reading page; a review only has a session.
+const CHAPTERS = fs.readdirSync("out/topics").length;
+const REVIEWS = fs.readdirSync("out/sessions").filter((id) => id.startsWith("bridge-")).length;
 const GROUND = { light: "rgb(242, 247, 238)", dark: "rgb(11, 42, 32)" };
 
 // Everything that must hold for the glossary and the 404, in one theme at one width.
@@ -103,9 +107,9 @@ try {
       const drawer = page.getByRole("dialog", { name: "Course" });
       if (!(await drawer.isVisible())) fail(`${label}: drawer did not open`);
       const rows = await drawer.locator("a.gh-row:not(.is-review)").count();
-      if (rows !== 16) fail(`${label}: drawer lists ${rows} chapters, not 16`);
+      if (rows !== CHAPTERS) fail(`${label}: drawer lists ${rows} chapters, not ${CHAPTERS}`);
       const reviews = await drawer.locator("a.gh-row.is-review").count();
-      if (reviews !== 6) fail(`${label}: drawer lists ${reviews} reviews, not 6`);
+      if (reviews !== REVIEWS) fail(`${label}: drawer lists ${reviews} reviews, not ${REVIEWS}`);
       await page.keyboard.press("Escape");
       await page.waitForTimeout(50);
       if (await drawer.isVisible()) fail(`${label}: Esc did not close the drawer`);
