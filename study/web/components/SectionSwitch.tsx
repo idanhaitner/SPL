@@ -135,7 +135,7 @@ export function SectionSwitch({ courseId, chapterId, stepIds, intro, parts, sess
             <button type="button" className="branch-head" aria-expanded={open} aria-controls={foldId} onClick={() => setPeek({ ...peek, [row.slug]: !open })}>
               <LeafMark className="stem-node" state={state} />
               <span className="branch-name">
-                <Inline text={row.title} />
+                <span><Inline text={row.title} /></span>
                 <span className="branch-meter" aria-label={`${read} of ${row.items.length} pages read`}>
                   <span className="branch-meter-track"><span style={{ width: `${(read / row.items.length) * 100}%` }} /></span>
                   {read}/{row.items.length}
@@ -180,7 +180,7 @@ export function SectionSwitch({ courseId, chapterId, stepIds, intro, parts, sess
         <section className="part-panel" id="chapter-part">
           {current.group && current.group.title !== current.title && (
             <p className="part-group">
-              <Inline text={current.group.title} />
+              <span><Inline text={current.group.title} /></span>
               <span>Part {siblings.indexOf(current) + 1} of {siblings.length}</span>
             </p>
           )}
@@ -191,7 +191,7 @@ export function SectionSwitch({ courseId, chapterId, stepIds, intro, parts, sess
           {previous ? (
             <button type="button" className="gh-quiet" onClick={() => show(index - 1)}>
               <Icon name="back" />
-              <Inline text={previous.title} />
+              <span><Inline text={previous.title} /></span>
             </button>
           ) : <span />}
           {upcoming ? (

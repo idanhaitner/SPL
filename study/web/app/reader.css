@@ -63,7 +63,7 @@
   .branch-fold, .branch-list li, .branch-chevron, .branch-meter-track > span { transition: none !important; }
 }
 .part-group { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; color: var(--muted); font-size: 0.9375rem; font-weight: 600; }
-.part-group span { color: var(--muted); font-weight: 400; }
+.part-group span + span { color: var(--muted); font-weight: 400; }
 
 /* Prose */
 .reader-body > .chapter-lead { margin-bottom: 40px; }

@@ -100,6 +100,36 @@ try {
     return most;
   });
   if (tallest > 5000) failures.push(`The memory model has a ${tallest}px section`);
+
+  // A title is several text runs. Directly inside a flex or grid box each run becomes its own item, and the title falls apart.
+  const whole = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await openCourse(whole);
+  const titles = await whole.newPage();
+  for (const url of ["/topics/reactor/", "/glossary/", "/sessions/rule-of-three/"]) {
+    await titles.goto(base + url, { waitUntil: "networkidle" });
+    if (url.startsWith("/sessions/")) {
+      await titles.getByRole("button", { name: "Start step 1" }).click();
+      const skip = titles.getByRole("button", { name: "Skip for now" });
+      while (await skip.count()) await skip.click();
+    }
+    const broken = await titles.evaluate(async () => {
+      const found = new Set();
+      const look = () => {
+        for (const { parentElement: box } of document.querySelectorAll("bdi")) {
+          const runs = [...box.childNodes].filter((node) => node.nodeName === "BDI" || (node.nodeType === 3 && node.textContent.trim()));
+          if (runs.length > 1 && /flex|grid/.test(getComputedStyle(box).display)) found.add(box.textContent.slice(0, 60));
+        }
+      };
+      look();
+      for (const button of document.querySelectorAll("nav.parts button:not(.branch-head)")) {
+        button.click();
+        await new Promise((done) => setTimeout(done, 30));
+        look();
+      }
+      return [...found];
+    });
+    for (const title of broken) failures.push(`${url}: the title "${title}" is split into pieces`);
+  }
 } finally {
   await browser.close();
   server.close();

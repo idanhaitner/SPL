@@ -80,6 +80,7 @@ function latinSpans(text: string): Array<[number, number]> {
   return merged;
 }
 
+// Returns several text runs side by side, so inside a flex or grid container wrap it in a span, or each run becomes its own item.
 export function Mixed({ text }: { text: string }) {
   const spans = latinSpans(text);
   if (spans.length === 0) return text;

@@ -19,7 +19,7 @@ function Term({ entry, chapterTitle }: { entry: GlossaryEntry; chapterTitle?: st
       <dt>
         {chapterTitle ? (
           <Link href={`/topics/${entry.topic}/`} prefetch={false} aria-label={`${entry.term}, open the chapter ${chapterTitle}`}>
-            <Mixed text={entry.term} />
+            <span><Mixed text={entry.term} /></span>
           </Link>
         ) : (
           <Mixed text={entry.term} />

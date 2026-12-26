@@ -163,14 +163,14 @@ export function Stepper({ courseId, chapter, steps, rendered, exercises, pieces,
               <p>These are still open:</p>
               <ul className="session-open">
                 {open.map((step) => (
-                  <li key={step.id}><button type="button" className="gh-quiet" onClick={() => go(ids.indexOf(step.id))}><Mixed text={step.title} /></button></li>
+                  <li key={step.id}><button type="button" className="gh-quiet" onClick={() => go(ids.indexOf(step.id))}><span><Mixed text={step.title} /></span></button></li>
                 ))}
               </ul>
             </>
           )}
           {!isRead(chapter, progress) && <p>You haven&rsquo;t finished reading this chapter yet. <Link href={`/topics/${chapter.id}/`}>Open the chapter</Link></p>}
           {next ? (
-            <Link className="gh-btn" href={next.href}>{next.review ? "Next: " : "Next chapter: "}<Mixed text={next.title} /><Icon name="arrow" /></Link>
+            <Link className="gh-btn" href={next.href}><span>{next.review ? "Next: " : "Next chapter: "}<Mixed text={next.title} /></span><Icon name="arrow" /></Link>
           ) : (
             <Link className="gh-btn" href="/">Back to the course<Icon name="arrow" /></Link>
           )}
