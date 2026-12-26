@@ -12,6 +12,7 @@
     "check:shell": "node scripts/check-shell.mjs",
     "check:chapter": "node scripts/check-chapter.mjs",
     "check:session": "node scripts/check-session.mjs",
+    "check:editor": "node scripts/check-editor.mjs",
     "check:board": "node scripts/check-board.mjs"
   },
   "dependencies": {

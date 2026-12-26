@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/home/Icon";
-import { findFunctions, SUGGESTIONS, type CppFunction } from "@/lib/cpp-reference";
+import { findFunctions, REFERENCES, type LibraryFunction } from "@/lib/function-reference";
+import type { ExerciseLang } from "@/lib/types";
 
 // A lens with a leaf in it: look something up, in the plant's own language.
 function FinderMark() {
@@ -15,7 +16,7 @@ function FinderMark() {
   );
 }
 
-function Card({ entry }: { entry: CppFunction }) {
+function Card({ entry }: { entry: LibraryFunction }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
@@ -30,7 +31,7 @@ function Card({ entry }: { entry: CppFunction }) {
     <article className="finder-card">
       <div className="finder-card-head">
         <code className="finder-name">{entry.name}</code>
-        <span className="finder-header">{entry.header === "built in" ? "built in" : `#include ${entry.header}`}</span>
+        <span className="finder-header">{entry.header.startsWith("<") ? `#include ${entry.header}` : entry.header}</span>
       </div>
       <p>{entry.does}</p>
       <code className="finder-signature">{entry.signature}</code>
@@ -42,14 +43,15 @@ function Card({ entry }: { entry: CppFunction }) {
   );
 }
 
-// A floating button on the coding steps that opens a small finder: describe what you need, get the C++ function for it.
-export function FunctionFinder() {
+// A floating button on the coding steps that opens a small finder: describe what you need, get the function for it in the exercise's language.
+export function FunctionFinder({ lang }: { lang: ExerciseLang }) {
+  const { label, covers, placeholder, suggestions } = REFERENCES[lang];
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const results = useMemo(() => findFunctions(query), [query]);
+  const results = useMemo(() => findFunctions(query, lang), [query, lang]);
 
   useEffect(() => {
     if (!open) return;
@@ -75,7 +77,7 @@ export function FunctionFinder() {
           ref={panel}
           className="finder-panel"
           role="dialog"
-          aria-label="Find a C++ function"
+          aria-label={`Find a ${label} function`}
           onKeyDown={(event) => {
             if (event.key !== "Escape") return;
             event.stopPropagation();
@@ -94,7 +96,7 @@ export function FunctionFinder() {
             ref={input}
             className="finder-input"
             type="search"
-            placeholder="copy a string, length of an array…"
+            placeholder={placeholder}
             aria-label="What do you need to do?"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -105,19 +107,19 @@ export function FunctionFinder() {
             {query.trim() === "" ? (
               <div className="finder-chips">
                 <p>Try</p>
-                {SUGGESTIONS.map((suggestion) => (
+                {suggestions.map((suggestion) => (
                   <button key={suggestion} type="button" onClick={() => { setQuery(suggestion); input.current?.focus(); }}>{suggestion}</button>
                 ))}
               </div>
             ) : results.length === 0 ? (
-              <p className="finder-empty">Nothing here for &ldquo;{query}&rdquo;. Try a plainer word, like copy, length, compare, or print.</p>
+              <p className="finder-empty">Nothing here for &ldquo;{query}&rdquo;. Try a plainer word, like {suggestions[0]}.</p>
             ) : (
               <ol className="finder-results">
                 {results.map((entry) => <li key={entry.name}><Card entry={entry} /></li>)}
               </ol>
             )}
           </div>
-          <p className="finder-foot">A built-in C++17 reference. It runs in this page and sends nothing anywhere.</p>
+          <p className="finder-foot">A built-in {covers} reference. It runs in this page and sends nothing anywhere.</p>
         </div>
       )}
       <button
@@ -125,8 +127,8 @@ export function FunctionFinder() {
         type="button"
         className="finder-button"
         aria-expanded={open}
-        aria-label={open ? "Close the function finder" : "Find a C++ function"}
-        title="Find a C++ function"
+        aria-label={open ? "Close the function finder" : `Find a ${label} function`}
+        title={`Find a ${label} function`}
         onClick={() => (open ? close() : setOpen(true))}
       >
         <FinderMark />

@@ -29,7 +29,9 @@ export async function openCourse(context) {
   const read = fs.readdirSync(path.join(root, "topics"));
   await context.addInitScript((ids) => {
     const key = "study:systems-programming";
-    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ solved: [], read: ids }));
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ solved: [], read: ids, openAll: true }));
+    // Declining the leaderboard keeps its name dialog away and makes sure a check never publishes a row.
+    if (!localStorage.getItem(`${key}:player`)) localStorage.setItem(`${key}:player`, JSON.stringify({ declined: true }));
   }, read);
 }
 

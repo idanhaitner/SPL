@@ -1,17 +1,7 @@
-// A pocket reference for the coding steps: C++17 functions found by what they do, in plain words.
-// It runs in the page with no server, so it only knows the entries below: the library a first C++ course reaches for.
+import type { LibraryFunction } from "./function-reference";
 
-export type CppFunction = {
-  name: string;
-  header: string;
-  signature: string;
-  does: string;
-  example: string;
-  // Words a student might use for this job, beyond the ones in `does`.
-  words: string[];
-};
-
-export const CPP_REFERENCE: CppFunction[] = [
+// C++17: the library a first C++ course reaches for.
+export const CPP_REFERENCE: LibraryFunction[] = [
   // C strings
   { name: "std::strlen", header: "<cstring>", signature: "size_t strlen(const char* s)", does: "Counts the characters of a C string, not counting the closing '\\0'.", example: 'std::strlen("cat") // 3', words: ["length", "size", "count", "characters", "long", "char*", "c string"] },
   { name: "std::strcpy", header: "<cstring>", signature: "char* strcpy(char* dest, const char* src)", does: "Copies a C string, with its '\\0', into a buffer that must already be big enough.", example: "char* copy = new char[std::strlen(src) + 1];\nstd::strcpy(copy, src);", words: ["copy", "duplicate", "clone", "char*", "c string", "buffer"] },
@@ -85,56 +75,3 @@ export const CPP_REFERENCE: CppFunction[] = [
   { name: "std::cin", header: "<iostream>", signature: "std::istream& operator>>(std::istream& in, T& value)", does: "Reads a value from standard input, skipping spaces before it.", example: "int n;\nstd::cin >> n;", words: ["read", "input", "stdin", "scan", "keyboard"] },
   { name: "std::cerr", header: "<iostream>", signature: "std::ostream std::cerr", does: "Prints to standard error, for messages that are not the program's output.", example: 'std::cerr << "bad input\\n";', words: ["error", "print", "stderr", "debug", "message"] },
 ];
-
-// Words that say nothing about the job.
-const FILLER = new Set(["a", "an", "the", "of", "to", "in", "on", "for", "and", "or", "i", "how", "do", "can", "my", "is", "it", "with", "from", "into", "want", "need", "what", "c", "c++", "cpp", "function", "use", "get", "make", "two", "one"]);
-
-// Plain words people use, folded onto the ones the entries are tagged with.
-const SAME: Record<string, string> = {
-  len: "length", long: "length", chars: "characters", char: "characters", letters: "characters",
-  strings: "string", str: "string", text: "string", word: "string",
-  duplicate: "copy", clone: "copy", copies: "copy", copying: "copy",
-  concat: "concatenate", join: "concatenate", combine: "concatenate",
-  equals: "equal", equality: "equal", same: "equal",
-  free: "release", dealloc: "release", deallocate: "release",
-  malloc: "allocate", alloc: "allocate", allocating: "allocate",
-  list: "vector", lists: "vector", arrays: "array",
-  sum: "total", biggest: "maximum", largest: "maximum", max: "maximum", smallest: "minimum", min: "minimum",
-  search: "find", locate: "find", contains: "find",
-  printing: "print", display: "print",
-};
-
-const normalize = (word: string) => SAME[word] ?? word;
-
-// What a value is, rather than what to do with it: these alone should not pull up every string or vector entry.
-const SUBJECTS = new Set(["string", "vector", "array", "characters"]);
-
-function wordsOf(text: string) {
-  return text.toLowerCase().split(/[^a-z0-9+*_:]+/).filter((word) => word && !FILLER.has(word)).map(normalize);
-}
-
-// Ranks entries by how many of the query's words they cover, weighting the name and tagged words over the description.
-export function findFunctions(query: string, limit = 6): CppFunction[] {
-  const wanted = wordsOf(query);
-  if (wanted.length === 0) return [];
-  const scored = CPP_REFERENCE.map((entry, order) => {
-    const name = entry.name.toLowerCase();
-    const tags = entry.words.flatMap((tag) => wordsOf(tag));
-    const said = wordsOf(entry.does);
-    let score = 0;
-    let covered = 0;
-    for (const word of wanted) {
-      const tagged = tags.some((tag) => tag === word) ? 3 : tags.some((tag) => tag.length > 3 && word.length > 3 && (tag.startsWith(word) || word.startsWith(tag))) ? 1.5 : 0;
-      // The name and the tags often say the same word, so the stronger of the two counts, not both.
-      const strength = Math.max(name.includes(word) ? 4 : 0, tagged) + (said.includes(word) ? 1 : 0);
-      const hit = SUBJECTS.has(word) ? Math.min(strength, 1.5) : strength;
-      if (hit > 0) covered += 1;
-      score += hit;
-    }
-    // An entry that covers every word beats one that matches a single word strongly.
-    return { entry, score: score + covered * 2 + (covered === wanted.length ? 3 : 0), order };
-  });
-  return scored.filter((item) => item.score > 2).sort((a, b) => b.score - a.score || a.order - b.order).slice(0, limit).map((item) => item.entry);
-}
-
-export const SUGGESTIONS = ["copy a string", "length of a string", "compare two strings", "allocate an array", "swap two values", "print a number"];

@@ -313,7 +313,7 @@ export function ExerciseStep({ exercise: ex, courseId, done, onComplete, harness
                 </>
               )}
             </div>
-            {ex.lang === "cpp" && <FunctionFinder />}
+            <FunctionFinder lang={ex.lang} />
           </div>
         }
       />

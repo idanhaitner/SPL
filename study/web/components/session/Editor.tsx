@@ -1,6 +1,6 @@
 "use client";
 
-import { acceptCompletion, autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap, type Completion, type CompletionContext, type CompletionResult } from "@codemirror/autocomplete";
+import { acceptCompletion, autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from "@codemirror/autocomplete";
 import { cpp } from "@codemirror/lang-cpp";
 import { java } from "@codemirror/lang-java";
 import { python } from "@codemirror/lang-python";
@@ -11,7 +11,7 @@ import { defaultKeymap, history, historyKeymap, indentWithTab, isolateHistory } 
 import { HighlightStyle, bracketMatching, indentOnInput, indentUnit, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
 import { useEffect, useRef } from "react";
-import { STDLIB } from "@/lib/editor-stdlib";
+import { nameCompletions } from "@/lib/completions";
 import type { Diagnostic } from "@/lib/run-result";
 import type { ExerciseLang } from "@/lib/types";
 
@@ -71,6 +71,13 @@ const theme = EditorView.theme(
     ".cm-tooltip": { backgroundColor: "var(--raised)", color: "var(--ink)", border: "1px solid var(--rule)", borderRadius: "10px" },
     ".cm-tooltip-autocomplete ul": { fontFamily: "var(--gh-mono)", fontSize: "0.875rem" },
     ".cm-tooltip-autocomplete ul li[aria-selected]": { backgroundColor: "var(--code-selection)", color: "var(--ink)" },
+    ".cm-completionDetail": { marginLeft: "0.75em", color: "var(--muted)", fontStyle: "normal" },
+    ".cm-completionInfo": { padding: "10px 12px", maxWidth: "20rem", fontFamily: "var(--gh-body)", fontSize: "0.875rem", lineHeight: "1.45" },
+    // With no room beside the list, the panel would cover the names; the function finder has the same text.
+    ".cm-completionInfo-left-narrow, .cm-completionInfo-right-narrow": { display: "none" },
+    ".cm-completionInfo code": { display: "block", fontFamily: "var(--gh-mono)", fontSize: "0.8125rem", overflowWrap: "anywhere" },
+    ".cm-completionInfo p": { margin: "4px 0 0", color: "var(--ink-soft)" },
+    ".cm-completionInfo p + code": { marginTop: "10px" },
     ".cm-diagnostic": { fontFamily: "var(--gh-body)", fontSize: "0.875rem", padding: "6px 10px" },
     ".cm-lintRange-error": { backgroundImage: "none", textDecoration: "wavy underline #F2A36F", textUnderlineOffset: "3px" },
     ".cm-lintRange-warning": { backgroundImage: "none", textDecoration: "wavy underline #E3CC8F", textUnderlineOffset: "3px" },
@@ -99,53 +106,6 @@ function toCm(doc: EditorState["doc"], list: Diagnostic[]): CmDiagnostic[] {
     const to = Math.max(word ? from + word[0].length : line.to, Math.min(from + 1, line.to));
     return { from, to: to === from ? line.to : to, severity: d.severity === "note" ? "info" : d.severity, message: d.text };
   });
-}
-
-const IMPORT_LINE: Record<ExerciseLang, RegExp> = {
-  cpp: /^\s*#\s*include\s*<$/,
-  java: /^\s*import\s+(static\s+)?[\w.]*$/,
-  python: /^\s*(import\s+[\w., ]*|from\s+[\w.]*)$/,
-};
-
-// Suggests the names written in this file (a word followed by ( is a function, any other word a variable)
-// together with the language's keywords and standard library. What is offered depends on where the cursor is:
-// after . or -> only members, after std:: only the standard library, on an include or import line only modules.
-function nameCompletions(lang: ExerciseLang) {
-  const std = STDLIB[lang];
-  const as = (type: string, list: string[]) => list.map((label): Completion => ({ label, type }));
-  const general = [...as("keyword", std.keywords), ...as("class", std.types), ...as("function", std.functions)];
-  const members = as("method", std.members);
-  const modules = as("namespace", std.modules);
-  const library = [...as("class", std.types), ...as("function", std.functions)];
-
-  return (ctx: CompletionContext): CompletionResult | null => {
-    const word = ctx.matchBefore(/[A-Za-z_]\w*/);
-    const from = word ? word.from : ctx.pos;
-    const line = ctx.state.doc.lineAt(from);
-    const before = line.text.slice(0, from - line.from);
-    const result = (options: Completion[]): CompletionResult => ({ from, options, validFor: /^\w*$/ });
-
-    if (IMPORT_LINE[lang].test(before)) return result(modules);
-    if (lang === "cpp" && /\bstd\s*::$/.test(before)) return result(library);
-    // A dot after a number is a decimal point, not a member access.
-    const afterDot = /(\.|->)$/.test(before) && !/\b\d+\.$/.test(before);
-    if (!word && !afterDot && !ctx.explicit) return null;
-
-    const offered = afterDot ? members : general;
-    // Keywords in the file are never a member, so after a dot they are left out altogether.
-    const known = new Set([...offered.map((c) => c.label), ...std.keywords]);
-    const text = ctx.state.doc.toString();
-    const seen = new Map<string, Completion>();
-    for (const m of text.matchAll(/[A-Za-z_]\w*/g)) {
-      // Skip the word being typed right now, or it would suggest itself.
-      if (m.index === from) continue;
-      const name = m[0];
-      if (seen.has(name) || known.has(name)) continue;
-      const isFn = /^\s*\(/.test(text.slice(m.index + name.length, m.index + name.length + 8));
-      seen.set(name, { label: name, type: isFn ? "function" : "variable", boost: 1 });
-    }
-    return result([...seen.values(), ...offered]);
-  };
 }
 
 const LANGUAGES = { cpp, java, python };

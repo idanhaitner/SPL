@@ -71,7 +71,9 @@ export const STDLIB: Record<ExerciseLang, StdLib> = {
       ConcurrentLinkedQueue CopyOnWriteArrayList AtomicInteger AtomicLong AtomicBoolean AtomicReference Lock
       ReentrantLock ReadWriteLock ReentrantReadWriteLock Condition Function Supplier Consumer Predicate BiFunction
       Stream Collectors Socket ServerSocket BufferedReader BufferedWriter InputStreamReader OutputStreamWriter
-      InputStream OutputStream PrintWriter ByteBuffer SocketChannel ServerSocketChannel Selector SelectionKey`),
+      InputStream OutputStream PrintWriter ByteBuffer SocketChannel ServerSocketChannel Selector SelectionKey
+      StandardCharsets ByteArrayInputStream ByteArrayOutputStream ObjectInputStream ObjectOutputStream Serializable
+      FileReader DatagramSocket DatagramPacket InetAddress ExecutionException NumberFormatException`),
     functions: [],
     members: words(`
       out err in println print printf length size isEmpty add addAll remove removeIf get set put putIfAbsent
@@ -84,11 +86,15 @@ export const STDLIB: Record<ExerciseLang, StdLib> = {
       getAndIncrement decrementAndGet getAndDecrement compareAndSet addAndGet offer poll peek take push pop
       countDown acquire release complete isDone map filter collect sorted asList sort max min abs pow sqrt
       random nextInt nextLine readLine write flush close accept getInputStream getOutputStream getMessage
-      printStackTrace currentTimeMillis nanoTime`),
+      printStackTrace currentTimeMillis nanoTime UTF_8 call getData getLength getPort getAddress getByName allocate wrap
+      array flip putInt getInt readLock writeLock tryAcquire clone toCharArray isBlank isLetter hash requireNonNull`),
     modules: words(`
       java util concurrent atomic locks function stream io nio channels net List ArrayList LinkedList Map HashMap
       Set HashSet Queue Deque Iterator Collections Arrays Scanner ExecutorService Executors TimeUnit AtomicInteger
-      ConcurrentHashMap BlockingQueue LinkedBlockingQueue ReentrantLock IOException Socket ServerSocket`),
+      ConcurrentHashMap BlockingQueue LinkedBlockingQueue ReentrantLock IOException Socket ServerSocket
+      Objects Callable Future Semaphore AtomicReference ReentrantReadWriteLock charset StandardCharsets ByteBuffer
+      InputStream OutputStream BufferedReader InputStreamReader ByteArrayInputStream ByteArrayOutputStream
+      ObjectInputStream ObjectOutputStream Serializable DatagramSocket DatagramPacket InetAddress`),
   },
   python: {
     keywords: words(`
