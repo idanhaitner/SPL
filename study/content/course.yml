@@ -73,6 +73,8 @@ changelog:
     note: "Dolav's PS8 and PS9 decks and the PS6-PS9 session code: Callable, Future, and completion services in the threads chapter, a thread pool built from a queue, why double-checked locking fails, three traps with compareAndSet, passing an interrupt on, and in networking encapsulation, MAC addresses and TTL at every hop, the TCP handshake, reading a UTF-8 stream, and replies that never come. Seven new practice problems and two coding exercises."
   - date: 2026-12-23
     note: "Every file under materials/ was renamed to one convention: lecture-NN-topic, ps-NN, exam-YYYY-moed, all lowercase."
+  - date: 2026-12-31
+    note: "Chapters hold only reading: the 63 questions between sections were removed, and the text and definitions use the full width. Practice stays in the guided sessions."
 
 sources:
   - path: "materials/lectures/lecture-01-memory-model.pptx"

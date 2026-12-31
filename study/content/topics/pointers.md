@@ -165,24 +165,6 @@ Whether `const` appears before or after the `*` decides what is constant. A simp
 - **`int* const`** is a constant pointer to an `int`. You can write the `int` through it, but the pointer always holds the same address.
 - **`const int* const`** makes both constant: you can neither write the `int` through it nor move the pointer.
 
-:::check id=chk-star-const
-Which line fails to compile?
-
-```cpp
-short s1 = 1, s2 = 2;
-const short* ps1 = &s1;
-```
-
-- [ ] `std::cout << *ps1;`
-- [x] `*ps1 = 3;`
-- [ ] `ps1 = &s2;`
-
-- **What `ps1` is:** `const` is to the left of `*`, so `ps1` is a pointer to a constant `short`.
-- **Reading is fine:** `std::cout << *ps1;` only reads the `short`.
-- **Writing fails:** `*ps1 = 3` tries to write the `short` through the pointer, so it does not compile.
-- **Moving the pointer is fine:** `ps1 = &s2` changes where the pointer points, which this declaration allows.
-:::
-
 ### Pointer arithmetic
 
 Advancing a pointer with `p++` moves it to the next element, not the next byte.
@@ -454,19 +436,6 @@ That gives a simple rule.
 | Yes | By reference (`T&`) |
 | No, and it is a simple type | By value (`T`) |
 | No, and it is large (a long `string`) | By `const` reference (`const T&`) |
-
-:::check id=chk-pass-mode
-A procedure only reads a long `string`. What should the C++ parameter be?
-
-- [ ] A plain reference, so the procedure can write later if it wants to
-- [x] A `const` reference, or pass by value when the value is cheap to copy
-- [ ] A null pointer, because no object is required
-
-- **A `const` reference** reads the string in place, without the cost of a copy, and promises not to change it.
-- **Passing by value** is also fine when the value is cheap to copy, like an `int`.
-- **A plain reference** would allow the procedure to modify the caller's string, which a read-only procedure should not be able to do.
-- **A null pointer** passes no string at all, so the procedure would have nothing to read.
-:::
 
 ## Returning a value
 

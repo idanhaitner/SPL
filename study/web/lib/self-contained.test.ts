@@ -73,3 +73,11 @@ describe("every practice problem in the course", () => {
     expect(gaps).toEqual([]);
   });
 });
+
+describe("reading", () => {
+  it("holds no questions outside a practice problem", () => {
+    const loose = (blocks: Block[]): string[] =>
+      blocks.flatMap((block) => (block.type !== "directive" || block.name === "problem" ? [] : block.name === "check" ? [block.attrs.id] : loose(block.children)));
+    expect(loadCourse().topics.flatMap((topic) => loose(topic.blocks))).toEqual([]);
+  });
+});

@@ -79,16 +79,6 @@ Two things are worth noticing. First, the client always starts, and the server o
 
 The chapters that follow go through the communication problems of a server one by one, until they reach a general and efficient server pattern.
 
-:::check id=chk-net-isolation
-A Java process on one computer wants to use a result that a C++ process on another computer computed. What can it do?
-
-- [ ] Read the field directly, because both programs are running
-- [ ] Take a lock on the other process's object, and then read it
-- [x] Ask for the result in a message, and receive the answer in a message
-
-A process cannot reach the memory of another process. Locks and shared objects exist only inside one process. Between processes there are only messages.
-:::
-
 ### Recap: why processes communicate
 
 - Threads share one memory. Processes do not: each process is isolated.
@@ -199,18 +189,6 @@ Three facts about the network layer are useful background for the rest of the ch
 
 So if a program needs every byte to arrive, and in the right order, some layer above the network layer has to take care of it. That is one of the "extra services" of the transport layer. The rest of the chapter relies only on the services of the transport layer.
 
-:::check id=chk-net-layers
-A Java program sends a message to a process on another computer.
-
-The program itself belongs to the {{=application|transport|network}} layer.
-
-The interface it uses to send and receive is given by the {{=transport|network|data link}} layer.
-
-Choosing a route of routers across the network is the job of the {{=network|transport|application}} layer.
-
-Each layer uses only the layer under it. The application writes and reads, the transport layer connects two processes, and the network layer moves packets between computers.
-:::
-
 ### Recap: the layers
 
 - A network is built in layers. Each layer serves the layer above it and hides its own work.
@@ -306,16 +284,6 @@ For example, a server runs on host `132.4.5.6` and listens on port 7000. Three c
 
 The server's address and port are the same in all three rows. Conversations 1 and 2 come from the same computer, and differ in the client's port. Conversations 1 and 3 have the same client port, and differ in the client's address. No two rows are equal in all four values, so every arriving segment belongs to exactly one conversation.
 
-:::check id=chk-net-port
-Two browser windows on the same computer are connected to the same web server, on port 80. How does the server tell the two conversations apart?
-
-- [ ] By the server's port, which is different for each window
-- [ ] By the client's IP address
-- [x] By the client's port, which is different for each window
-
-The server's address and port are the same for both, and so is the client's address. Only the client's port differs. All four values together identify a conversation.
-:::
-
 ### Recap: addresses, ports and sockets
 
 - A host is a computer on the network. Its IP address says which computer.
@@ -394,18 +362,6 @@ The table puts all the differences side by side.
 **Which one to choose?** In most cases TCP is chosen, because of its reliability. UDP is chosen for its speed, for example in video streaming, where a lost picture is better than a late one. UDP is also chosen to send an alert to a whole group of processes at once.
 
 Two more words describe a connection. A connection can be **buffered**, which means that bytes are collected and then sent together, or unbuffered. And it can be **synchronous**, also called blocking, which means that the sender waits for the answer, or asynchronous.
-
-:::check id=chk-tcp-udp
-Which protocol preserves order and retransmits a lost segment?
-
-- [ ] UDP
-- [x] TCP
-- [ ] IP
-
-- **TCP** is the reliable protocol: it numbers the bytes, retransmits whatever is lost, and delivers everything in order.
-- **UDP** keeps each datagram whole, but it does not retransmit and does not guarantee order.
-- **IP** only routes packets between machines, and guarantees neither delivery nor order.
-:::
 
 ### Recap: TCP and UDP
 
@@ -491,16 +447,6 @@ socket.send(new DatagramPacket(reply, reply.length,
 ```
 
 In the trace above, `packet.getPort()` is 51000, the port that the system gave to the client. To get the answer, the client calls `socket.receive` on its own socket, and of course it must not close the socket before that.
-
-:::check id=chk-net-udp-server
-A UDP print server is blocked in `receive`. Two clients each send one datagram at almost the same moment.
-
-- [ ] The server must accept each client before it can read from it
-- [ ] One `receive` may return the two messages glued together
-- [x] Two calls to `receive` return the two messages, each one whole
-
-UDP has no connection and no accept. A datagram is never merged with another one, so each `receive` returns exactly one message.
-:::
 
 ### Recap: the UDP print server
 
@@ -614,18 +560,6 @@ while (true) {
 
 In the picture of the office: a second caller is not refused. The call waits on hold. But the only worker in the office is busy on the first line, so nobody picks it up until the first conversation is over.
 
-:::check id=chk-net-accept
-A TCP server calls `accept` on its `ServerSocket`, and a client connects.
-
-`accept` returns {{=a new socket for this one client|the server socket itself|the first message of the client}}.
-
-The bytes of the conversation are then read from {{=the socket that accept returned|the server socket}}.
-
-While no client connects, a call to `accept` {{=blocks|returns null at once|ends the server}}.
-
-The server socket only receives new connections. Every client gets a socket of its own, and the data flows through that socket.
-:::
-
 ### Recap: the TCP print server
 
 - The client connects with `new Socket(host, port)`, writes bytes, and closes.
@@ -713,16 +647,6 @@ Whichever way is chosen, **both sides must choose the same one**, and it must be
 
 :::trap
 UDP does not need any of this. A datagram arrives whole or not at all, so one `receive` is always one message. Framing is the price of TCP's stream. Do not write a TCP server that assumes "one read is one message", even if it works when you try it.
-:::
-
-:::check id=chk-net-framing
-A TCP client writes `ab\n` and then `cd\n` on one connection. The server calls `read` with a large buffer. Which of these can the **first** read return?
-
-- [ ] Only `ab\n`, because TCP keeps each write as one unit
-- [ ] Only `ab\ncd\n`, because TCP waits until everything arrives
-- [x] `a`, or `ab\n`, or `ab\nc`, or `ab\ncd\n`: any first part of the six bytes
-
-TCP keeps the order of the bytes, so a read always returns a first part of what has not been read yet. How long that part is depends on what has arrived so far. The newlines let the server find the messages anyway.
 :::
 
 ### Recap: framing
@@ -838,16 +762,6 @@ while ((message = in.readLine()) != null) {
 `readLine` returns the next whole line, without the newline. It returns `null` when the client closed the connection. So the conversation ends in one of two ways: the client closes, or the client sends the line `bye`. This is the decision "when does the conversation end" from the section on framing, written as code.
 
 HTTP works the same way over TCP. The client writes lines of text, such as `GET / HTTP/1.0`, then a `Host:` line and an empty line, and reads the answer line by line.
-
-:::check id=chk-net-encoding
-A server writes text through an `OutputStreamWriter` that names UTF-8. A client reads it through an `InputStreamReader` that names no charset.
-
-- [ ] The client always reads correct text, because TCP is reliable
-- [x] English letters and newlines are read correctly, and other characters may come out wrong
-- [ ] The client's `readLine` never returns, because the newline is not recognized
-
-The bytes arrive intact, but the client decodes them with its machine's default charset. Values 0 to 127 mean the same in all encodings. Any other character may be decoded as something else.
-:::
 
 ### Recap: encoding
 

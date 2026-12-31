@@ -138,16 +138,6 @@ Follow it on the example from before. The client sends `hi` and then `bye!`. The
 
 Between step 5 and step 6 some time passes, and the half message `by` waits inside the decoder. That is the reason the decoder works byte by byte and keeps a field: **a read can end in the middle of a message, and nothing may be lost.**
 
-:::check id=chk-rx-framing
-A decoder for lines has received the bytes `o`, `k`. No newline has arrived yet, and the read is over. What did `decodeNextByte` return for the byte `k`?
-
-- [ ] The string `ok`, because the read ended
-- [x] `null`, and the two bytes wait inside the decoder
-- [ ] `null`, and the two bytes are thrown away
-
-A message is complete only when its framing says so, here at a newline. The end of a read means nothing. The decoder keeps `ok` in its field until the rest arrives.
-:::
-
 ### The messaging protocol
 
 The second interface handles the meaning. It receives a **whole message**, and it never sees bytes.
@@ -396,16 +386,6 @@ Step 3 shows two separate problems.
 
 In the bank: every clerk is busy with a customer who is searching through a bag, and the line does not move.
 
-:::check id=chk-rx-models
-A server uses model 3 with a pool of 4 threads. Six clients are connected, and none of them disconnects. How many clients are being served?
-
-- [ ] All six, because the threads take turns between them
-- [x] Four. The other two wait in the pool's queue
-- [ ] One at a time, in the order they connected
-
-A pool thread runs a whole conversation, and takes a new handler only when its conversation ends. Four threads serve four clients, even when those clients are silent.
-:::
-
 ### Recap: the first three models
 
 - The concurrency model is the method `execute`: what the server does with a new connection handler.
@@ -480,16 +460,6 @@ Four facts about the selector are used in all the code that follows.
 - **`ServerSocketChannel` and `SocketChannel`:** the server and client channels. They can be made non-blocking with `configureBlocking(false)`.
 - **`SelectionKey`:** the record of one channel's registration with the selector. Its interest set says which operations to watch (`OP_ACCEPT`, `OP_READ`, `OP_WRITE`), and `readyOps()` says which of them are ready now.
 - **`ByteBuffer`:** a block of memory that data is read into and written out of.
-:::
-
-:::check id=chk-rx-threads
-A reactor has a pool of 6 workers. At noon 40 clients are connected, and in the evening 9,000 are. How many threads does the server run?
-
-- [ ] 46 at noon, and 9,006 in the evening
-- [x] 7 at noon, and 7 in the evening
-- [ ] 6 at noon, and 6 in the evening
-
-The reactor has one communication thread and its workers: 1 + 6 = 7. The number of clients does not change the number of threads. That is the whole point of the design.
 :::
 
 ### Recap: the idea of the reactor
@@ -570,16 +540,6 @@ channel.write(buf);
 - **Without `flip`:** the write would start at position 5 and stop at limit 16, sending the empty tail of the buffer instead of the data.
 - **Calling `flip` twice in a row** is also a bug: the second call sets `limit` to 0, because `position` is already 0, so the buffer looks empty.
 :::
-:::
-
-:::check id=chk-rx-flip
-A buffer has capacity 10. A read stores 4 bytes in it, and then `flip` is called.
-
-After the read and before the flip, `position` is {{=4|0|10}}.
-
-After the flip, `position` is {{=0|4|10}} and `limit` is {{=4|10|0}}.
-
-Reading moves `position` to the end of the data. `flip` puts `limit` there and sends `position` back to 0, so the window from `position` to `limit` is exactly the four bytes.
 :::
 
 ### Recap: ByteBuffer
@@ -771,17 +731,6 @@ Leaving `OP_WRITE` set when there is nothing to send makes `select` spin.
 
 In the bank picture: a lamp that means "this customer can take an answer" is on almost always. If the receptionist watched those lamps while holding no answers, the bell would never stop ringing.
 
-:::check id=chk-write-interest
-A channel's write queue is empty, and `OP_WRITE` is still set. What does the selector thread do?
-
-- [ ] It blocks in `select` until the client sends a byte
-- [x] It spins, because the channel is already ready for writing
-- [ ] It closes the channel
-
-- **Why it spins:** a channel with free space in its send buffer counts as ready for writing, so `select` returns immediately, over and over.
-- **The fix:** clear `OP_WRITE` from the interest set, and set it again only when a reply is waiting in the write queue.
-:::
-
 ### One message, step by step
 
 Now put everything together and follow **one message** through the whole reactor. A client is already connected and registered for `OP_READ`. Its protocol answers `ping` with `pong`, and messages are lines. The client sends the five bytes `ping\n`.
@@ -811,20 +760,6 @@ Two variations show why the code is written the way it is.
 **The bytes arrive in two parts.** Suppose `pi` arrives first and `ng\n` later. Steps 3 to 7 happen for `pi`: the worker feeds two bytes to the decoder, gets `null` twice, and the task ends with no reply. Later the same steps happen for `ng\n`, in a new task, and this time the decoder completes `"ping"`. The half message waited inside the client's decoder between the two tasks.
 
 **The channel is nearly full.** Suppose that in step 13 only 3 bytes fit. `continueWrite` returns in the middle, the buffer stays in the queue with `position` 3, and the interest set stays READ and WRITE. The next write event sends `g\n`, and only then does step 14 happen.
-
-:::check id=chk-rx-walk
-A client's message has just arrived. Match each action to the thread that does it.
-
-Reading the bytes from the channel: {{=the communication thread|a worker}}.
-
-Calling `protocol.process`: {{=a worker|the communication thread}}.
-
-Adding the reply to the write queue: {{=a worker|the communication thread}}.
-
-Writing the reply to the channel: {{=the communication thread|a worker}}.
-
-Only the communication thread touches the channel. A worker decodes, processes, and leaves the encoded reply in the write queue, where the communication thread finds it on the next write event.
-:::
 
 ### Common mistakes, and what a reactor does not solve
 
@@ -1024,16 +959,6 @@ Look at the last column. X never has two tasks there at once, so its decoder and
 
 Compare with the two failed attempts. No worker ever blocks on a client's lock (the problem of attempt 2), and the order does not depend on the scheduler (the problem of attempt 1).
 
-:::check id=chk-rx-actor
-An actor thread pool has 8 threads. One client sends 5 messages very quickly, and each arrives in its own read. No other client is active. How many of the 8 threads work on this client at the same moment?
-
-- [ ] 5, one for each task
-- [x] 1. The other four tasks wait in the client's pending queue
-- [ ] 8, because all the threads are free
-
-An actor has at most one task in the thread pool. The next task enters only when the previous one completes. That keeps the client's messages in order, and it leaves 7 threads free for other clients.
-:::
-
 ### Synchronization inside the pool
 
 The pool itself is shared between threads, so it needs protection too.
@@ -1142,16 +1067,6 @@ The worker's change is no longer made at the moment the worker asks for it. It w
 
 What if the worker added its reply just **before** the check in step 1? Then `continueWrite` sees the reply and sends it. Later the worker's task turns `OP_WRITE` on for an empty queue, which costs one extra write event: `continueWrite` runs, finds nothing, and turns it off again. That is harmless.
 
-:::check id=chk-rx-selector-thread
-A worker has just added a reply to a client's write queue, and calls `updateInterestOps`. With the final version of the method, what does the worker do?
-
-- [ ] It changes the key's interest set itself, and then wakes the selector
-- [x] It adds a task to `selectorTasks`, and wakes the selector
-- [ ] It waits until the communication thread leaves `select`
-
-A worker is not the communication thread, so it never touches the key. It leaves a task and calls `wakeup`. The communication thread runs the task right after it returns from `select`.
-:::
-
 ### Reusing buffers
 
 A last, small improvement. `continueRead` allocates a new `ByteBuffer` for every read, and the buffer becomes garbage as soon as the task ends. The full reactor keeps a shared pool of buffers instead, in a `ConcurrentLinkedQueue`, with two methods:
@@ -1200,16 +1115,6 @@ When a reactor has to measure something, the place of the counting matters.
 - **Bytes written** are counted when `chan.write` returns, by the number it returns. A reply that was added to the write queue has not been written yet, and a non-blocking write may send only a part of a buffer.
 - **Bytes read** are counted right after `chan.read`, by the number it returns.
 - **A message is handled** when `protocol.process` returned, not when the decoder found it and not when its task was submitted.
-
-:::check id=chk-rx-rules
-A programmer wants every client to receive `WELCOME` right after it connects. Where should `handleAccept` put the message?
-
-- [ ] Write it to the client's channel with `chan.write`, in a loop until all of it is sent
-- [x] Add it to the handler's write queue, and register the channel for reading and writing
-- [ ] Give a worker a task that writes it to the channel
-
-A loop on the communication thread stalls every client, and a worker must not write to a channel. The message goes into the write queue first, and then `OP_WRITE` is requested, so the usual `continueWrite` sends it.
-:::
 
 ### Recap: the four rules
 

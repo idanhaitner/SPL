@@ -431,17 +431,6 @@ Image::Image(Image&& other)
 :::
 :::
 
-:::check id=chk-move-cast
-What does `std::move` do?
-
-- [ ] Allocates a new buffer and copies the bytes
-- [x] Casts an lvalue to an rvalue so overload resolution can select the move overload
-- [ ] Destroys the original object
-
-- **`std::move` is only a cast.** It neither allocates, copies, nor destroys anything.
-- **The move constructor** is the function that actually steals the resource.
-:::
-
 :::trap
 An object that was moved from still exists, in a valid but unspecified state.
 

@@ -82,16 +82,6 @@ A DBMS is built in layers, and each layer answers one of the drawbacks of plain 
 
 This course does not deal with how a DBMS is built. That belongs to the databases course. Here you learn only how to **use** one: how to define the data model, and how to perform operations through it.
 
-:::check id=chk-db-why
-A program writes each of its objects to its own file on disk. Which problem does this design **not** have?
-
-- [ ] Finding the objects with a certain property is slow
-- [x] The data is erased when the process ends
-- [ ] Two processes that update the same file need locks written by hand
-
-Files are on disk, so the data survives the process. That part works. The other two are the reasons to move from files to a DBMS.
-:::
-
 ### Recap: why a database
 
 - Data in memory is erased when the process ends, and memory is limited.
@@ -160,16 +150,6 @@ The database guards this pointer. A student row with `DeptId` 9 would point at a
 :::
 
 So the model has two kinds of constraints. **Local** constraints are about the content of one table: the type, uniqueness, not null. Constraints **between tables** are the foreign keys.
-
-:::check id=chk-db-key
-In the students table, Dina's row holds `201` in the column `DeptId`. What is that value?
-
-- [ ] A copy of the department's name
-- [x] The primary key of a row in the departments table
-- [ ] The primary key of Dina's own row
-
-`DeptId` is a foreign key: it holds the key of a row in another table. Dina's own primary key is her `Id`, 17.
-:::
 
 ### The four operations
 
@@ -294,16 +274,6 @@ Two more rules complete the design.
 
 **Rule 5: every table must have a primary key.** It is a field, or a set of fields, that is unique, not null, and an index. So there is always one way to retrieve a record uniquely and efficiently.
 
-:::check id=chk-db-junction
-A class `Doctor` has a field `List<Patient> patients`. A doctor has many patients, and a patient visits many doctors. How is the list stored?
-
-- [ ] As a column of the doctors table that holds the patients' ids as text
-- [ ] As a foreign key column in the doctors table
-- [x] As one more table, where each row holds a doctor id and a patient id
-
-Many-to-many needs a junction table. A foreign key column has room for one value only, and a list written as text cannot be matched against the patients table.
-:::
-
 ### Recap: designing tables
 
 - A class becomes a table, and each object becomes a row.
@@ -364,17 +334,6 @@ CREATE TABLE StudentsCourses (StudId INTEGER,
 ```
 
 The database enforces these keys on every insert.
-
-:::check id=chk-fk
-The value 9 in `Students.DeptId`, when `Departments` contains the ids 1 and 2, breaks which constraint?
-
-- [ ] `PRIMARY KEY` on `Students.Id`
-- [x] the foreign key from `DeptId` to `Departments.Id`
-- [ ] `NOT NULL` on `Students.Name`
-
-- **The foreign key** requires every `DeptId` to match the key of some row in `Departments`. No department has id 9, so the value is rejected.
-- **The primary key** only requires `Students.Id` to be unique, and `NOT NULL` only requires `Name` to have a value, so neither is affected.
-:::
 
 ### Changing and removing tables
 
@@ -505,16 +464,6 @@ DELETE FROM StudentsCourses
 ```
 
 The first removes Ringo. The second removes the grades of years before 1900, which here is no row at all. The third has no `WHERE`, so it empties the table.
-
-:::check id=chk-db-update-where
-A table `Courses` has three rows. What does `UPDATE Courses SET NAKAZ = 5` do?
-
-- [ ] It changes only the first row
-- [x] It changes all three rows
-- [ ] It fails, because an `UPDATE` must have a `WHERE`
-
-With no `WHERE`, an `UPDATE` or a `DELETE` applies to every row of the table. `NAKAZ` is not `UNIQUE`, so nothing stops it.
-:::
 
 ### Recap: defining and changing data
 
@@ -678,14 +627,6 @@ Three notes about the syntax.
 - **`INNER`** is the default, so the word may be left out: `JOIN` alone is an inner join.
 - **`AS`** gives a table a temporary name for the query: `FROM Students AS S`, and then `S.Name`. The word `AS` itself may be left out. With two names, the same table can even be joined to itself.
 
-:::check id=chk-db-inner
-The tables are the four university tables, with Ringo who has no grades.
-
-In the inner join of `Students` and `StudentsCourses` on the student number, Dina appears in {{=2 rows|1 row|4 rows}}, and Ringo appears in {{=no row|1 row, with nulls|2 rows}}.
-
-Dina matches two grade rows, so she is in two pairs. Ringo matches none, and an inner join keeps only pairs.
-:::
-
 ### Filtering and sorting a join
 
 Step 4: to get only some of the records, add a `WHERE` part. It is a selection on the joined rows. For example, only the students of the mathematics department:
@@ -810,16 +751,6 @@ Both joins must be left joins here. An inner join to `Courses` in the second ste
 :::
 
 **All the students, plus all the courses.** Use `FULL JOIN` in both places. The result is the four matched rows, plus `NULL ppl NULL` and `Ringo NULL NULL`.
-
-:::check id=chk-db-left
-`A LEFT JOIN B ON ...` is run, and one row of `A` matches no row of `B`. What happens to that row?
-
-- [ ] It does not appear in the result
-- [x] It appears once, with `NULL` in the fields of `B`
-- [ ] It appears once for every row of `B`
-
-A left join keeps every row of the left table. With no partner, the partner's fields are filled with `NULL`. Dropping the row is what an inner join does.
-:::
 
 ### A worked example: Alice, Bob, and two courses
 
@@ -948,14 +879,6 @@ To see the order at work, imagine the condition were `Grade > 75`. The row `Dina
 | Danny | infi (80), spl (85) | 8 |
 
 **With no `GROUP BY` at all,** an aggregate runs over all the rows together, as one big group, and gives one row. `SELECT COUNT(*), AVG(Grade) FROM StudentsCourses` gives 4 and 81.25. `COUNT(*)` counts records.
-
-:::check id=chk-db-group
-A join gives five rows: three for the student Noa and two for the student Omer. The query ends with `GROUP BY` on the student's id, and selects `COUNT(*)`.
-
-The result has {{=2|5|1}} rows, and Noa's count is {{=3|5|2}}.
-
-Each group becomes one row, and there is one group for each student. `COUNT(*)` counts the rows inside each group.
-:::
 
 ### DISTINCT
 
@@ -1136,16 +1059,6 @@ Two conventions appear here. The leading underscore in `_PersistenceLayer` marks
 
 **The weakness:** the layer offers exactly what the grading code needs today, and nothing more. Look at the name `get_assignment_expected_output`: it returns one field of one table. If the logic later needs another field of an assignment, the layer needs another method. Every new need of the logic means a change in the layer.
 
-:::check id=chk-db-layer
-In version 2, where is the text of the `SELECT` statement written?
-
-- [ ] In the grading function, next to the loop over the files
-- [x] In a method of the persistence layer class
-- [ ] In the database file `grades.db`
-
-All the SQL moved into `_PersistenceLayer`. The grading function calls a method by name, and does not know which tables exist.
-:::
-
 ## Version 3: DTOs, DAOs, and a repository
 
 The fix is to make the layer general. Instead of methods that return single fields, let it move **whole records** between the database and the program. The logic asks for an assignment and gets the whole assignment, as an object. Then it takes whichever field it needs.
@@ -1229,14 +1142,6 @@ Follow a single grade through the layer: student 1111 got 100 in assignment 1. T
 | 5 | Back in the logic | A new `Grade` object, built by `Grade(*row)`, with the same three values |
 
 The object exists only in the program, and the row exists only in the database. The DAO is the one place that knows both forms and translates between them. The DTO is what crosses the border.
-
-:::check id=chk-db-dto-dao
-In the auto-grader, `Grade` is {{=a DTO|a DAO|the repository}}: it {{=holds the values of one row|runs the SQL of one table|holds the connection}}.
-
-`_Grades` is {{=a DAO|a DTO|the repository}}: it {{=runs the SQL of one table|holds the values of one row|creates all the tables}}.
-
-A DTO is plain data, one object for one row. A DAO is the code that moves those objects into one table and out of it.
-:::
 
 ### The repository: one front desk
 
@@ -1437,16 +1342,6 @@ self.grades = Dao(Grade, self._conn)
 A fourth table costs one DTO class and one such line.
 
 **The remaining weakness:** every table still needs a DTO class written by hand. The classes could be generated from the database itself, which describes its own tables and columns (`SELECT TABLE_NAME, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS`). The notes leave that as an exercise.
-
-:::check id=chk-db-generic
-A generic `Dao` is created with `Dao(Grade, conn)`. Which table does it read and write?
-
-- [ ] `Grade`
-- [x] `grades`
-- [ ] `grade`
-
-The table's name is the class's name in lower case, plus `s`. That is the first naming rule, and it is why the DTO classes and the tables must be named consistently.
-:::
 
 ### Recap: the generic DAO
 

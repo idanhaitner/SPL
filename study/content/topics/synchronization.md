@@ -260,18 +260,6 @@ stop = true;
 
 Without `volatile`, the worker might keep reading an old `false` from its cache and never stop.
 
-:::check id=chk-volatile
-Two threads execute `count++` on a field declared `volatile int`. Is the increment atomic?
-
-- [ ] Yes. `volatile` makes the operation atomic
-- [x] No. `volatile` guarantees memory visibility only, and a read-modify-write needs synchronization
-- [ ] Yes. Writes of an `int` are atomic in hardware
-
-- **`volatile` only affects visibility:** `count++` is still three separate steps, and another thread can still slip in between them.
-- **To make the increment atomic,** run the three steps under one lock, or use a compare-and-swap, for example with `AtomicInteger`.
-:::
-
-
 ### Code reordering
 
 The compiler may also change the order of lines, when the result looks the same to one thread.
@@ -306,18 +294,6 @@ synchronized (v) {
 ```
 
 This is called **client-side locking**: the users of the class take the same lock that its methods use.
-
-:::check id=chk-client-lock
-`Vector.contains` and `Vector.add` each lock `this`. Why is `if (!v.contains(5)) v.add(5);` still a race?
-
-- [ ] Because `Vector` does not lock its methods
-- [x] Because the lock is released between the two methods
-- [ ] Because `contains` returns a copy of the vector
-
-- **Each method is safe on its own,** but the lock is released after `contains` returns, before `add` starts.
-- **The fix:** make the pair one action, either by having the caller lock `v` around both calls, or by giving the class a single method that does both under its lock.
-:::
-
 
 If this operation is common, it belongs inside the class. A first try extends `Vector`:
 

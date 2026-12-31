@@ -275,18 +275,6 @@ delete pb;
 
 ```
 
-:::check id=chk-dot-arrow
-Given `Student* pb = new Student("Benni", 2000);`, how do you call `print`?
-
-- [ ] `pb.print()`
-- [x] `pb->print()`
-- [ ] `(*pb)->print()`
-
-- **`pb` is a pointer**, so the dot operator does not work on it directly.
-- **`->`** first dereferences the pointer and then reaches the member.
-- **`(*pb).print()`** is the same call, written with an explicit dereference followed by a dot. `(*pb)->print()` fails, because `*pb` is already an object, not a pointer.
-:::
-
 ### The this pointer, const member functions, and static
 
 A call like `a.print()` runs the one shared `print` function. The function knows to print `a` because every non-static member function receives a hidden pointer named `this`.
@@ -360,18 +348,6 @@ class Student {
 - **`delete ps`** runs `~Student` on the student at heap address 100, which deletes its `Bag` and its two books. Then the destruction mechanism destroys `name` and `books`, which release their own arrays, and finally the student's own memory is released.
 - **At the end of the block,** `s` goes through the same steps, and its cells on the stack are popped.
 - **In the destructor, delete the pointers the class is responsible for.** Usually that means every pointer in the class, unless there are technical constraints, such as how hard it is to define a vector of references.
-
-:::check id=chk-delete-order
-`delete ps` runs on a `Student`. In what order do things happen?
-
-- [ ] The memory is released, then `~Student` runs
-- [x] `~Student` runs, then the destructors of the object fields, then the memory is released
-- [ ] The destructors of the object fields run, then `~Student`
-
-- **The destructor runs first,** while every field still exists, so it can still read `_bag` and `_books` and delete what they point at.
-- **Then the fields that are objects are destroyed** automatically, here `name` and `books`.
-- **Last, the object's own memory is released.**
-:::
 
 ## Returning objects, and the special member functions
 

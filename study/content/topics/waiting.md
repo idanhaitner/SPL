@@ -79,16 +79,6 @@ You will meet one checked exception again and again in this chapter: **`Interrup
 
 To **write your own exception**, extend a class. `extends Exception` makes it checked, and `extends RuntimeException` makes it unchecked.
 
-:::check id=chk-checked
-A method calls an API that throws `java.io.FileNotFoundException`, a checked exception. What does the compiler require?
-
-- [ ] Nothing, because only `Error` is mandatory
-- [x] A `try/catch` for this exception, or a `throws` clause
-- [ ] A `finally` block and no `catch`
-
-Checked exceptions are part of the method's type. Unchecked exceptions and `Error` stay outside that type.
-:::
-
 ### Cleaning up: finally and try-with-resources
 
 Sometimes code must run **no matter how** a block ends, for example to close a file. That is the job of `finally`. Its block runs whenever control leaves the `try`: when the `try` finished normally, when an exception was thrown, and also on `return`, `break`, or `continue`.
@@ -216,16 +206,6 @@ Now T2 can get in and remove, so the wait can end. Two problems remain.
 
 Both saw a free place, and both added. The queue is over capacity. This is the same bug as "check, then act" from [Synchronization](topic:synchronization): a check is worth nothing if the state can change before the action.
 
-:::check id=chk-wl-sleep-lock
-A thread calls `Thread.sleep(1000)` inside a `synchronized` method. During that second, the lock of the object is
-
-- [ ] released, and taken again when the sleep ends
-- [x] still held by the sleeping thread
-- [ ] passed to the thread that has waited the longest
-
-`sleep` only pauses the thread. It does not know about locks. Every other thread that needs this lock stays blocked for the whole second.
-:::
-
 ### What a correct wait needs
 
 Put the three failures together, and the requirements are clear. A thread that waits must:
@@ -307,16 +287,6 @@ Compare with attempt 1. In step 2, T2 gave up the lock, so in step 3, T1 could g
 
 All three requirements hold. The lock is released during the wait. The waiting thread uses no processor, and wakes up as soon as the queue changes. And the check and the action are in one `synchronized` method, so when T2 passes the `while` in step 6, it holds the lock, and the item cannot disappear before it is removed.
 
-:::check id=chk-wl-wait-releases
-A thread is inside `synchronized (q)` and calls `q.wait()`.
-
-While it waits, the lock of `q` is {{=free for other threads|still held by the waiting thread}}.
-
-When another thread calls `q.notifyAll()`, the waiting thread {{=must first take the lock of q again|continues at once, together with the notifying thread}}.
-
-`wait` gives up the lock so that another thread can change the object. A woken thread competes for the lock like any other thread, and continues only after it gets it.
-:::
-
 ## The waiting pattern and its four rules
 
 Every correct wait in this course has the same shape. Only the object `o` and the condition change.
@@ -395,16 +365,6 @@ The queue is empty, and P2 has an item to add, but P2 was never woken. If no oth
 `notifyAll` cannot fail this way. It wakes everyone, each thread checks **its own** condition in its `while`, and the ones that cannot continue go back to waiting.
 
 **When is `notify` enough?** Only when both of these hold: every waiting thread waits for the **same** condition, and one change lets only **one** of them continue. Then any thread is the right one to wake. You will see such a case in the semaphore, in [Synchronizers and liveness](topic:liveness). When in doubt, use `notifyAll`. It is never wrong, only sometimes slower.
-
-:::check id=chk-wl-while-if
-Three threads wait in `remove` on an empty queue. One item is added, and `notifyAll` is called. With the correct pattern, what happens?
-
-- [ ] All three remove the item
-- [x] One removes the item, and the other two check again and go back to waiting
-- [ ] Only one thread wakes up, because there is only one item
-
-`notifyAll` wakes all three. They take the lock one at a time. The first finds the item. The others repeat the `while`, find the queue empty, and wait again.
-:::
 
 ### On which object to wait
 

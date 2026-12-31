@@ -111,14 +111,6 @@ public void next() throws InterruptedException {
 }
 ```
 
-:::check id=chk-wl-semaphore
-A `Semaphore(3)` is new. Five threads call `acquire`, one after another, and none calls `release`.
-
-{{=Three|Five|One}} of them continue, and `free` is {{=0|3|-2}}.
-
-Each `acquire` that finds `free > 0` takes one permit. The fourth and the fifth find `free == 0` and wait. `free` never goes below 0, because a thread decreases it only after the `while`.
-:::
-
 ### A fair semaphore
 
 Limit 4 is still there. When a permit is released, `notify` wakes some waiting thread, not the one that has waited the longest. Worse, a thread that arrives at that moment may take the permit before the woken thread gets the lock. An unlucky thread can wait a very long time.
@@ -227,16 +219,6 @@ protected boolean allowRead() {
 | 3. Balanced | No writer is inside, and more readers than writers wait | Neither, in the usual case |
 
 The lesson is bigger than this one class. Once the entry rule is a method of your own, you choose the policy, and every policy has a price.
-
-:::check id=chk-wl-rw
-With the first policy (`allowRead` checks only that no writer is inside), three readers are inside and one writer waits. A fourth reader calls `readLock`. It
-
-- [x] enters at once, and the writer keeps waiting
-- [ ] waits behind the writer
-- [ ] enters, and pushes the writer out of the line
-
-The first policy does not look at waiting writers at all. That is exactly why it can starve them.
-:::
 
 ### The ready-made classes in Java
 
@@ -365,16 +347,6 @@ public void run() {                                  // the thread's own loop: s
 What you must not do is catch the exception and do nothing.
 
 One more case: the flag may be set **before** the thread reaches `wait`. Nothing is lost. A thread that calls `wait` or `sleep` with its flag already set gets the exception at once.
-
-:::check id=chk-wl-interrupt
-A thread is blocked in `sleep`. Another thread calls `interrupt()` on it, and the sleeping thread catches the `InterruptedException` in an empty `catch`. Right after the `catch`, its interrupted flag is
-
-- [ ] true, because `interrupt()` was called
-- [x] false, because throwing the exception cleared it
-- [ ] undefined
-
-To keep the request visible to the rest of the code, the `catch` must call `Thread.currentThread().interrupt()`.
-:::
 
 ### Recap: cancellation
 
@@ -521,16 +493,6 @@ The fix is a **fair** mechanism, one that serves threads in order of arrival, su
 | Who is stuck | A whole group, forever | A whole group | Some threads; the others work |
 | The cause | A cycle of waiting | Symmetric retreat and retry | No fairness |
 | The usual fix | One global lock order | A random pause | A fair lock or semaphore |
-
-:::check id=chk-wl-which
-Two threads each hold one lock. Each tries the other lock with `tryAcquire`, fails, releases its own lock, and repeats, again and again. Both use the processor the whole time. This is
-
-- [ ] a deadlock, because neither finishes
-- [x] a livelock, because both run and neither makes progress
-- [ ] starvation, because one thread is passed over
-
-No thread is blocked, so it is not a deadlock. Both are stuck, not just one, so it is not starvation.
-:::
 
 ## The dining philosophers
 

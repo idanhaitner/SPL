@@ -82,16 +82,6 @@ There is one limit. In our implementation, for reasons of security, a client is 
 
 In the picture: the cook accepts only cards for recipes that are already in the kitchen's recipe book. The card names the recipe and gives the amounts. The instructions themselves are in the book. You will see later in the chapter that this is exactly how the bytes work: they carry the name of the command's class and the values of its fields, and the code of the class must already be on the server.
 
-:::check id=chk-ser-why
-A command-invocation server receives a message from a client. What does the server do with it?
-
-- [ ] It splits the message into words and chooses an action by the first word
-- [x] It calls the one agreed method of the object, on the server's data, and sends back the result
-- [ ] It stores the object and sends it to the other clients
-
-The message is an object that brings its own behavior. The server needs no list of message types and no parsing.
-:::
-
 ### Recap: why send objects
 
 - A hand-made protocol needs its own encoder-decoder and its own protocol class, and new parsing code for every new operation.
@@ -140,16 +130,6 @@ public final class Pet implements Serializable {
 ```
 
 Without that flag, the write is refused. The class that writes objects, `ObjectOutputStream`, checks the flag first. If the class of the object does not implement `Serializable`, it throws `NotSerializableException`.
-
-:::check id=chk-marker
-Why does `class Pet` without `implements Serializable` fail in `writeObject`?
-
-- [ ] Because `Pet` has no `writeObject` method of its own
-- [x] Because `Serializable` is the marker interface the stream checks, and it declares no methods
-- [ ] Because `final` classes cannot be serialized
-
-`Serializable` is a marker interface. It has no methods, and the stream refuses any object whose class does not implement it.
-:::
 
 ### Writing and reading an object
 
@@ -204,16 +184,6 @@ Two conclusions follow from this table, and both come back later in the chapter.
 **The bytes hold no code.** There are no methods and no constructor in the stream, only a class name and values. So the side that reads must **already have the class** `Pet`. The bytes only tell it which class to use and what to put in the fields.
 
 **A field that points to another object brings that object along.** `name` is a `String`, which is an object. `writeObject` follows the reference and writes the string too. In the same way, if a `Pet` had a field `owner` of a class `Person`, then writing the pet would also write the person, and everything the person points to. Each of those classes must be `Serializable` as well.
-
-:::check id=chk-ser-copy
-A program writes `pet` with `writeObject`, and then reads the bytes into `copy` with `readObject`.
-
-After the read, `pet` and `copy` are {{=two objects with equal field values|one object with two names}}.
-
-The class `Pet` reaches the reader {{=only as a name, so the reader must already have the class|as compiled code inside the bytes}}.
-
-Reading always builds a new object. The bytes hold the class name and the field values, and no code.
-:::
 
 ### Recap: serialization basics
 
@@ -308,16 +278,6 @@ If a field refers to an object whose class is not `Serializable`, such as a `Thr
 
 With `public transient Thread feeder;` the write succeeds. In the copy, `feeder` is `null`, and the reading program starts a new thread if it needs one. That makes sense: a thread of one JVM means nothing in another.
 
-:::check id=chk-ser-transient
-A class has the fields `String title`, `transient int views`, and `static int total`. An object with `title` = "News" and `views` = 40 is written, and read in another JVM.
-
-In the copy, `title` is {{=the text News|null}} and `views` is {{=0|40}}.
-
-The read {{=does not change total|sets total to the writer's value}} in the reading JVM.
-
-Only ordinary fields are written. A `transient` field comes back as the default value of its type, and a static field is not part of any object.
-:::
-
 ### Recap: omitted fields
 
 - Static fields are never written: they belong to the class, not to the object.
@@ -400,16 +360,6 @@ Adding a method is harmless. The bytes hold no methods at all, and the old value
 
 A command class in our server is part of a protocol: the client writes it, and the server reads it. So the same care applies there. The two sides need versions of the class that fit each other.
 
-:::check id=chk-ser-uid
-A file was written by a class with `serialVersionUID = 1L`. The class now has one more field, `int level`, and still declares `1L`. What happens when it reads the old file?
-
-- [x] The read succeeds, and `level` is 0
-- [ ] The read fails, because the old bytes have no `level`
-- [ ] The read succeeds, and `level` holds a random value
-
-Adding a field is a compatible change, and the numbers are equal. The old bytes have no value for the new field, so it gets the default of its type.
-:::
-
 ### Recap: class versions
 
 - The reader fills an object of its own version of the class, which may differ from the writer's version.
@@ -476,16 +426,6 @@ The protocol is created with the server's `data`, and it keeps a reference to it
 `shouldTerminate` always returns `false`. This protocol never ends the conversation by itself.
 
 Compare it with the text protocol at the start of the chapter. There is no `split`, no chain of `if` and `else`, and no list of message types. The object that the client sent brings its own behavior. A new operation needs a new command class, and this protocol class **does not change at all**.
-
-:::check id=chk-ser-where-runs
-A client creates a command object and sends it to the server.
-
-The method `execute` of the command runs on {{=the server|the client}}.
-
-The data that `execute` receives is {{=the object the server's protocol holds|an object the client sends inside the command}}.
-
-The client only builds the command and sends it. `process` on the server calls `execute`, and passes the server's own data.
-:::
 
 ### Recap: the command and the protocol
 
@@ -635,18 +575,6 @@ A real object has dozens of bytes. To keep the trace short, pretend that an obje
 | 8 | `00`, the next message begins | 1 byte | Empty | `null` |
 
 Call 7 brings the third byte, and 3 is the length, so the object is complete. `readObject` builds it, both lists are cleared, and the object is returned. Call 8 therefore starts a new length. The decoder never looked at the values of the object's bytes, only at their count. That is why a byte `0A` inside an object does no harm here.
-
-:::check id=chk-object-frame
-The `ObjectEncoderDecoder` has received four bytes that encode 120, and then 119 more bytes. What does the next call to `decodeNextByte` return?
-
-- [ ] `null`, because the length bytes are read again for every byte
-- [x] the decoded `Serializable` object, because that byte is the 120th byte of the object
-- [ ] an exception, because 120 bytes is too many for one object
-
-- **The first four bytes** are the length prefix, so `objectLength` is 120.
-- **After 119 object bytes,** one more completes the object, so `readObject` runs on all 120 bytes and the result is returned.
-- **Both lists are then cleared,** so the next byte starts the length prefix of the next message.
-:::
 
 ### A command the server does not know
 
@@ -824,16 +752,6 @@ Now see the shared data at work, with two clients. The feed starts empty.
 | 4 | | Receives a list with "Cook wanted" | Not changed |
 
 B sees what A published, although A and B never talk to each other, and each has its own protocol object on the server. Both protocol objects hold the same feed.
-
-:::check id=chk-ser-shared
-A programmer changes the server so that `new NewsFeedImpl()` is called inside the protocol factory, once for every client. Client A publishes an item in `jobs`. Then client B fetches `jobs`. What does B receive?
-
-- [ ] A list with A's item
-- [x] An empty list, because B's protocol holds a different feed
-- [ ] An exception, because two feeds cannot exist in one server
-
-Each protocol object would get its own empty feed. A's command changes A's feed, and B's command reads B's feed. The feed must be created once and given to every protocol.
-:::
 
 ### Writing your own commands
 

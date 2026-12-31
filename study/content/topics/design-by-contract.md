@@ -433,17 +433,6 @@ void crop(int x, int y, int w, int h);
 :::
 :::
 
-:::check id=chk-whose-bug
-`crop` is called with a negative width. Whose bug is that?
-
-- [ ] The implementation, because the invariant failed
-- [x] The caller, because a precondition failed
-- [ ] The garbage collector, because the buffer leaked
-
-- **The caller is at fault:** a negative width breaks the precondition, and establishing the precondition is the caller's job.
-- **The method owes nothing:** when the precondition does not hold, the method is not required to establish its postcondition.
-:::
-
 ## Correctness of a concurrent run
 
 How do you formally define the problems of the scenario that printed `HelGoodbyelo`, and of the run that took the even number from 0 to 2?

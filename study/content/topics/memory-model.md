@@ -225,17 +225,6 @@ While `add` runs, just before it returns, the stack looks like this:
 
 **And for `new`?** `int[] a = new int[2];` pushes one cell for `a` on the stack, calls `heap.new` for the cells of the array, and writes the array's address into `a`.
 
-:::check id=chk-trace-temp
-Why is the returned value copied to a temporary place before the frame is removed?
-
-- [ ] Because registers are faster than the stack
-- [x] Because `r` is popped with the frame, and the caller still needs its value
-- [ ] Because the caller cannot read the stack
-
-- **`r` lives in `add`'s frame,** and `removeAF` throws that frame away.
-- **The temporary place survives the return,** so the caller can copy the value into `k`.
-:::
-
 To summarize:
 
 - **The different usage patterns** become operations on the stack and on the heap.
@@ -401,28 +390,6 @@ int main() {
 :::
 :::
 
-:::check id=chk-frame-gone
-After `foo` returns, which of the following is still in memory?
-
-```cpp
-void foo(int n) {
-    int x = n * 2;
-}
-int main() {
-    int a = 4;
-    foo(a);
-}
-
-```
-
-- [ ] `n`, because the parameter was passed in
-- [ ] `x`, because it was initialized
-- [x] only `a`
-
-- **`n` and `x`** belonged to `foo`'s frame, and that frame was popped when `foo` returned.
-- **`a`** lives in `main`'s frame, which is still on the stack, because `main` has not returned.
-:::
-
 ### The heap
 
 The stack cannot hold an object that must outlive the function that created it. Such an object is allocated on the heap with `new` and released with `delete`.
@@ -451,23 +418,6 @@ double* pd = new double(2.5); // pd on the stack, the double on the heap
 - **The first line** puts the pointer `pi` on the stack, holding an address, and the ten integers on the heap, as one contiguous block.
 - **The second line** puts the pointer `pd` on the stack, and one `double` on the heap.
 - **When the function returns,** the pointers disappear with its frame, but the heap blocks do not.
-
-:::check id=chk-where-array
-The following line runs inside a function. Where do `pi` and the ten integers live?
-
-```cpp
-int* pi = new int[10];
-
-```
-
-- [ ] Both are on the stack
-- [x] `pi` is on the stack and the ten integers are on the heap
-- [ ] Both are on the heap
-- [ ] `pi` is stored in the code region
-
-- **`pi`** is a local variable that holds an address, so it lives in the function's stack frame.
-- **The ten integers** are created by `new[]`, so they live on the heap.
-:::
 
 Because the heap block outlives the pointer, someone has to release it.
 
@@ -567,20 +517,6 @@ Memcheck also reports errors that are not leaks.
 - **`Mismatched free() / delete / delete []`:** a block from `new[]` was released with `delete`, the mistake from the trap above.
 - **`Conditional jump or move depends on uninitialised value(s)`:** the program used a variable before giving it a value. Add `--track-origins=yes` to see where that value came from.
 - **`Invalid free() / delete / delete[]`:** the same block was deleted twice, or the pointer was never from `new`.
-
-:::check id=chk-valgrind-lost
-Valgrind ends with `definitely lost: 40 bytes in 1 blocks`, and the trace points at `int* pa = new int[10];` in `main`. What is the fix?
-
-- [ ] Compile again with `-g`
-- [x] Add `delete[] pa;` before `pa` goes out of scope
-- [ ] Add `delete pa;` before `pa` goes out of scope
-- [ ] Nothing, because the operating system frees it when the process ends
-
-- **`delete[] pa;`** releases the block with the array form that matches `new[]`, so the block is no longer lost.
-- **`delete pa;`** would trade the leak for a `Mismatched free() / delete / delete []` error.
-- **`-g`** only adds line numbers to the report, and does not change the program.
-- **The operating system** does reclaim the memory at exit, but Valgrind still counts it, and inside a long-running program the leak keeps growing.
-:::
 
 ### All five regions in one run
 

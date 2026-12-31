@@ -231,24 +231,6 @@ Image& Image::operator=(const Image& other) {
 :::
 :::
 
-:::check id=chk-init-vs-assign
-Which line calls the copy constructor?
-
-```cpp
-Image a(...);
-Image b = a;
-b = a;
-```
-
-- [ ] Both lines
-- [x] Only `Image b = a`
-- [ ] Only `b = a`
-
-- **`Image b = a`** creates a new object, so it calls the copy constructor.
-- **`b = a`** assigns to an object that already exists, so it calls the copy assignment operator.
-- **Don't be fooled by `=`:** both lines contain it, but in a declaration it means initialization, not assignment.
-:::
-
 ## The rule of three
 
 :::definition id=def-rule-of-three title="The rule of three (חוק השלושה)" source="materials/lectures/lecture-04-rule-of-three.pptx"
