@@ -46,6 +46,7 @@ The chapter is long, because the last design, the **reactor**, is the hardest pi
 3. **The reactor's tools.** Non-blocking I/O, the selector, and the `ByteBuffer`.
 4. **The reactor's code,** method by method, and one message followed through it step by step.
 5. **Synchronization in the reactor.** The races that appear, the actor thread pool that keeps one client's messages in order, and the rule that only one thread touches the selector.
+6. **The full code,** all the classes together, ready to run.
 
 ## The protocol
 
@@ -1022,7 +1023,19 @@ Now look at who calls `updateInterestOps`. A worker calls it after it adds a rep
 
 The rule that fixes it: **only the communication thread touches the selector.** Any other thread that wants a change does not make it. It leaves a **task** that describes the change, and wakes the communication thread up.
 
-You already know this idea. It is how a worker "writes" to a channel: it leaves the reply in the write queue. Here the worker leaves a small `Runnable` in a second queue, `selectorTasks`. Look at the two branches of the final version.
+You already know this idea. It is how a worker "writes" to a channel: it leaves the reply in the write queue. Here the worker leaves a small `Runnable` in a second queue, `selectorTasks`.
+
+The `Reactor` class needs two new fields for this:
+
+```java
+private Thread selectorThread;
+private final Queue<Runnable> selectorTasks = new ConcurrentLinkedQueue<>();
+```
+
+- **`selectorThread`** remembers which thread is the communication thread. The first line of `serve` sets it: `selectorThread = Thread.currentThread();`. The thread that runs `serve` is the communication thread, so it stores itself.
+- **`selectorTasks`** holds the changes that other threads asked for. Workers add to it and the communication thread removes from it, so it must be thread-safe, like the write queue. Each client has its own write queue, but there is only **one** `selectorTasks` for the whole reactor.
+
+Now `updateInterestOps` can ask "am I the communication thread?" by comparing `Thread.currentThread()` with `selectorThread`. Look at the two branches of the final version.
 
 ```java
 void updateInterestOps(SocketChannel chan, int ops) {
@@ -1076,7 +1089,7 @@ A last, small improvement. `continueRead` allocates a new `ByteBuffer` for every
 
 This is where `clear` from the `ByteBuffer` section is used: a returned buffer has its markers wherever the last task left them, and `clear` makes it ready to be filled again. The queue is a concurrent one because the communication thread takes buffers and workers return them.
 
-The full reactor code is in the course's class material.
+The next section shows the full reactor, with the buffer pool in it.
 
 ### Recap: the selector thread
 
@@ -1085,6 +1098,360 @@ The full reactor code is in the course's class material.
 - The communication thread runs those tasks each time `select` returns.
 - A worker's request for `OP_WRITE` therefore always takes effect after the current `continueWrite`, so no reply is left behind.
 - Read buffers are leased from a shared pool and released by the task.
+
+## The full reactor code
+
+Every piece you met in this chapter, put together. This is the reactor that the course's exams print in their appendix, with the method names used here. **Learn to find your way in it,** because an exam question asks you to change it, not to write it from memory.
+
+| Class | Its job | Explained in |
+| --- | --- | --- |
+| `Reactor` | The selector and the main loop | The reactor class |
+| `NonBlockingConnectionHandler` | Reads, processes, and writes for one client | The non-blocking connection handler |
+| `ActorThreadPool` | Runs each client's tasks in order | The actor thread pool |
+
+### Reactor.java
+
+Look for the two places that use `selectorThread`, and for the line after `select()` that runs the waiting tasks.
+
+```java
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.channels.*;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.Supplier;
+
+public class Reactor<T> {
+    private final int port;
+    private final Supplier<MessagingProtocol<T>> protocolFactory;
+    private final Supplier<MessageEncoderDecoder<T>> readerFactory;
+    private final ActorThreadPool<NonBlockingConnectionHandler<T>> pool;
+    private Selector selector;
+
+    private Thread selectorThread;            // the communication thread
+    private final Queue<Runnable> selectorTasks = new ConcurrentLinkedQueue<>();
+
+    public Reactor(int numThreads, int port,
+                   Supplier<MessagingProtocol<T>> protocolFactory,
+                   Supplier<MessageEncoderDecoder<T>> readerFactory) {
+        this.pool = new ActorThreadPool<>(numThreads);
+        this.port = port;
+        this.protocolFactory = protocolFactory;
+        this.readerFactory = readerFactory;
+    }
+
+    public void serve() {
+        selectorThread = Thread.currentThread();
+        try (Selector selector = Selector.open();
+             ServerSocketChannel serverSock = ServerSocketChannel.open()) {
+
+            this.selector = selector;         // so that the other methods can use it
+
+            serverSock.bind(new InetSocketAddress(port));
+            serverSock.configureBlocking(false);
+            serverSock.register(selector, SelectionKey.OP_ACCEPT);
+
+            while (!Thread.currentThread().isInterrupted()) {
+                selector.select();            // the only place this thread blocks
+                runSelectionThreadTasks();
+
+                for (SelectionKey key : selector.selectedKeys()) {
+                    if (!key.isValid()) continue;
+                    if (key.isAcceptable()) handleAccept(serverSock);
+                    else handleReadWrite(key);
+                }
+                selector.selectedKeys().clear();
+            }
+        } catch (ClosedSelectorException ex) {
+            // close() was called: the server was asked to stop
+        } catch (IOException ex) {
+            ex.printStackTrace();
+        }
+        pool.shutdown();
+    }
+
+    private void handleAccept(ServerSocketChannel serverSock) throws IOException {
+        SocketChannel client = serverSock.accept();
+        client.configureBlocking(false);
+        NonBlockingConnectionHandler<T> handler = new NonBlockingConnectionHandler<>(
+                readerFactory.get(), protocolFactory.get(), client, this);
+        client.register(selector, SelectionKey.OP_READ, handler);
+    }
+
+    private void handleReadWrite(SelectionKey key) {
+        @SuppressWarnings("unchecked")
+        NonBlockingConnectionHandler<T> handler =
+                (NonBlockingConnectionHandler<T>) key.attachment();
+
+        if (key.isReadable()) {
+            Runnable task = handler.continueRead();
+            if (task != null) pool.submit(handler, task);
+            else if (!key.isValid()) return;  // the client disconnected
+        }
+        if (key.isWritable()) handler.continueWrite();
+    }
+
+    void updateInterestOps(SocketChannel chan, int ops) {
+        SelectionKey key = chan.keyFor(selector);
+        if (key == null) return;              // the client is already gone
+        if (Thread.currentThread() == selectorThread) {
+            key.interestOps(ops);
+        } else {
+            selectorTasks.add(() -> { if (key.isValid()) key.interestOps(ops); });
+            selector.wakeup();
+        }
+    }
+
+    private void runSelectionThreadTasks() {
+        while (!selectorTasks.isEmpty())
+            selectorTasks.remove().run();
+    }
+
+    public void close() throws IOException {
+        selector.close();
+    }
+}
+```
+
+### NonBlockingConnectionHandler.java
+
+Look at which thread runs each part. `continueRead` and `continueWrite` run on the communication thread. The lambda that `continueRead` returns runs on a worker.
+
+```java
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.SelectionKey;
+import java.nio.channels.SocketChannel;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
+public class NonBlockingConnectionHandler<T> {
+    private static final int BUFFER_SIZE = 1 << 13;    // 8K
+    private static final Queue<ByteBuffer> BUFFER_POOL = new ConcurrentLinkedQueue<>();
+
+    private final MessageEncoderDecoder<T> encdec;
+    private final MessagingProtocol<T> protocol;
+    private final SocketChannel chan;
+    private final Reactor<T> reactor;
+    private final Queue<ByteBuffer> writeQueue = new ConcurrentLinkedQueue<>();
+
+    public NonBlockingConnectionHandler(MessageEncoderDecoder<T> encdec,
+                                        MessagingProtocol<T> protocol,
+                                        SocketChannel chan, Reactor<T> reactor) {
+        this.encdec = encdec;
+        this.protocol = protocol;
+        this.chan = chan;
+        this.reactor = reactor;
+    }
+
+    public Runnable continueRead() {
+        ByteBuffer buf = leaseBuffer();
+        boolean success = false;
+        try {
+            success = chan.read(buf) != -1;            // -1: the client disconnected
+        } catch (IOException ex) {
+            ex.printStackTrace();
+        }
+
+        if (!success) {
+            releaseBuffer(buf);
+            close();
+            return null;
+        }
+        buf.flip();
+        return () -> {                                 // the worker's job
+            try {
+                process(buf);
+            } finally {
+                releaseBuffer(buf);
+            }
+        };
+    }
+
+    private void process(ByteBuffer buf) {
+        while (buf.hasRemaining()) {
+            T msg = encdec.decodeNextByte(buf.get());
+            if (msg != null) {
+                T reply = protocol.process(msg);
+                if (reply != null) {
+                    writeQueue.add(ByteBuffer.wrap(encdec.encode(reply)));
+                    reactor.updateInterestOps(chan, SelectionKey.OP_READ | SelectionKey.OP_WRITE);
+                }
+            }
+        }
+    }
+
+    public void continueWrite() {
+        while (!writeQueue.isEmpty()) {
+            try {
+                ByteBuffer top = writeQueue.peek();
+                chan.write(top);
+                if (top.hasRemaining()) return;        // the channel is full; try later
+                writeQueue.remove();
+            } catch (IOException ex) {
+                ex.printStackTrace();
+                close();
+                return;                                // nobody left to write to
+            }
+        }
+        if (protocol.shouldTerminate()) close();
+        else reactor.updateInterestOps(chan, SelectionKey.OP_READ);
+    }
+
+    public void close() {
+        try {
+            chan.close();
+        } catch (IOException ex) {
+            ex.printStackTrace();
+        }
+    }
+
+    private static ByteBuffer leaseBuffer() {
+        ByteBuffer buf = BUFFER_POOL.poll();
+        if (buf == null) return ByteBuffer.allocateDirect(BUFFER_SIZE);
+        buf.clear();
+        return buf;
+    }
+
+    private static void releaseBuffer(ByteBuffer buf) {
+        BUFFER_POOL.add(buf);
+    }
+}
+```
+
+### ActorThreadPool.java
+
+The reactor creates one pool, and the actor `T` is a client's handler. Look at `submit` and `complete`: both lock the actor, and neither holds the lock while a task runs.
+
+```java
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
+
+public class ActorThreadPool<T> {
+    private final Map<T, Queue<Runnable>> acts = new WeakHashMap<>();
+    private final ReadWriteLock actsRWLock = new ReentrantReadWriteLock();
+    private final Set<T> playingNow = ConcurrentHashMap.newKeySet();
+    private final ExecutorService threads;
+
+    public ActorThreadPool(int numThreads) {
+        threads = Executors.newFixedThreadPool(numThreads);
+    }
+
+    public void submit(T act, Runnable task) {
+        synchronized (act) {
+            if (!playingNow.contains(act)) {
+                playingNow.add(act);
+                execute(task, act);
+            } else {
+                pendingRunnablesOf(act).add(task);
+            }
+        }
+    }
+
+    private void execute(Runnable task, T act) {
+        threads.submit(() -> {
+            try { task.run(); }
+            finally { complete(act); }
+        });
+    }
+
+    private void complete(T act) {
+        synchronized (act) {
+            Queue<Runnable> pending = pendingRunnablesOf(act);
+            if (pending.isEmpty()) playingNow.remove(act);
+            else execute(pending.poll(), act);
+        }
+    }
+
+    private Queue<Runnable> pendingRunnablesOf(T act) {
+        actsRWLock.readLock().lock();
+        Queue<Runnable> pending = acts.get(act);
+        actsRWLock.readLock().unlock();
+        if (pending == null) {
+            actsRWLock.writeLock().lock();
+            acts.put(act, pending = new LinkedList<>());
+            actsRWLock.writeLock().unlock();
+        }
+        return pending;
+    }
+
+    public void shutdown() {
+        threads.shutdownNow();
+    }
+}
+```
+
+### A protocol and a main, to run it
+
+The three classes above never mention what a message is. To get a server, give them a protocol and an encoder-decoder. This one sends every line back, and ends the conversation after `bye`.
+
+```java
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+
+interface MessageEncoderDecoder<T> {
+    byte[] encode(T message);
+    T decodeNextByte(byte nextByte);          // a message when one is complete, else null
+}
+
+interface MessagingProtocol<T> {
+    T process(T msg);                         // the reply, or null for none
+    boolean shouldTerminate();
+}
+
+class LineMessageEncoderDecoder implements MessageEncoderDecoder<String> {
+    private byte[] bytes = new byte[1 << 10];
+    private int len = 0;
+
+    public byte[] encode(String message) {
+        return (message + "\n").getBytes(StandardCharsets.UTF_8);
+    }
+
+    public String decodeNextByte(byte nextByte) {
+        if (nextByte == '\n') {
+            String line = new String(bytes, 0, len, StandardCharsets.UTF_8);
+            len = 0;
+            return line;
+        }
+        if (len == bytes.length) bytes = Arrays.copyOf(bytes, len * 2);
+        bytes[len++] = nextByte;
+        return null;
+    }
+}
+
+class EchoProtocol implements MessagingProtocol<String> {
+    private boolean shouldTerminate = false;
+
+    public String process(String msg) {
+        shouldTerminate = msg.equals("bye");
+        return msg;
+    }
+
+    public boolean shouldTerminate() { return shouldTerminate; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        new Reactor<>(3, 7777,                // 3 workers, port 7777
+                () -> new EchoProtocol(),
+                () -> new LineMessageEncoderDecoder()).serve();
+    }
+}
+```
+
+Put the four files in one folder, then compile and run them with `javac *.java` and `java Main`. From another terminal, `nc localhost 7777` connects as a client: every line you type comes back.
+
+### Differences from the exam appendix
+
+The appendix is the same design. Expect these small differences:
+
+- **Names:** `updateInterestOps` is called `updateInterestedOps` there, and `acts` is called `actors`.
+- **Interfaces:** there, `Reactor` implements `Server` and the handler implements `ConnectionHandler`.
+- **Two lines added here,** both for a client that disconnects at a bad moment:
+  - `if (key == null) return;` in `updateInterestOps`. A worker may finish a reply after the client's key was removed, and then `keyFor` returns `null`. Without this line, that one client stops the whole server with a `NullPointerException`.
+  - `return;` after `close()` in `continueWrite`. Without it, the loop tries to write to the closed channel again and again.
 
 ## The rules the reactor follows
 
@@ -2392,22 +2759,23 @@ class Reactor {
 The rest of the reactor is unchanged:
 
 ```java
-// class NonBlockingConnectionHandler
-public Runnable continueRead() {
-    // chan.read(buf), buf.flip(), and then returns the task for a worker thread:
-    // decode the bytes with the client's encoder-decoder, process each message,
-    // writeQueue.add(response), reactor.updateInterestedOps(chan, OP_READ | OP_WRITE)
-}
-
-public void continueWrite() {
-    while (!writeQueue.isEmpty()) {
-        ByteBuffer top = writeQueue.peek();
-        chan.write(top);
-        if (top.hasRemaining()) return;
-        writeQueue.remove();
+class NonBlockingConnectionHandler {
+    public Runnable continueRead() {
+        // chan.read(buf), buf.flip(), and then returns the task for a worker thread:
+        // decode the bytes with the client's encoder-decoder, process each message,
+        // writeQueue.add(response), reactor.updateInterestedOps(chan, OP_READ | OP_WRITE)
     }
-    if (writeQueue.isEmpty())
-        reactor.updateInterestedOps(chan, SelectionKey.OP_READ);
+
+    public void continueWrite() {
+        while (!writeQueue.isEmpty()) {
+            ByteBuffer top = writeQueue.peek();
+            chan.write(top);
+            if (top.hasRemaining()) return;
+            writeQueue.remove();
+        }
+        if (writeQueue.isEmpty())
+            reactor.updateInterestedOps(chan, SelectionKey.OP_READ);
+    }
 }
 
 // class Reactor

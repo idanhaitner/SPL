@@ -75,6 +75,8 @@ changelog:
     note: "Every file under materials/ was renamed to one convention: lecture-NN-topic, ps-NN, exam-YYYY-moed, all lowercase."
   - date: 2026-12-31
     note: "Chapters hold only reading: the 63 questions between sections were removed, and the text and definitions use the full width. Practice stays in the guided sessions."
+  - date: 2026-12-31
+    note: "The reactor chapter defines selectorThread and selectorTasks before using them, and ends its code sections with the full reactor from the exam appendix, ready to run."
 
 sources:
   - path: "materials/lectures/lecture-01-memory-model.pptx"
