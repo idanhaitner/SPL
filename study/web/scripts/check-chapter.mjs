@@ -21,6 +21,8 @@ try {
       await page.goto(`${base}/topics/${slug}/`, { waitUntil: "networkidle" });
       const buttons = page.locator("nav.parts button:not(.branch-head)");
       const sections = Math.max(await buttons.count(), 1);
+      const cut = await page.locator("nav.parts button > span, .section-menu-list button > span").evaluateAll((labels) => labels.filter((label) => label.scrollWidth > label.clientWidth + 1 || label.getBoundingClientRect().right > label.parentElement.getBoundingClientRect().right + 1).map((label) => label.textContent));
+      if (cut.length) failures.push(`${slug} at ${width}: the section list cuts off "${cut[0]}"`);
       for (let section = 0; section < sections; section += 1) {
         if (sections > 1) await buttons.nth(section).evaluate((button) => button.click());
         await page.waitForTimeout(40);

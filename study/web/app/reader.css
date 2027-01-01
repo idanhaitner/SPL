@@ -22,6 +22,8 @@
 .section-stem ol::before, .section-menu-list ol::before { content: ""; position: absolute; left: 10.5px; top: 22px; bottom: 22px; width: 3px; border-radius: 999px; background: var(--rule); }
 .section-stem li, .section-menu-list li { position: relative; }
 .section-stem button, .section-menu-list button { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 44px; padding: 4px 0; background: none; border: 0; color: var(--ink-soft); cursor: pointer; font: inherit; line-height: 1.25; text-align: left; }
+/* A long class name has no spaces to wrap at, so it may break inside the word instead of running off the panel. */
+.section-stem button > span, .section-menu-list button > span { min-width: 0; overflow-wrap: anywhere; }
 .section-stem button:hover, .section-menu-list button:hover { color: var(--ink); }
 .section-stem button[aria-current], .section-menu-list button[aria-current] { color: var(--ink); font-weight: 600; }
 .stem-node { flex: none; width: 24px; height: 24px; }

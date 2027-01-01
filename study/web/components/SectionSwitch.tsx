@@ -16,6 +16,9 @@ function hashId() {
   return decodeURIComponent(window.location.hash.replace(/^#/, ""));
 }
 
+// Lets a long class name wrap between its words (ActorThread|Pool.java) in the narrow section list.
+const wrappable = (title: string) => title.replace(/\w{15,}/g, (word) => word.replace(/([a-z])(?=[A-Z])/g, "$1\u200B"));
+
 export function SectionSwitch({ courseId, chapterId, stepIds, intro, parts, session, next }: { courseId: string; chapterId: string; stepIds: string[]; intro: ReactNode; parts: SectionPart[]; session: Hop | null; next: Hop | null }) {
   const router = useRouter();
   const [index, setIndex] = useState(0);
@@ -83,7 +86,7 @@ export function SectionSwitch({ courseId, chapterId, stepIds, intro, parts, sess
     <li key={part.slug} className={[done.includes(part.title) ? "is-grown" : "", order === undefined ? "" : "is-sub"].join(" ").trim() || undefined} style={order === undefined ? undefined : ({ "--i": order } as CSSProperties)}>
       <button type="button" aria-current={item === index ? "location" : undefined} onClick={() => show(item)}>
         <LeafMark className="stem-node" state={nodeState(item)} />
-        <span>{part.label ? <Inline text={part.label} /> : part.group?.title === part.title ? "Overview" : <Inline text={part.title} />}</span>
+        <span>{part.label ? <Inline text={wrappable(part.label)} /> : part.group?.title === part.title ? "Overview" : <Inline text={wrappable(part.title)} />}</span>
       </button>
     </li>
   );
