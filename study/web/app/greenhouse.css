@@ -64,7 +64,7 @@
   --code-comment: var(--code-token-comment);
   --code-macro: var(--code-token-punctuation);
   --gh-display: var(--font-gabarito), "Gabarito", system-ui, sans-serif;
-  --gh-body: var(--font-figtree), var(--font-heebo), "Figtree", system-ui, sans-serif;
+  --gh-body: var(--font-figtree-ext), var(--font-figtree), var(--font-heebo), "Figtree", system-ui, sans-serif;
   --gh-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, monospace;
   --gh-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --gh-gutter: 40px;
